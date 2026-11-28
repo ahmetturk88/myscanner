@@ -1767,6 +1767,41 @@ def api_message_finish():
         return jsonify(error='The message check is temporarily unavailable. Please retry later.'), 503
 
 
+@app.route('/api/check-message/pdf', methods=['POST'])
+@login_required
+def api_message_pdf():
+    """{token}: the finished check as a PDF to show a bank, a courier or the police. Rebuilt from the signed check:
+    nothing is looked up again and no AI is asked."""
+    from itsdangerous import BadSignature
+    from services.message_check import build
+    from services.report_pdf import generate_message_report
+    from services.site_i18n import current_language
+    try:
+        consume_limit('report-pdf', str(current_user.id), 30, 600)  # building a PDF is heavy work
+    except AuthRateLimited as error:
+        return jsonify(error='Too many PDFs in a short time. Please try again in a few minutes.'), 429, {'Retry-After': str(error.retry_after)}
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    try:
+        state = _message_token().loads(str(data.get('token') or ''), max_age=3600)
+    except BadSignature:
+        return jsonify(error='This check has expired. Please check the message again.'), 400
+    if state.get('user') != current_user.id:
+        return jsonify(error='This check has expired. Please check the message again.'), 400
+    try:
+        result = build(state)
+        if state.get('shown_text'):
+            result['text'] = state.get('shown') or state['masked']
+        pdf = generate_message_report(result, current_user.username, lang=current_language())
+    except Exception as error:
+        report_exception(error, sensitive=True)
+        return jsonify(error='PDF generation is temporarily unavailable.'), 503
+    response = send_file(pdf, mimetype='application/pdf', as_attachment=True, download_name='myscanner-message-report.pdf', max_age=0)
+    response.headers['Cache-Control'] = 'private, no-store'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response
+
+
 @app.route('/api/message-feedback', methods=['POST'])
 @login_required
 def api_message_feedback():

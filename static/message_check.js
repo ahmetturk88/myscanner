@@ -120,12 +120,28 @@
 
   function show(message) { error.textContent = message; error.hidden = false; }
 
+  /** The check as a PDF to show a bank, a courier or the police (rebuilt on the server from the signed check). */
+  async function evidencePdf(token) {
+    try {
+      const response = await fetch('/api/check-message/pdf', {method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: {...csrf(), 'Content-Type': 'application/json'}, body: JSON.stringify({token})});
+      if (!response.ok) { const data = await response.json().catch(() => ({})); throw Error(data.error || 'PDF'); }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url; link.download = 'myscanner-message-report.pdf'; document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      show(e.message && e.message !== 'PDF' ? e.message : say('The PDF could not be prepared. Please try again.', 'PDF hazırlanamadı. Lütfen tekrar dene.'));
+    }
+  }
+
   function render(data) {
     lastData = data;
     const plain = data.plain || {};
     form.hidden = true;
     last = {tone: plain.tone, signals: Array.isArray(data.signals) ? data.signals : [], verify: Array.isArray(data.verify) && data.verify.length > 0};
-    if (window.PlainReport) window.PlainReport.mount('mc', plain, {plainShare: true, again: {href: '/message-check?new=1', label: say('Check another screenshot', 'Başka bir ekran görüntüsü kontrol et')}});
+    if (window.PlainReport) window.PlainReport.mount('mc', plain, {plainShare: true, again: {href: '/message-check?new=1', label: say('Check another screenshot', 'Başka bir ekran görüntüsü kontrol et')},
+      ...(typeof data.token === 'string' ? {pdf: () => evidencePdf(data.token)} : {})});
     const reasons = Array.isArray(plain.ai_reasons) ? plain.ai_reasons : [];
     const lines = [plain.ai_summary].concat(reasons).filter((r) => typeof r === 'string' && r);
     $('mc-sum').hidden = !lines.length;

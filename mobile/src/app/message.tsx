@@ -21,7 +21,7 @@ import { Screen } from '@/components/screen';
 import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Field, Muted } from '@/components/ui';
 import { Working } from '@/components/working';
-import { api, upload } from '@/lib/api';
+import { api, openPdf, upload } from '@/lib/api';
 import { lang, t } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
 import { colors, fonts } from '@/lib/theme';
@@ -189,7 +189,8 @@ export default function MessageCheck() {
         </>
       ) : null}
       {result && hasPlain(result.plain) ? (
-        <PlainReport plain={result.plain} haptic plainShare again={{ label: t('Check another screenshot'), onPress: again }}>
+        <PlainReport plain={result.plain} haptic plainShare again={{ label: t('Check another screenshot'), onPress: again }}
+          pdf={typeof result.token === 'string' ? () => openPdf('/reports/message/pdf', { token: result.token }) : undefined}>
           {result.with_email ? (
             <Text style={s.withEmail}>✓ {t('Checked again with the original email: its real links and sender are below.')}</Text>
           ) : null}

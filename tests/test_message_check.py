@@ -455,11 +455,31 @@ class ApiTests(unittest.TestCase):
             self.post({'text': 'Toplantı saat 3te.', 'lang': 'tr'})
         self.assertEqual(calls, [1])  # the standard check asks the reviewer
 
+    def test_a_finished_check_downloads_as_an_evidence_pdf(self):
+        from flask import g
+        fake = FakeAnalyzer(listed={'ptt-kargo.info'})
+        fake.session = type('S', (), {'close': lambda self: None})()
+        with patch('services.url_analyzer.URLDeepAnalyzer', lambda: fake):
+            checked = self.post({'text': PARCEL, 'lang': 'tr'}).get_json()
+        g.pop('csrf_token', None)
+        page = self.client.get('/message-check?lang=tr').get_data(as_text=True)
+        token = page.split('name="csrf-token" content="')[1].split('"')[0]
+        response = self.client.post('/api/check-message/pdf', data=json.dumps({'token': checked['token']}),
+                                    content_type='application/json', headers={'X-CSRFToken': token})
+        self.assertEqual((response.status_code, response.mimetype), (200, 'application/pdf'))
+        self.assertTrue(response.data.startswith(b'%PDF'))
+        self.assertNotIn(b'45 67', response.data)  # personal data stays hidden in the evidence too
+        bad = self.client.post('/api/check-message/pdf', data=json.dumps({'token': 'nope'}),
+                               content_type='application/json', headers={'X-CSRFToken': token})
+        self.assertEqual(bad.status_code, 400)
+
     def test_the_app_reaches_it_as_a_tool(self):
         from routes.mobile_api import TOOLS
         self.assertEqual(TOOLS['message'], 'api_check_message')
         self.assertEqual(TOOLS['message-feedback'], 'api_message_feedback')
         self.assertEqual(TOOLS['message-finish'], 'api_message_finish')
+        from routes.mobile_api import PDF_EXPORTS
+        self.assertEqual(PDF_EXPORTS['message'], 'api_message_pdf')
 
 
 if __name__ == '__main__':

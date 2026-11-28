@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { Empty, ReportRow, SectionHead, ToolTile, type Report } from '@/components/blocks';
+import { Empty, fromHistory, ReportRow, SectionHead, ToolTile, type Report } from '@/components/blocks';
 import { Icon, type IconName } from '@/components/icon';
 import { Beam, enter, PressableScale, useCountUp } from '@/components/motion';
 import { Screen } from '@/components/screen';
@@ -44,7 +44,7 @@ export default function Home() {
   const [cardHeight, setCardHeight] = useState(0);
   const input = useRef<TextInput>(null);
 
-  const load = useCallback(() => api.recent().then((d) => setRecent(d.scans)).catch(() => {}), []);
+  const load = useCallback(() => api.history(4).then((d) => setRecent(d.reports.map(fromHistory))).catch(() => {}), []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function scan() {
@@ -117,7 +117,7 @@ export default function Home() {
       {!recent ? <View style={{ gap: 10 }}><Skeleton height={70} /><Skeleton height={70} /></View> : null}
       {recent && !recent.length ? <Empty icon="link" title={t('No reports yet')} text={t('Scan your first link above. Every report is saved here.')} /> : null}
       <View style={{ gap: 10 }}>
-        {(recent ?? []).slice(0, 4).map((r, i) => <ReportRow key={r.id} report={r} index={i} />)}
+        {(recent ?? []).slice(0, 4).map((r, i) => <ReportRow key={`${r.saved ? 'r' : 's'}${r.id}`} report={r} index={i} />)}
       </View>
 
       <SectionHead title={t('All tools')} />

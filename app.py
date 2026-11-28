@@ -864,6 +864,59 @@ def api_recent_scans():
     
     return jsonify({"scans": data})
 
+@app.route('/api/reports/recent')
+@login_required
+def api_recent_reports():
+    """The history from every tool, newest first; each entry says what kind of check it was."""
+    from services.saved_reports import KINDS, recent
+    limit = min(max(request.args.get('limit', 15, type=int) or 15, 1), 100)
+    kind = request.args.get('kind')
+    reports = recent(current_user, limit, kind if kind in KINDS else None)
+    return jsonify({'reports': reports}), 200, {'Cache-Control': 'no-store'}
+
+
+@app.route('/api/reports/saved/<int:report_id>')
+@login_required
+def api_saved_report(report_id):
+    from services.saved_reports import KINDS, load
+    row, plain = load(current_user, report_id)
+    if row is None or plain is None:
+        return jsonify(error='Report not found'), 404
+    return jsonify({'id': row.id, 'kind': row.kind, 'kind_label': KINDS.get(row.kind, 'Check'), 'target': row.target,
+                    'date': row.created_at.strftime('%Y-%m-%d %H:%M:%S'), 'plain': plain}), 200, {'Cache-Control': 'no-store'}
+
+
+@app.route('/api/reports/saved/<int:report_id>/delete', methods=['POST'])
+@login_required
+def api_delete_saved_report(report_id):
+    from services.saved_reports import delete
+    if not delete(current_user, report_id):
+        return jsonify(error='Report not found'), 404
+    return jsonify(deleted=True)
+
+
+@app.route('/reports/saved/<int:report_id>')
+@login_required
+def saved_report_page(report_id):
+    from services.saved_reports import KINDS, load
+    row, plain = load(current_user, report_id)
+    if row is None or plain is None:
+        abort(404)
+    lang = current_language()
+    if lang != 'en':
+        from services.report_i18n import translate_plain
+        plain = translate_plain(plain, lang)
+    return render_template('saved_report.html', report=row, plain=plain, kind_label=KINDS.get(row.kind, 'Check'),
+                           again=SAVED_AGAIN.get(row.kind, ('/dashboard', 'Start a new scan')))
+
+
+SAVED_AGAIN = {'email': ('/email-check', 'Check another address'), 'ip': ('/ip-check', 'Check another address'),
+               'domain': ('/domain-lookup', 'Check another domain'), 'qr': ('/qr-scanner', 'Scan another QR code'),
+               'ssl': ('/ssl-checker', 'Check another site'), 'file': ('/file-scanner', 'Check another file'),
+               'site': ('/site-scanner', 'Check another website'), 'subdomains': ('/subdomain-finder', 'Check another domain'),
+               'subdomain': ('/subdomain-finder', 'Check another domain'), 'message': ('/message-check', 'Check another screenshot')}
+
+
 @app.route('/api/bulk-email-check', methods=['POST'])
 @login_required
 def api_bulk_email_check():
@@ -1718,6 +1771,11 @@ def _message_result(state):
     if state.get('shown_text'):
         result['text'] = state.get('shown') or state['masked']
     result['token'] = _message_token().dumps(state)  # lets the original email build on this check
+    import hashlib
+    from services.saved_reports import save
+    # The history keeps the verdict, never the message; checking the same message again replaces its entry.
+    save(current_user.id, 'message', result.get('plain'),
+         source_key='message:' + hashlib.sha256(str(state.get('masked') or '').encode()).hexdigest())
     log_activity(current_user.username, 'message_check', f'Checked a message: {result["plain"]["tone"]}')
     return jsonify(result), 200, {'Cache-Control': 'no-store'}
 

@@ -127,9 +127,11 @@ def prune_url_screenshots():
     removed = prune_screenshots()
     from app import app
     from services.url_judge import prune
+    from services.saved_reports import prune as prune_reports
     with app.app_context():
         judgements = prune()
-    return {'removed': removed, 'judgements': judgements}
+        reports = prune_reports()
+    return {'removed': removed, 'judgements': judgements, 'saved_reports': reports}
 
 
 @celery.task(bind=True, name='scan_site_task')

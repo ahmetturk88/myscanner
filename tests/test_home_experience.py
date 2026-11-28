@@ -23,4 +23,4 @@ class HomeExperienceTests(unittest.TestCase):
         self.assertEqual(html.count('class="hx-tool"'),11)
     def test_administrator_recent_scope_is_explicit(self):
         self.assertIn('Latest platform scans visible',self.render('index.html',True))
-        self.assertIn('Your latest saved scans',self.render('index.html'))
+        self.assertIn('Your latest checks from every tool',self.render('index.html'))

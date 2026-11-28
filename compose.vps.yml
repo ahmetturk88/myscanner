@@ -165,7 +165,14 @@ services:
       # Telegram alerts: the bot token stays in this worker only (scripts/configure_telegram.py).
       TELEGRAM_BOT_TOKEN_FILE: /run/secrets/telegram_bot_token
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
-    secrets: [db_app_password, redis_password, session_key, resend_api_key, telegram_bot_token]
+      # URL judge in shadow mode (services/url_judge.py): the AI's verdict on this share of link scans is stored for
+      # /admin/url-judge and never shown. 0 turns it off; MESSAGE_CHECK_AI=0 turns it off too.
+      URL_JUDGE_PERCENT: ${URL_JUDGE_PERCENT:-20}
+      MESSAGE_CHECK_AI: ${MESSAGE_CHECK_AI:-1}
+      GEMINI_API_KEY_FILE: /run/secrets/gemini_api_key
+      GROQ_API_KEY_FILE: /run/secrets/groq_api_key
+      MESSAGE_AI_PROVIDERS: ${MESSAGE_AI_PROVIDERS:-gemini,groq}
+    secrets: [db_app_password, redis_password, session_key, resend_api_key, telegram_bot_token, gemini_api_key, groq_api_key]
     command: [bulk-worker]
     restart: unless-stopped
     depends_on:

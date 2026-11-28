@@ -1315,6 +1315,8 @@ def admin_delete_scan(scan_id):
         return jsonify({"error": "Access denied"}), 403
     
     scan = Scan.query.get_or_404(scan_id)
+    from models import UrlJudgement
+    UrlJudgement.query.filter_by(scan_id=scan_id).delete(synchronize_session=False)
     db.session.delete(scan)
     db.session.commit()
     from services.url_screenshot import remove_screenshot
@@ -1967,6 +1969,16 @@ def admin_message_feedback():
             signs.setdefault(sign, {'missed': 0, 'false_alarm': 0})[wrong] += 1
     stats['signs'] = sorted(signs.items(), key=lambda item: -(item[1]['missed'] + item[1]['false_alarm']))
     return render_template('admin_message_feedback.html', stats=stats)
+
+
+@app.route('/admin/url-judge')
+@login_required
+def admin_url_judge():
+    """The AI judge's shadow verdicts next to the scanner's, for deciding whether it may ever change a result."""
+    if not current_user.is_admin:
+        abort(404)
+    from services.url_judge import stats
+    return render_template('admin_url_judge.html', stats=stats(min(max(request.args.get('days', 30, type=int) or 30, 1), 90)))
 
 
 @app.route('/terms')

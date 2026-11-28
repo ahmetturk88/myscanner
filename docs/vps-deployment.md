@@ -238,6 +238,13 @@ and answers are validated and rendered as text.
   order (default `gemini,groq`); models: `MESSAGE_AI_GEMINI_VISION_MODEL`,
   `MESSAGE_AI_GROQ_VISION_MODEL` and the text-only `MESSAGE_AI_*_MODEL`.
 - Readers' "was this right?" answers: `/admin/message-feedback`.
+- URL judge, shadow mode (`services/url_judge.py`): on `URL_JUDGE_PERCENT`
+  (default 20) of finished link scans, the bulk worker asks the reviewer for
+  its own verdict from the page preview, the masked visible text and the
+  scanner's evidence (host and path only, never the query string). Nobody
+  sees it; compare it with the scanner on `/admin/url-judge` for a few weeks
+  before letting it change anything. Rows are deleted after 90 days.
+  `URL_JUDGE_PERCENT=0` or `MESSAGE_CHECK_AI=0` turns it off.
 - Providers are tried in `AI_PROVIDERS` order (default `gemini,groq`); the next
   one answers when one fails or is rate limited. Models: `AI_GEMINI_MODEL`
   (default `gemini-flash-latest`) and `AI_GROQ_MODEL` (default

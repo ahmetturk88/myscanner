@@ -623,6 +623,60 @@ def refresh_review(state, ai=None):
     return state
 
 
+# "What do I do now?", by what the message pretends to be. Fixed text: an AI never writes the advice.
+PLAYBOOK = (
+    ('code', ('code_ask', 'secret', 'code_notice'), ('code', 'password', 'code_theft'),
+     'Never share the code with anyone, even someone who says they work for the bank, the police or WhatsApp.'),
+    ('friend', ('new_number',), (), 'Call the person on their old number, or ask something only they would know, before sending any money.'),
+    ('bank', ('bank', 'account'), ('bank', 'account_block'),
+     'Don’t call the number in the message. Open your bank’s own app, or call the number on the back of your card.'),
+    ('courier', ('parcel',), ('parcel', 'shopping'),
+     'Don’t pay any delivery fee from the message. Open the courier’s own site or app yourself and enter your tracking number.'),
+    ('state', ('debt', 'refund'), ('government', 'debt_fine', 'refund'),
+     'Check real debts, fines and refunds on e-Devlet yourself: type turkiye.gov.tr, don’t use the link.'),
+    ('job', ('job_offer', 'id_request'), ('job', 'investment'),
+     'Don’t send your ID, your IBAN or any “starting fee”. Real jobs and investments don’t ask for them in a chat.'),
+    ('romance', ('romance', 'voice', 'location'), ('romance',),
+     'Don’t tap the button or send photos. If someone threatens you, don’t pay: keep the messages and report it.'),
+)
+
+
+def playbook(tone, signals, opinion):
+    """Fixed advice for a risky message: what fits its kind first, then the general steps."""
+    lures = set((opinion or {}).get('lures') or []) | set((opinion or {}).get('asks_for') or [])
+    fitting = [text for _, keys, kinds, text in PLAYBOOK if set(keys) & set(signals) or set(kinds) & lures][:2]
+    if tone == 'danger':
+        return fitting + ['Don’t tap the links and don’t reply.',
+                          'Block the sender, delete the message and report it to your operator or usom.gov.tr.']
+    return ['Don’t tap the links yet.'] + (fitting or ['Check with the company through its official app or phone number, not through the message.'])
+
+
+# How much each reason weighs. Strong: proof on its own. A sign: common in scams. To check: we couldn't confirm.
+STRONG = {'A link is on a threat list', 'Our link scan found a dangerous link'} | {
+    SIGNAL_TEXT[k][0] for k in ('sender_fake', 'code_ask', 'secret', 'id_request')}
+
+
+def strength(item):
+    if item['tone'] == 'bad' and item['title'] in STRONG:
+        return 'strong'
+    if item['tone'] in ('bad', 'warn'):
+        return 'sign'
+    return 'check' if item['tone'] == 'na' else None
+
+
+def confidence(tone, reasons, opinion, links, found, not_message):
+    """high / medium / low: how sure the verdict is, from the kind of evidence behind it (not a probability)."""
+    strong = any(r.get('strength') == 'strong' for r in reasons)
+    if not_message or tone == 'unknown':
+        return 'low'
+    if tone == 'danger':
+        return 'high' if strong else 'medium'
+    if tone == 'safe':
+        complete = found <= MAX_LINKS and all(l['state'] in ('ok', 'official') for l in links)
+        return 'high' if opinion and opinion['verdict'] == 'safe' and complete else 'medium'
+    return 'medium'
+
+
 NOT_MESSAGE = ('NO MESSAGE FOUND', 'We couldn’t find a message in this image',
                'It looks like a web page or an app screen, not a message someone sent you. Send a screenshot of the SMS, chat or email itself.')
 ASK_TEXT = {'code': 'Send a code that came to your phone', 'password': 'Give a password, code or card details',
@@ -713,10 +767,16 @@ def build(state):
     if not_message:
         actions = ['Take a screenshot of the message itself and check it again.']
     else:
-        actions = CODE_NOTICE_ACTIONS if is_code_notice(signals) and tone == 'safe' else ACTIONS[tone]
+        actions = CODE_NOTICE_ACTIONS if is_code_notice(signals) and tone == 'safe' else \
+            playbook(tone, signals, opinion) if tone in ('danger', 'caution') else ACTIONS[tone]
+    reasons = ordered(reasons, limit=6)
+    for item in reasons:
+        if strength(item):
+            item['strength'] = strength(item)
     plain = {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
              'url': {'prefix': '', 'host': 'Message', 'rest': ''},
-             'reasons': ordered(reasons, limit=6), 'actions': list(actions),
+             'confidence': confidence(tone, reasons, opinion, links, len(found), not_message),
+             'reasons': reasons, 'actions': list(actions),
              'checks': checks, 'tally': tally(checks), 'share_text': '' if not_message else SHARE.get(tone, '')}
     if opinion and (opinion['summary'] or opinion['reasons']):
         plain['ai_summary'] = opinion['summary']

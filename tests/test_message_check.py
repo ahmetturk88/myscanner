@@ -62,7 +62,8 @@ class EngineTests(unittest.TestCase):
         self.assertIn('[phone]', seen[0])
         self.assertEqual(result['plain']['tone'], 'danger')  # the reviewer decides; rules are only hints
         self.assertEqual(result['plain']['ai_reasons'], ['Gerçek PTT mesajı ücret istemez.'])
-        self.assertEqual(result['plain']['actions'], mc.ACTIONS['danger'])  # advice is always ours, never the AI's
+        self.assertNotIn('Linke tıkla.', result['plain']['actions'])  # advice is always ours, never the AI's
+        self.assertIn('Don’t tap the links and don’t reply.', result['plain']['actions'])
         strong = mc.assess('Hesabınız askıya alındı, lütfen bizi arayın.', analyzer=FakeAnalyzer(), ai=ai)
         self.assertEqual(strong['plain']['tone'], 'danger')  # a strong sign found by the rules lets the AI go all the way
         mild = mc.assess(PARCEL, analyzer=FakeAnalyzer(), ai=lambda s, t: '{"verdict": "safe", "reasons": [], "actions": []}')

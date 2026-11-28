@@ -197,5 +197,27 @@ class TurkishPatternTests(unittest.TestCase):
         self.assertNotIn('parcel', mc.find_signals('Kimliğinizi gönderin'))  # "gönderin" (send) is not a parcel
 
 
+class EvidenceAndAdviceTests(unittest.TestCase):
+    def test_each_reason_says_how_strong_it_is_and_the_verdict_how_sure(self):
+        listed = mc.assess(PARCEL, analyzer=FakeAnalyzer(listed={'ptt-kargo.info'}), ai=False)['plain']
+        self.assertEqual(listed['confidence'], 'high')
+        self.assertEqual(listed['reasons'][0]['strength'], 'strong')  # on a threat list
+        words = mc.assess(PARCEL, analyzer=FakeAnalyzer(), ai=False)['plain']
+        self.assertEqual((words['tone'], words['confidence']), ('danger', 'medium'))  # only signs, no proof
+        self.assertTrue(all(r.get('strength') == 'sign' for r in words['reasons'] if r['tone'] in ('bad', 'warn')))
+        unsure = mc.assess('a.com/1 b.com/2 c.com/3 d.com/4', analyzer=FakeAnalyzer(), ai=False)['plain']
+        self.assertEqual(unsure['confidence'], 'low')
+        self.assertIn('check', [r.get('strength') for r in unsure['reasons']])
+
+    def test_what_to_do_fits_the_kind_of_message(self):
+        bank = mc.assess('Ziraat: hesabınız askıya alındı, hemen 0850 222 00 00 numarayı arayın.', analyzer=FakeAnalyzer(), ai=False)
+        self.assertTrue(bank['plain']['actions'][0].startswith('Don’t call the number in the message'))
+        friend = mc.assess('Yeni numaram bu, hemen 3.000 TL gönder.', analyzer=FakeAnalyzer(), ai=False)
+        self.assertTrue(friend['plain']['actions'][0].startswith('Call the person on their old number'))
+        parcel = mc.assess(PARCEL, analyzer=FakeAnalyzer(), ai=False)
+        self.assertIn('Don’t pay any delivery fee from the message.', parcel['plain']['actions'][0])
+        self.assertEqual(mc.assess('Toplantı saat 3te.', analyzer=FakeAnalyzer(), ai=False)['plain']['actions'], mc.ACTIONS['safe'])
+
+
 if __name__ == '__main__':
     unittest.main()

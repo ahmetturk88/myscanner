@@ -2,12 +2,15 @@
 export type Plain = {
   tone: string; label: string; headline: string; summary: string;
   url?: { prefix?: string; host?: string; rest?: string };
-  reasons?: { tone: string; title: string; detail: string }[];
+  /** How much each reason weighs (message check): strong, sign or check. */
+  reasons?: { tone: string; title: string; detail: string; strength?: string }[];
   actions?: string[];
   checks?: { name: string; state: string; result: string }[];
   tally?: string; share_text?: string; why_title?: string; checked?: string;
   /** Why a link report has no page preview; shown in place of the screenshot. */
   no_preview?: string;
+  /** How sure the verdict is (message check): high, medium or low; not a probability. */
+  confidence?: string;
 };
 
 export type HeroTone = 'danger' | 'caution' | 'unknown' | 'safe' | 'info';

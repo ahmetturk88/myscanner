@@ -63,7 +63,12 @@
     const opts = options || {};
     const tone = ['danger', 'caution', 'unknown', 'safe', 'info'].includes(plain.tone) ? plain.tone : 'unknown';
     const target = plain.url && typeof plain.url === 'object' ? plain.url : {};
-    const reasons = objects(plain.reasons).map(r => `<li>${icon(r.tone, 22)}<div><strong>${esc(r.title)}</strong><span>${esc(r.detail)}</span></div></li>`).join('');
+    // How much a reason weighs (the message check marks them): proof, a common sign, or something we couldn't confirm.
+    const STRENGTH = {strong: 'Strong evidence', sign: 'Warning sign', check: 'Needs checking'};
+    const weight = r => STRENGTH[r.strength] ? `<em class="rp-weight rp-w-${r.strength}">${STRENGTH[r.strength]}</em>` : '';
+    const reasons = objects(plain.reasons).map(r => `<li>${icon(r.tone, 22)}<div><strong>${esc(r.title)}</strong>${weight(r)}<span>${esc(r.detail)}</span></div></li>`).join('');
+    const CONFIDENCE = {high: 'High confidence', medium: 'Medium confidence', low: 'Not enough evidence'};
+    const sure = CONFIDENCE[plain.confidence] ? `<span class="rp-confidence rp-c-${plain.confidence}">${CONFIDENCE[plain.confidence]}</span>` : '';
     const actions = (Array.isArray(plain.actions) ? plain.actions : []).filter(a => typeof a === 'string').map((a, i) => `<li><span class="rp-n">${i + 1}</span><span>${esc(a)}</span></li>`).join('');
     const checks = objects(plain.checks).map(c => {
       const state = STATES.includes(c.state) ? c.state : 'na';
@@ -90,7 +95,7 @@
     box.dataset.tone = tone;
     box.innerHTML = `<div class="rp-main">
       <section class="rp-hero"><div class="rp-ring">${SVG(HERO[tone], 42, 1.8)}</div>
-        <div class="rp-hero-copy"><span class="rp-label">${esc(plain.label)}</span><${opts.h1 ? 'h1' : 'h2'} class="rp-headline">${esc(plain.headline)}</${opts.h1 ? 'h1' : 'h2'}><p>${esc(plain.summary)}</p>
+        <div class="rp-hero-copy"><span class="rp-label">${esc(plain.label)}</span>${sure}<${opts.h1 ? 'h1' : 'h2'} class="rp-headline">${esc(plain.headline)}</${opts.h1 ? 'h1' : 'h2'}><p>${esc(plain.summary)}</p>
         <div class="rp-url">${esc(target.prefix)}<b>${esc(target.host)}</b>${esc(target.rest)}</div><span class="rp-when">${esc(checked)}</span></div></section>
       <div class="rp-pair">${reasons ? `<section class="rp-card rp-why"><h2>${esc(typeof plain.why_title === 'string' ? plain.why_title : 'Why we think so')}</h2><ul>${reasons}</ul></section>` : ''}
       <section class="rp-card rp-do"><h2>${tone === 'safe' ? 'Good to know' : 'What to do'}</h2><ol>${actions}</ol></section></div>

@@ -58,3 +58,9 @@
 .rp .rp-shot{position:relative;overflow:hidden;border-radius:12px}.rp .rp-blurred img{filter:blur(22px) brightness(.55);transform:scale(1.08)}
 .rp .rp-reveal{position:absolute;inset:auto 50% 50% auto;transform:translate(50%,50%);min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(8,18,32,.85);color:#e7f3ff;font-weight:700;cursor:pointer}
 .rp .rp-why li div,.rp .rp-why strong,.rp .rp-why span{min-width:0;overflow-wrap:anywhere}
+.rp .rp-weight{display:inline-block;margin:3px 0 2px;padding:1px 8px;border-radius:999px;font:700 10.5px/1.6 var(--mono,monospace);letter-spacing:.04em;font-style:normal;text-transform:uppercase}
+.rp .rp-w-strong{color:#fecdd3;background:rgba(251,113,133,.16);border:1px solid rgba(251,113,133,.45)}
+.rp .rp-w-sign{color:#fde68a;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4)}
+.rp .rp-w-check{color:#c7d2e0;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.35)}
+.rp .rp-confidence{display:inline-block;margin-left:10px;padding:2px 9px;border-radius:999px;font:700 11px/1.6 var(--mono,monospace);letter-spacing:.04em;border:1px solid currentColor;opacity:.9}
+.rp .rp-c-high{color:#e7f3ff}.rp .rp-c-medium{color:#c7d2e0}.rp .rp-c-low{color:#93a7bf}

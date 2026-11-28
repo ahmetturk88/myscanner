@@ -2,6 +2,12 @@
 SCRIPTS_TR = {
     # ------------------------------------------------------------ plain report and sharing
     'Share this warning': 'Bu uyarıyı paylaş',
+    'Strong evidence': 'Güçlü kanıt',
+    'Warning sign': 'Uyarı işareti',
+    'Needs checking': 'Doğrulanmalı',
+    'High confidence': 'Yüksek güven',
+    'Medium confidence': 'Orta güven',
+    'Not enough evidence': 'Yeterli kanıt yok',
     'Start a new scan': 'Yeni tarama başlat',
     'Warn whoever sent it': 'Gönderen kişiyi uyar',
     'Share report': 'Raporu paylaş',

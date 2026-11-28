@@ -45,7 +45,9 @@ def scan_url_task(self, url, user_id, scan_id, task_id, tricks=None):
         if tricks and isinstance(local, dict):
             local['address_tricks'] = tricks
         with app.app_context():
-            return save_url_scan(scan_id, user_id, url, local, deep)
+            saved = save_url_scan(scan_id, user_id, url, local, deep)
+        queue_url_judge(scan_id)
+        return saved
     except Exception as error:
         from services.error_reporting import report_exception
         report_exception(error)
@@ -67,6 +69,50 @@ def scan_url_task(self, url, user_id, scan_id, task_id, tricks=None):
                 app.logger.warning('URL analyzer cleanup failed; scan_id=%s', scan_id)
 
 
+def queue_url_judge(scan_id):
+    """Shadow verdict for the sampled scans (services/url_judge.py). It never delays or fails the scan."""
+    try:
+        from services.url_judge import sampled
+        if sampled(scan_id):
+            judge_url_scan.delay(scan_id)
+    except Exception:
+        pass
+
+
+@celery.task(name='judge_url_scan', soft_time_limit=120, time_limit=150)
+def judge_url_scan(scan_id):
+    """Ask the AI judge about one finished scan and store its answer next to the scanner's (never shown)."""
+    from app import app
+    from extensions import db
+    from models import Scan, UrlJudgement
+    from services import url_judge
+    from services.message_ai import ai_on
+    with app.app_context():
+        scan = db.session.get(Scan, scan_id)
+        if (not scan or not ai_on() or not url_judge.sampled(scan_id) or scan.status not in ('completed', 'partial')
+                or UrlJudgement.query.filter_by(scan_id=scan_id).first()):
+            return {'status': 'skipped'}
+        try:
+            raw = json.loads(scan.raw_report or '{}')
+        except ValueError:
+            return {'status': 'skipped'}
+        url = scan.url
+    if not isinstance(raw, dict):
+        return {'status': 'skipped'}
+    from services.url_screenshot import rendered_text
+    image = url_judge.screenshot(scan_id, raw)
+    text = rendered_text(url)  # the isolated browser's saved text of the public page
+    answer, provider = url_judge.judge(url, raw, image=image, text=text)
+    if not answer:
+        return {'status': 'no_answer'}
+    with app.app_context():
+        scan = db.session.get(Scan, scan_id)
+        if not scan:
+            return {'status': 'skipped'}
+        row = url_judge.record(scan, answer, provider)
+    return {'status': 'recorded' if row else 'skipped'}
+
+
 @celery.task(name='expire_url_scan_jobs')
 def expire_url_scan_jobs():
     from app import app
@@ -78,7 +124,12 @@ def expire_url_scan_jobs():
 @celery.task(name='prune_url_screenshots')
 def prune_url_screenshots():
     from services.url_screenshot import prune_screenshots
-    return {'removed': prune_screenshots()}
+    removed = prune_screenshots()
+    from app import app
+    from services.url_judge import prune
+    with app.app_context():
+        judgements = prune()
+    return {'removed': removed, 'judgements': judgements}
 
 
 @celery.task(bind=True, name='scan_site_task')

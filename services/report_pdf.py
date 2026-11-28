@@ -45,6 +45,27 @@ HEADER_STATES = {'present': ('Present', 'good'), 'alternative_present': ('Covere
                  'not_applicable': ('Not applicable', None), 'unavailable': ('Not checked', None)}
 
 PDF_TR = {
+    'MESSAGE CHECK REPORT': 'MESAJ KONTROL RAPORU',
+    'Evidence about a suspicious message, with personal data hidden': 'Şüpheli bir mesaj hakkında kanıt, kişisel veriler gizli',
+    'CLAIMS TO BE FROM': 'GÖNDEREN OLARAK GÖRÜNEN', 'Unknown sender': 'Bilinmeyen gönderen',
+    'CONFIDENCE': 'GÜVEN', 'OF THE VERDICT': 'SONUCA', 'of the verdict': 'sonuca', 'HIGH': 'YÜKSEK', 'MEDIUM': 'ORTA', 'LOW': 'DÜŞÜK',
+    'EVIDENCE': 'KANIT', 'What we found, for your bank, the courier or the police': 'Bankan, kargo şirketi ya da polis için bulduklarımız',
+    'Check overview': 'Kontrol özeti', 'Checked from': 'Kontrol edilen', 'The original email': 'Orijinal e-posta',
+    'A screenshot or text': 'Ekran görüntüsü ya da metin', 'Text fingerprint (SHA-256)': 'Metin parmak izi (SHA-256)',
+    'Links in the message (made safe: [.] instead of .)': 'Mesajdaki bağlantılar (güvenli yazım: . yerine [.])',
+    'Dangerous': 'Tehlikeli', 'Suspicious': 'Şüpheli', 'No threat found': 'Tehdit yok', 'Official site': 'Resmi site',
+    'Still scanning': 'Taranıyor', 'What the message asks you to do': 'Mesaj senden ne istiyor',
+    'Text read from the message (personal data hidden)': 'Mesajdan okunan metin (kişisel veriler gizli)',
+    'This report records what MyScanner found when the message was checked. Personal data (phone numbers, IBANs, card numbers, codes) is hidden. Keep the original message too.':
+        'Bu rapor, mesaj kontrol edildiğinde MyScanner\'ın bulduklarını kaydeder. Kişisel veriler (telefon numaraları, IBAN\'lar, kart numaraları, kodlar) gizlidir. Orijinal mesajı da sakla.',
+    'A check reads known warning signs at one moment in time. It can’t guarantee that a message is safe, and it is not a legal finding.':
+        'Bir kontrol bilinen uyarı işaretlerini belirli bir anda okur. Bir mesajın güvenli olduğunu garanti edemez ve hukuki bir tespit değildir.',
+    'SCAM': 'DOLANDIRICILIK', 'NOT SURE': 'EMİN DEĞİLİZ', 'NO SIGNS FOUND': 'İŞARET YOK',
+    'Clear signs of fraud: a dangerous link, a fake sender, or a request for money, a code or your ID.':
+        'Açık dolandırıcılık işaretleri: tehlikeli bir bağlantı, sahte bir gönderen ya da para, kod veya kimlik isteği.',
+    'Signs scam messages use. Check another way before you act.': 'Dolandırıcı mesajların kullandığı işaretler. Bir şey yapmadan önce başka bir yoldan kontrol et.',
+    'Not enough in the message to tell, or a link could not be checked.': 'Mesajda karar vermeye yetecek kadar bilgi yok ya da bir bağlantı kontrol edilemedi.',
+    'No risky link and no request for money or codes. This is not a guarantee.': 'Riskli bağlantı ve para ya da kod isteği yok. Bu bir garanti değildir.',
     'WEBSITE SECURITY REPORT': 'WEB SİTESİ GÜVENLİK RAPORU',
     'Hidden behind a CDN': 'Bir CDN arkasında gizli', 'Pages that didn’t answer': 'Yanıt vermeyen sayfalar',
     'A read-only check of a whole website': 'Bir web sitesinin tamamının salt okunur kontrolü',
@@ -489,3 +510,68 @@ def generate_email_report(report, username, lang='en'):
                       'This report reflects the address at the time of the check. No email was sent. A clean result says nothing about who owns the address.',
                       EMAIL_LEGEND, now)
     return _document(ctx, story, f'MyScanner - {email}')
+
+
+MESSAGE_LEGEND = [
+    ('danger', 'SCAM', 'Clear signs of fraud: a dangerous link, a fake sender, or a request for money, a code or your ID.'),
+    ('caution', 'SUSPICIOUS', 'Signs scam messages use. Check another way before you act.'),
+    ('unknown', 'NOT SURE', 'Not enough in the message to tell, or a link could not be checked.'),
+    ('safe', 'NO SIGNS FOUND', 'No risky link and no request for money or codes. This is not a guarantee.'),
+]
+CONFIDENCE_RING = {'high': (90, 'HIGH', '3/3'), 'medium': (55, 'MEDIUM', '2/3'), 'low': (25, 'LOW', '1/3')}
+LINK_STATES = {'bad': ('Dangerous', 'bad'), 'warn': ('Suspicious', 'warn'), 'ok': ('No threat found', 'good'),
+               'official': ('Official site', 'good'), 'scanning': ('Still scanning', None), 'na': ('Not checked', None)}
+
+
+def generate_message_report(result, username, lang='en'):
+    """A message check as evidence for a bank, a courier or the police: the verdict, its reasons, the links and
+    their scans, and the text read from it with personal data hidden. Built from the signed check, nothing looked up."""
+    import hashlib
+    result = _dict(result)
+    lang = 'tr' if lang == 'tr' else 'en'
+    t = _t(lang)
+    plain = _plain(result, lang, lambda r: {})
+    tone = plain.get('tone') if plain.get('tone') in TONE_COLORS else 'unknown'
+    vcol = TONE_COLORS[tone]
+    now = datetime.now(timezone.utc)
+    checked = now.strftime('%Y-%m-%d %H:%M UTC')
+    report_id = _report_id('MYS-M', now.isoformat())
+    ring, ring_label, ring_short = CONFIDENCE_RING.get(plain.get('confidence'), (25, 'LOW', '1/3'))
+    text = str(result.get('text') or '')
+    fingerprint = hashlib.sha256(text.encode()).hexdigest()[:32] if text else ''
+    ctx = {'t': t, 'title': 'MESSAGE CHECK REPORT', 'subtitle': 'Evidence about a suspicious message, with personal data hidden',
+           'target_label': 'CLAIMS TO BE FROM', 'meter': 'CONFIDENCE', 'meter_unit': ring_label, 'trust': ring,
+           'score_display': ring_short, 'vcolor': vcol, 'vlabel': plain.get('label') or '',
+           'url': str(result.get('sender') or t('Unknown sender')), 'scanned': checked, 'report_id': report_id,
+           'username': str(username or 'N/A')}
+    story = _summary(plain, t, (t('CONFIDENCE'), t(ring_label), t('of the verdict'), vcol), tone)
+    summary = [s for s in [plain.get('ai_summary'), *_list(plain.get('ai_reasons'))] if isinstance(s, str) and s]
+    if summary:
+        st = get_styles()
+        story += [SubHeader(t('Summary'), COLORS['accent']), *[Paragraph(esc(s), st['body']) for s in summary], Spacer(1, 16)]
+
+    story += _section(2, 'EVIDENCE', 'What we found, for your bank, the courier or the police', t)
+    story += _table('Check overview', [(t('Checked'), checked, None), (t('Report ID'), report_id, None),
+                                       (t('Prepared for'), ctx['username'], None),
+                                       (t('Checked from'), t('The original email') if result.get('source') == 'email' else t('A screenshot or text'), None),
+                                       (t('Text fingerprint (SHA-256)'), fingerprint, None)], t)
+    links = [l for l in _list(result.get('links')) if isinstance(l, dict)]
+    if links:
+        rows = []
+        for link in links[:10]:
+            label, state = LINK_STATES.get(link.get('state'), ('Not checked', None))
+            extra = f' (+{link["same_site"]})' if isinstance(link.get('same_site'), int) and link['same_site'] else ''
+            rows.append((str(link.get('shown') or '')[:90] + extra, t(label), state))
+        story += _table('Links in the message (made safe: [.] instead of .)', rows, t)
+    asks = [a for a in _list(result.get('asks')) if isinstance(a, str)]
+    if asks:
+        story += [SubHeader(t('What the message asks you to do'), COLORS['accent']), flag_table(asks, 'red'), Spacer(1, 16)]
+    if text:
+        st = get_styles()
+        story += [CondPageBreak(6 * cm), SubHeader(t('Text read from the message (personal data hidden)'), COLORS['accent']),
+                  *[Paragraph(esc(line), st['cell']) for line in text.splitlines()[:80] if line.strip()], Spacer(1, 16)]
+    story += _closing(3, t, 'This report records what MyScanner found when the message was checked. Personal data '
+                      '(phone numbers, IBANs, card numbers, codes) is hidden. Keep the original message too.',
+                      'A check reads known warning signs at one moment in time. It can’t guarantee that a message is safe, '
+                      'and it is not a legal finding.', MESSAGE_LEGEND, now)
+    return _document(ctx, story, 'MyScanner message check report')

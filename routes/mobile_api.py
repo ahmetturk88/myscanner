@@ -231,7 +231,7 @@ def task(task_id):
 # here for the signed-in user (the website's own export routes, so the same receipts and ownership
 # checks), kept for a few minutes under a random one-time link, and deleted when it is fetched.
 PDF_EXPORTS = {'site': 'report_pdf.download_site_pdf', 'email': 'report_pdf.download_email_pdf',
-               'file': 'file_pdf.download_file_pdf'}
+               'file': 'file_pdf.download_file_pdf', 'message': 'api_message_pdf'}
 PDF_LINK_SECONDS = 300
 PDF_PENDING_MAX = 200            # links waiting to be opened, across all users: bounds the tmpfs
 PDF_MAX_BYTES = 15 * 1024 * 1024

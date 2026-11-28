@@ -62,7 +62,8 @@ class EngineTests(unittest.TestCase):
         self.assertIn('[phone]', seen[0])
         self.assertEqual(result['plain']['tone'], 'danger')  # the reviewer decides; rules are only hints
         self.assertEqual(result['plain']['ai_reasons'], ['Gerçek PTT mesajı ücret istemez.'])
-        self.assertEqual(result['plain']['actions'], mc.ACTIONS['danger'])  # advice is always ours, never the AI's
+        self.assertNotIn('Linke tıkla.', result['plain']['actions'])  # advice is always ours, never the AI's
+        self.assertIn('Don’t tap the links and don’t reply.', result['plain']['actions'])
         strong = mc.assess('Hesabınız askıya alındı, lütfen bizi arayın.', analyzer=FakeAnalyzer(), ai=ai)
         self.assertEqual(strong['plain']['tone'], 'danger')  # a strong sign found by the rules lets the AI go all the way
         mild = mc.assess(PARCEL, analyzer=FakeAnalyzer(), ai=lambda s, t: '{"verdict": "safe", "reasons": [], "actions": []}')
@@ -411,11 +412,74 @@ class ApiTests(unittest.TestCase):
             self.assertEqual((adult.status_code, normal.status_code), (404, 200))
             self.assertIsNone(self.client.get(f'/api/scan_result/{scans[0].id}').get_json()['screenshot_url'])
 
+    def test_an_unreadable_file_does_not_use_up_a_check_and_finish_cannot_be_replayed_for_free(self):
+        import io
+        from flask import g
+        from services.message_ocr import OCRError
+        g.pop('csrf_token', None)
+        page = self.client.get('/message-check').get_data(as_text=True)
+        token = page.split('name="csrf-token" content="')[1].split('"')[0]
+        db.session.refresh(self.user)
+        before = self.user.message_check_remaining
+        with patch('services.message_ocr.read_text', side_effect=OCRError('no_text')):
+            self.client.post('/api/check-message', data={'image': (io.BytesIO(png()), 'shot.png')},
+                             content_type='multipart/form-data', headers={'X-CSRFToken': token})
+        db.session.refresh(self.user)
+        self.assertEqual(self.user.message_check_remaining, before)  # refunded
+        reviews = []
+        state = mc.prepare('Bak: site.com/x', analyzer=FakeAnalyzer(), ai=False)
+        state.update(user=self.user.id, opinion={'is_message': True, 'kind': 'sms', 'claimed_sender': None, 'asks_for': [],
+                     'lures': [], 'visible_links': [], 'ignored_links': [], 'hidden_link': False, 'spam_folder': False,
+                     'verdict': 'safe', 'summary': 'x', 'reasons': []})
+        state['links'][0]['scan_id'] = None
+        state['links'][0]['scan_verdict'] = 'malicious'
+        from itsdangerous import URLSafeTimedSerializer
+        signed = URLSafeTimedSerializer(self.app.config['SECRET_KEY'], salt='message-check-v1').dumps(state)
+        with patch('services.message_check.refresh_review', side_effect=lambda s, ai=None: reviews.append(1) or s):
+            for _ in range(3):
+                g.pop('csrf_token', None)
+                g.pop('_login_user', None)
+                page = self.client.get('/message-check').get_data(as_text=True)
+                token = page.split('name="csrf-token" content="')[1].split('"')[0]
+                self.assertEqual(self.client.post('/api/check-message/finish', data=json.dumps({'token': signed}),
+                                                  content_type='application/json', headers={'X-CSRFToken': token}).status_code, 200)
+        self.assertEqual(len(reviews), 1)  # the summary is written again once per check, not on every replay
+
+    def test_a_fully_private_check_sends_nothing_to_an_ai(self):
+        calls = []
+        with patch('services.message_ai.review', side_effect=lambda *a, **k: calls.append(1)):
+            private = self.post({'text': 'Toplantı saat 3te.', 'lang': 'tr', 'privacy': 'private'})
+            self.assertEqual(private.status_code, 200)
+            self.assertEqual(calls, [])
+            self.assertEqual(private.get_json()['plain']['checks'][2]['result'], 'Kapalı: gizli kontrol')
+            self.post({'text': 'Toplantı saat 3te.', 'lang': 'tr'})
+        self.assertEqual(calls, [1])  # the standard check asks the reviewer
+
+    def test_a_finished_check_downloads_as_an_evidence_pdf(self):
+        from flask import g
+        fake = FakeAnalyzer(listed={'ptt-kargo.info'})
+        fake.session = type('S', (), {'close': lambda self: None})()
+        with patch('services.url_analyzer.URLDeepAnalyzer', lambda: fake):
+            checked = self.post({'text': PARCEL, 'lang': 'tr'}).get_json()
+        g.pop('csrf_token', None)
+        page = self.client.get('/message-check?lang=tr').get_data(as_text=True)
+        token = page.split('name="csrf-token" content="')[1].split('"')[0]
+        response = self.client.post('/api/check-message/pdf', data=json.dumps({'token': checked['token']}),
+                                    content_type='application/json', headers={'X-CSRFToken': token})
+        self.assertEqual((response.status_code, response.mimetype), (200, 'application/pdf'))
+        self.assertTrue(response.data.startswith(b'%PDF'))
+        self.assertNotIn(b'45 67', response.data)  # personal data stays hidden in the evidence too
+        bad = self.client.post('/api/check-message/pdf', data=json.dumps({'token': 'nope'}),
+                               content_type='application/json', headers={'X-CSRFToken': token})
+        self.assertEqual(bad.status_code, 400)
+
     def test_the_app_reaches_it_as_a_tool(self):
         from routes.mobile_api import TOOLS
         self.assertEqual(TOOLS['message'], 'api_check_message')
         self.assertEqual(TOOLS['message-feedback'], 'api_message_feedback')
         self.assertEqual(TOOLS['message-finish'], 'api_message_finish')
+        from routes.mobile_api import PDF_EXPORTS
+        self.assertEqual(PDF_EXPORTS['message'], 'api_message_pdf')
 
 
 if __name__ == '__main__':

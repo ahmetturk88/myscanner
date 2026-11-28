@@ -40,6 +40,50 @@ _MASKS = (
 )
 
 
+# ------------------------------------------------------------------ phone numbers in the message
+
+_PHONE_LIKE = re.compile(r'(?<![\w/.])(?:\+|00)?\(?\d[\d ().-]{7,16}\d(?![\w/])')
+
+
+def phone_numbers(text, limit=3):
+    """What kind of numbers the message asks you to call, read from their shape only: never looked up, never sent
+    anywhere, shown back with the middle digits hidden."""
+    found = []
+    for match in _PHONE_LIKE.finditer(text or ''):
+        raw = match.group(0).strip()
+        digits = re.sub(r'\D', '', raw)
+        if not 7 <= len(digits) <= 15 or re.fullmatch(r'(?:19|20)\d\d', digits[:4]) and len(digits) == 8:
+            continue  # too short or long for a phone, or a date
+        international = raw.startswith('+') or raw.startswith('00')
+        number = digits[2:] if raw.startswith('00') else digits
+        if international and not number.startswith('90'):
+            kind, local = 'abroad', ''
+        else:
+            local = number[2:] if international else number.lstrip('0')
+            kind = ('premium' if local.startswith('900') else 'free' if local.startswith('800') else
+                    'company' if local.startswith(('850', '444')) else 'mobile' if local.startswith('5') and len(local) == 10 else
+                    'landline' if len(local) == 10 else None)
+            if kind is None:
+                continue  # not shaped like a Turkish number: a tracking or order number
+        prefix = '+' + number[:2] + ' ' if international else '' if local.startswith('444') else '0'
+        shown = prefix + (local or number[2:])[:3] + ' ••• •• ' + digits[-2:]
+        if shown not in [f['shown'] for f in found]:
+            found.append({'shown': shown, 'kind': kind})
+        if len(found) >= limit:
+            break
+    return found
+
+
+PHONE_KINDS = {
+    'premium': ('A premium-rate number (0900)', 'Calls to 0900 numbers cost a lot per minute. Real banks and couriers don’t ask you to call one.'),
+    'abroad': ('A number abroad', 'A foreign number in a message that claims to be from a Turkish company is a warning sign.'),
+    'mobile': ('A mobile number', 'Companies rarely ask you to call a personal mobile number. Call the number on their official site instead.'),
+    'company': ('A company line (0850 or 444)', 'Anyone can rent one of these. Check that it is the company’s number on its official site.'),
+    'free': ('A free line (0800)', 'Check that it is the company’s number on its official site before you call.'),
+    'landline': ('A landline number', 'Check that it is the company’s number on its official site before you call.'),
+}
+
+
 def redact(text):
     """(masked text, {kind: count}). Order matters: an IBAN is masked before its digits look like a card."""
     counts = {}
@@ -107,13 +151,14 @@ SIGNALS = (
                     r'(?:أرسل|ارسل|ابعت|ابعتلي|أعطني)\w*\s+(?:لي\s+)?(?:الرمز|الكود|رمز|كود)|(?:الرمز|الكود) (?:اللي|الذي) وصل'),
     ('secret', 2, r'şifre|parola|doğrulama kodu|onay kodu|tek kullanımlık|sms kodu|kart bilgi|cvv|\bpin\b|password|'
                   r'verification code|one[- ]time code|card details|كلمة (?:السر|المرور)|رمز التحقق|الرمز'),
-    ('payment', 2, r'\biban\b|\[IBAN\]|ödeme yap|ödeyin|ödeyiniz|ücret(?:i)? öde|gümrük (?:vergisi|ücreti)|ek ücret|hizmet bedeli|'
+    ('payment', 2, r'\biban\b|\[IBAN\]|ödeme yap|ödeme hazırla|ödeyin|ödeyiniz|\d[\d.,]*\s?(?:tl|₺|lira)\b[^.\n]{0,20}(?:gönder|yolla|öde)|'
+                   r'para (?:gönder|yolla|at)|send (?:me )?(?:\$|€|£)?\d|ücret(?:i)? öde|gümrük (?:vergisi|ücreti)|ek ücret|hizmet bedeli|'
                    r'pay (?:a|the) fee|customs fee|transfer (?:the )?money|ادفع|رسوم|تحويل'),
     ('account', 2, r'hesab(?:ınız|iniz)?\s+(?:askıya|bloke|kapatıl|dondurul|kısıtlan)|kartınız\s+(?:bloke|iptal)|'
                    r'account (?:has been )?(?:suspended|locked|blocked)|unusual activity|şüpheli işlem|suspicious transaction|تم (?:إيقاف|تعليق) حسابك'),
     ('prize', 2, r'kazandınız|ödül|hediye çeki|çekiliş|ücretsiz (?:iphone|telefon)|you(?:\'ve| have)? won|prize|'
                  r'gift card|ربحت|جائزة|فزت'),
-    ('parcel', 1, r'kargo(?:nuz)?|paket(?:iniz)?|teslimat|adres(?:iniz)? (?:eksik|hatalı)|gönderi(?:niz)?|\bptt\b|\baras kargo|yurtiçi|'
+    ('parcel', 1, r'kargo(?:nuz)?|paket(?:iniz)?|teslimat|adres(?:iniz)? (?:eksik|hatalı)|gönderiniz|gönderiye|\bgönderi\b|\bptt\b|\baras kargo|yurtiçi|'
                   r'\bmng\b|parcel|delivery|package|shipment|شحنة|طرد'),
     ('debt', 1, r'\bhgs\b|\bogs\b|geçiş ihlali|gecis ihlali|köprü (?:ve )?otoyol|borcunuz|ödenmemiş (?:borç|fatura|ceza)|'
                 r'trafik cezası|trafik cezasi|\bicra\b|haciz|unpaid (?:toll|fine|bill)|traffic fine|toll (?:fee|violation)|'
@@ -134,6 +179,17 @@ SIGNALS = (
     # Mail apps show these only on messages they already filed as spam.
     ('spam_mark', 1, r'spam ?de[ğg]il|not ?spam|report not spam|\bin:? ?spam\b|this message (?:was|has been) (?:marked as|identified as) spam|'
                      r'istenmeyen e-posta|ليست رسالة غير مرغوب'),
+    # Easy-money jobs and investments, a request for an ID photo, and "this is my new number" (friend or family scam).
+    ('job_offer', 1, r'evden (?:çalış|para|günlük|kazan)|günlük \d[\d.,]*\s?(?:tl|₺)|haftalık kazanç|ek gelir|iş ilanı|'
+                     r'yatırım (?:fırsatı|yap)|garantili kazanç|\bkripto|work from home|earn (?:\$|€)?\d+ (?:a|per) day|'
+                     r'investment opportunity|عمل من المنزل|ربح يومي|فرصة استثمار'),
+    # Only a request to SEND it: "bring your ID card to the appointment" is not one.
+    ('id_request', 2, r'(?:kimli[kğ]\w*|ehliyet\w*)\s+(?:kart\w*\s+)?(?:fotoğraf|resm|ön|arka)\w*[^.\n]{0,40}'
+                      r'(?:gönder|yolla|at\b|yükle|paylaş|ilet)|\bselfie\b[^.\n]{0,30}(?:gönder|yolla|send)|'
+                      r'send (?:me |us )?(?:a )?(?:photo|picture|copy) of your (?:id|passport)|(?:id|passport) (?:photo|copy)\b[^.\n]{0,30}send|'
+                      r'(?:أرسل|ابعت)\w*\s+(?:لي\s+)?صورة (?:الهوية|الهويه|البطاقة|جواز)'),
+    ('new_number', 2, r'yeni numaram|numaramı değiştirdim|numaram değişti|eski (?:telefonum|hattım) (?:bozuldu|kayboldu|kapandı)|'
+                      r'(?:this is )?my new number|i (?:have )?changed my number|رقمي الجديد|غيرت رقمي'),
     ('bank', 1, r'\bbanka\b|ziraat|garanti|akbank|yapı kredi|iş ?bankası|halkbank|vakıfbank|qnb|enpara|papara|bank'),
 )
 _SIGNAL_RE = [(key, weight, re.compile(pattern, re.I)) for key, weight, pattern in SIGNALS]
@@ -155,11 +211,18 @@ SIGNAL_TEXT = {
     'location': ('Pretends someone shared a location', 'Fake “someone near you” alerts are used to get you to tap a link.'),
     'hidden_cta': ('A button hides where it goes', 'The button’s address isn’t visible in a screenshot, so it couldn’t be checked.'),
     'spam_mark': ('Your mail app filed it as spam', 'Your email provider already put this message in the spam folder.'),
+    'job_offer': ('Promises easy money', 'Easy jobs from home and “guaranteed” investments are how many scams start; they end with a fee, your ID or your account.'),
+    'id_request': ('Asks for a photo of your ID', 'Your ID photo lets scammers open accounts and take loans in your name. Never send it in a chat.'),
+    'new_number': ('Says it is someone’s new number', 'Scammers pretend to be a friend, relative or colleague with a new number, then ask for money. Call the old number to check.'),
     'bank': ('Mentions a bank', 'Scam texts often borrow a bank’s name; your bank’s app shows its real messages.'),
 }
 
 
-WEIGHT = {key: weight for key, weight, _ in SIGNALS} | {'auth_fail': 2, 'sender_fake': 4, 'sender_lookalike': 2, 'random_subdomains': 2}
+WEIGHT = {key: weight for key, weight, _ in SIGNALS} | {'auth_fail': 2, 'sender_fake': 4, 'sender_lookalike': 2, 'random_subdomains': 2,
+                                                         'premium_number': 2, 'odd_number': 1}
+SIGNAL_TEXT['premium_number'] = ('Asks you to call a premium-rate number', 'Calls to 0900 numbers cost a lot per minute: the call itself is the scam.')
+SIGNAL_TEXT['odd_number'] = ('A company that wants you to call an odd number',
+                             'It claims to be a bank or a company but gives a mobile or foreign number. Use the number on the official site.')
 SIGNAL_TEXT['sender_fake'] = ('The sender pretends to be a known company',
                               'The name shows a known company, but the email comes from an unrelated address. Real companies send from their own domain.')
 SIGNAL_TEXT['sender_lookalike'] = ('The sender’s address only looks like the company’s',
@@ -167,7 +230,7 @@ SIGNAL_TEXT['sender_lookalike'] = ('The sender’s address only looks like the c
 SIGNAL_TEXT['random_subdomains'] = ('Its links use random addresses on one site',
                                     'Each link goes to a different random address on the same site, a trick to slip past blocklists.')
 SIGNAL_TEXT['auth_fail'] = ('The sender’s address failed its checks',
-                            'The receiving mail server could not confirm that this email really came from the address it shows.')
+                            'As recorded in the email file, the receiving mail server could not confirm that it really came from the address it shows.')
 
 # The app around a message in a screenshot: mail and chat buttons, menus and banners. Dropped from what is shown
 # and sent for review (the signs are read before, so a spam folder still counts).
@@ -313,6 +376,7 @@ def where_to_check(text, limit=2):
 # What the message wants the reader to do; a scam without a link is still a request.
 ASKS = (
     ('code_ask', 'Send a code that came to your phone'),
+    ('id_request', 'Send a photo of your ID'),
     ('secret', 'Give a password, code or card details'),
     ('payment', 'Send money or pay a fee'),
     ('call', 'Call a number'),
@@ -355,7 +419,7 @@ SHARE = {
     'caution': 'Be careful with unexpected messages about parcels, payments or your accounts. Check with the company through its '
                'official app, never through the link. Check messages free at https://myscanners.com',
 }
-LURES = ('parcel', 'debt', 'refund', 'prize', 'account', 'romance', 'voice', 'location')
+LURES = ('parcel', 'debt', 'refund', 'prize', 'account', 'romance', 'voice', 'location', 'job_offer', 'new_number')
 PUSHES = ('payment', 'urgent', 'click', 'secret', 'hidden_cta')
 
 
@@ -536,8 +600,13 @@ def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None,
     # From the original: masking must not change an address that gets checked. One link per site is looked up.
     sites = by_site(find_links(text, limit=30))
     found = [first for first, _, _ in sites]
+    numbers = phone_numbers(text)
     masked, masked_counts = redact(text)
     signals = find_signals(masked)
+    if any(n['kind'] == 'premium' for n in numbers):
+        signals.append('premium_number')
+    if numbers and any(n['kind'] in ('abroad', 'mobile') for n in numbers) and set(signals) & {'bank', 'account', 'parcel', 'debt'}:
+        signals.append('odd_number')  # a "bank" or "courier" that wants you to call a mobile or foreign number
     masked = tidy(masked)
     auth = (email or {}).get('auth') or {}
     if any(auth.get(k) in ('fail', 'softfail', 'permerror') for k in ('spf', 'dkim', 'dmarc')):
@@ -584,7 +653,7 @@ def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None,
             'found': len(found), 'links': links[:MAX_LINKS], 'opinion': opinion,
             'email': {'sender_name': email.get('sender_name'), 'sender_domain': email.get('sender_domain'), 'sender_checks': auth,
                       'attachments_not_opened': email.get('attachments', 0)} if email else None,
-            'previous': previous or None,
+            'previous': previous or None, 'numbers': numbers,
             'reviewer': opinion is not None or (ai is not False and message_ai.ai_on())}
 
 
@@ -592,7 +661,7 @@ def refresh_review(state, ai=None):
     """After the full link scans: ask the reviewer again (text only, never the image) when a scan found danger or
     warning signs, so its summary agrees with the evidence. Keeps the first answer when this one fails."""
     from services import message_ai
-    if not state.get('opinion') or not any(l.get('scan_verdict') in FULL_SCAN and FULL_SCAN[l['scan_verdict']] in ('bad', 'warn')
+    if state.get('private') or not state.get('opinion') or not any(l.get('scan_verdict') in FULL_SCAN and FULL_SCAN[l['scan_verdict']] in ('bad', 'warn')
                                             for l in state['links']):
         return state
     ask = None if ai is None else (lambda system, body, picture: ai(system, [{'role': 'user', 'text': body}]))
@@ -605,6 +674,60 @@ def refresh_review(state, ai=None):
         again['spam_folder'] = state['opinion']['spam_folder']
         state['opinion'] = again
     return state
+
+
+# "What do I do now?", by what the message pretends to be. Fixed text: an AI never writes the advice.
+PLAYBOOK = (
+    ('code', ('code_ask', 'secret', 'code_notice'), ('code', 'password', 'code_theft'),
+     'Never share the code with anyone, even someone who says they work for the bank, the police or WhatsApp.'),
+    ('friend', ('new_number',), (), 'Call the person on their old number, or ask something only they would know, before sending any money.'),
+    ('bank', ('bank', 'account'), ('bank', 'account_block'),
+     'Don’t call the number in the message. Open your bank’s own app, or call the number on the back of your card.'),
+    ('courier', ('parcel',), ('parcel', 'shopping'),
+     'Don’t pay any delivery fee from the message. Open the courier’s own site or app yourself and enter your tracking number.'),
+    ('state', ('debt', 'refund'), ('government', 'debt_fine', 'refund'),
+     'Check real debts, fines and refunds on e-Devlet yourself: type turkiye.gov.tr, don’t use the link.'),
+    ('job', ('job_offer', 'id_request'), ('job', 'investment'),
+     'Don’t send your ID, your IBAN or any “starting fee”. Real jobs and investments don’t ask for them in a chat.'),
+    ('romance', ('romance', 'voice', 'location'), ('romance',),
+     'Don’t tap the button or send photos. If someone threatens you, don’t pay: keep the messages and report it.'),
+)
+
+
+def playbook(tone, signals, opinion):
+    """Fixed advice for a risky message: what fits its kind first, then the general steps."""
+    lures = set((opinion or {}).get('lures') or []) | set((opinion or {}).get('asks_for') or [])
+    fitting = [text for _, keys, kinds, text in PLAYBOOK if set(keys) & set(signals) or set(kinds) & lures][:2]
+    if tone == 'danger':
+        return fitting + ['Don’t tap the links and don’t reply.',
+                          'Block the sender, delete the message and report it to your operator or usom.gov.tr.']
+    return ['Don’t tap the links yet.'] + (fitting or ['Check with the company through its official app or phone number, not through the message.'])
+
+
+# How much each reason weighs. Strong: proof on its own. A sign: common in scams. To check: we couldn't confirm.
+STRONG = {'A link is on a threat list', 'Our link scan found a dangerous link'} | {
+    SIGNAL_TEXT[k][0] for k in ('sender_fake', 'code_ask', 'secret', 'id_request')}
+
+
+def strength(item):
+    if item['tone'] == 'bad' and item['title'] in STRONG:
+        return 'strong'
+    if item['tone'] in ('bad', 'warn'):
+        return 'sign'
+    return 'check' if item['tone'] == 'na' else None
+
+
+def confidence(tone, reasons, opinion, links, found, not_message):
+    """high / medium / low: how sure the verdict is, from the kind of evidence behind it (not a probability)."""
+    strong = any(r.get('strength') == 'strong' for r in reasons)
+    if not_message or tone == 'unknown':
+        return 'low'
+    if tone == 'danger':
+        return 'high' if strong else 'medium'
+    if tone == 'safe':
+        complete = found <= MAX_LINKS and all(l['state'] in ('ok', 'official') for l in links)
+        return 'high' if opinion and opinion['verdict'] == 'safe' and complete else 'medium'
+    return 'medium'
 
 
 NOT_MESSAGE = ('NO MESSAGE FOUND', 'We couldn’t find a message in this image',
@@ -691,16 +814,23 @@ def build(state):
                     str(len(shown_signals)) if shown_signals else 'None'),
               check('Content review', ('info' if not_message else review_state[FROM_AI[opinion['verdict']]]) if opinion else 'na',
                     ('Not a message' if not_message else {'scam': 'Scam', 'suspicious': 'Suspicious', 'safe': 'Looks fine',
-                                                          'unsure': 'Not sure'}[opinion['verdict']]) if opinion else 'Off')]
+                                                          'unsure': 'Not sure'}[opinion['verdict']]) if opinion else
+                    'Off: private check' if state.get('private') else 'Off')]
     if masked_counts:
         checks.append(check('Personal data hidden', 'info', str(sum(masked_counts.values()))))
     if not_message:
         actions = ['Take a screenshot of the message itself and check it again.']
     else:
-        actions = CODE_NOTICE_ACTIONS if is_code_notice(signals) and tone == 'safe' else ACTIONS[tone]
+        actions = CODE_NOTICE_ACTIONS if is_code_notice(signals) and tone == 'safe' else \
+            playbook(tone, signals, opinion) if tone in ('danger', 'caution') else ACTIONS[tone]
+    reasons = ordered(reasons, limit=6)
+    for item in reasons:
+        if strength(item):
+            item['strength'] = strength(item)
     plain = {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
              'url': {'prefix': '', 'host': 'Message', 'rest': ''},
-             'reasons': ordered(reasons, limit=6), 'actions': list(actions),
+             'confidence': confidence(tone, reasons, opinion, links, len(found), not_message),
+             'reasons': reasons, 'actions': list(actions),
              'checks': checks, 'tally': tally(checks), 'share_text': '' if not_message else SHARE.get(tone, '')}
     if opinion and (opinion['summary'] or opinion['reasons']):
         plain['ai_summary'] = opinion['summary']
@@ -713,4 +843,6 @@ def build(state):
             'ai': bool(opinion), 'asks': [say(a) for a in asks], 'verify': verify,
             'hidden_link': hidden and not not_message, 'not_message': not_message,
             'sender': opinion['claimed_sender'] if opinion and not not_message else None,
+            'numbers': [] if not_message else [{'shown': n['shown'], 'kind': n['kind'], 'title': say(PHONE_KINDS[n['kind']][0]),
+                                                 'detail': say(PHONE_KINDS[n['kind']][1])} for n in state.get('numbers') or []],
             'source': 'email' if state.get('email') else 'message', 'with_email': bool(state.get('email') and previous)}

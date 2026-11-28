@@ -73,6 +73,12 @@ function Seal({ tone }: { tone: HeroTone }) {
   );
 }
 
+/** How much a reason weighs (message check): proof, a common sign, or something we couldn't confirm. */
+const STRENGTH = (): Record<string, string> => ({ strong: t('Strong evidence'), sign: t('Warning sign'), check: t('Needs checking') });
+const WEIGHT_COLOR: Record<string, string> = { strong: colors.red, sign: colors.amber, check: colors.faint };
+/** How sure the verdict is, from the kind of evidence behind it; not a probability. */
+const CONFIDENCE = (): Record<string, string> => ({ high: t('High confidence'), medium: t('Medium confidence'), low: t('Not enough evidence') });
+
 function Hero({ plain, tone, checked }: { plain: Plain; tone: HeroTone; checked?: string }) {
   const { color } = HERO[tone];
   const target = plain.url && typeof plain.url === 'object' ? plain.url : {};
@@ -85,6 +91,9 @@ function Hero({ plain, tone, checked }: { plain: Plain; tone: HeroTone; checked?
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
         <Text style={{ color, fontSize: 12, fontFamily: fonts.monoBold, letterSpacing: 1.6 }}>{str(plain.label)}</Text>
       </Animated.View>
+      {CONFIDENCE()[str(plain.confidence)] ? (
+        <Text style={{ color: colors.soft, fontSize: 12, fontFamily: fonts.monoBold, letterSpacing: 0.8 }}>{CONFIDENCE()[str(plain.confidence)]}</Text>
+      ) : null}
       <Text accessibilityRole="header" style={s.headline}>{str(plain.headline)}</Text>
       {plain.summary ? <Text style={s.summary}>{plain.summary}</Text> : null}
       {host || target.prefix || target.rest ? (
@@ -123,6 +132,11 @@ function Reasons({ plain, start }: { plain: Plain; start: number }) {
             </View>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ color: colors.text, fontSize: 15.5, fontFamily: fonts.bold, lineHeight: 21 }}>{str(r.title)}</Text>
+              {STRENGTH()[str(r.strength)] ? (
+                <Text style={{ color: WEIGHT_COLOR[str(r.strength)], fontSize: 11, fontFamily: fonts.monoBold, letterSpacing: 0.6 }}>
+                  {STRENGTH()[str(r.strength)].toUpperCase()}
+                </Text>
+              ) : null}
               <Text style={{ color: colors.soft, fontSize: 14, lineHeight: 21, fontFamily: fonts.regular }}>{str(r.detail)}</Text>
             </View>
           </Animated.View>

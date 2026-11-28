@@ -35,6 +35,16 @@
     clear() { try { sessionStorage.removeItem(KEY); } catch (e) { /* nothing kept */ } },
   };
   let last = null, busy = false, lastData = null;
+  // Privacy for this check: remembered in this browser only, as a convenience.
+  const privacy = () => { const c = document.querySelector('input[name="mc-privacy"]:checked'); return c ? c.value : 'standard'; };
+  try {
+    const saved = localStorage.getItem('myscanner.messagePrivacy');
+    const option = saved && document.querySelector(`input[name="mc-privacy"][value="${saved}"]`);
+    if (option) option.checked = true;
+  } catch (e) { /* storage blocked: the default stays */ }
+  document.querySelectorAll('input[name="mc-privacy"]').forEach((input) => input.addEventListener('change', () => {
+    try { localStorage.setItem('myscanner.messagePrivacy', input.value); } catch (e) { /* not kept */ }
+  }));
 
   async function post(url, body, json) {
     const response = await fetch(url, {method: 'POST', credentials: 'same-origin', cache: 'no-store',
@@ -67,6 +77,7 @@
     if (!email && !IMAGES.includes(file.type)) { show(say('Send a PNG, JPEG or WebP screenshot, or an .eml email file.', 'PNG, JPEG ya da WebP bir ekran görüntüsü ya da .eml e-posta dosyası gönder.')); return; }
     if (file.size > 8 * 1024 * 1024) { show(say('The file is too large (8 MB at most).', 'Dosya çok büyük (en fazla 8 MB).')); return; }
     const body = new FormData(); body.append(email ? 'email' : 'image', file); body.append('lang', tr ? 'tr' : 'en');
+    body.append('privacy', privacy());
     // The original email of the message just checked builds on that check instead of starting again.
     if (email && lastData && typeof lastData.token === 'string') body.append('previous', lastData.token);
     return run(body, false, email ? null : file);
@@ -75,7 +86,7 @@
   /** The text read from a screenshot, corrected by the reader: checked again without the image. */
   function recheck(text) {
     if (!text.trim()) return;
-    return run({text: text.slice(0, 6000), lang: tr ? 'tr' : 'en'}, true, null);
+    return run({text: text.slice(0, 6000), lang: tr ? 'tr' : 'en', privacy: privacy()}, true, null);
   }
 
   async function run(body, json, image) {
@@ -109,12 +120,59 @@
 
   function show(message) { error.textContent = message; error.hidden = false; }
 
+  /** The check as a PDF to show a bank, a courier or the police (rebuilt on the server from the signed check). */
+  async function evidencePdf(token) {
+    try {
+      const response = await fetch('/api/check-message/pdf', {method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: {...csrf(), 'Content-Type': 'application/json'}, body: JSON.stringify({token})});
+      if (!response.ok) { const data = await response.json().catch(() => ({})); throw Error(data.error || 'PDF'); }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url; link.download = 'myscanner-message-report.pdf'; document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      show(e.message && e.message !== 'PDF' ? e.message : say('The PDF could not be prepared. Please try again.', 'PDF hazırlanamadı. Lütfen tekrar dene.'));
+    }
+  }
+
+  // Simple view: large text, one short answer and a way to ask family; the full report one tap away.
+  const simpleOn = $('mc-simple-on');
+  try { simpleOn.checked = localStorage.getItem('myscanner.messageSimple') === '1'; } catch (e) { /* default off */ }
+  simpleOn.addEventListener('change', () => { try { localStorage.setItem('myscanner.messageSimple', simpleOn.checked ? '1' : '0'); } catch (e) { /* not kept */ } });
+  const SIMPLE = {
+    danger: [say('Don’t do it.', 'Yapma.'), say('This message is trying to trick you. Don’t tap anything, don’t pay, don’t send any code. Ask someone you trust.', 'Bu mesaj seni kandırmaya çalışıyor. Hiçbir şeye dokunma, ödeme yapma, kod gönderme. Güvendiğin birine sor.')],
+    caution: [say('Be careful.', 'Dikkatli ol.'), say('This message looks suspicious. Don’t tap or pay until someone you trust has looked at it.', 'Bu mesaj şüpheli görünüyor. Güvendiğin biri bakmadan dokunma ve ödeme yapma.')],
+    safe: [say('Nothing suspicious found.', 'Şüpheli bir şey bulunmadı.'), say('We found no warning signs. If you are still unsure, ask someone you trust.', 'Uyarı işareti bulamadık. Hâlâ emin değilsen güvendiğin birine sor.')],
+    unknown: [say('We aren’t sure.', 'Emin değiliz.'), say('Don’t tap anything yet. Ask someone you trust to look at the message with you.', 'Henüz hiçbir şeye dokunma. Güvendiğin birinden mesaja seninle bakmasını iste.')],
+  };
+  function simple(plain) {
+    const tone = SIMPLE[plain.tone] ? plain.tone : 'unknown';
+    const box = $('mc-simple');
+    box.className = 'mc-simple ' + tone;
+    $('mc-simple-answer').textContent = SIMPLE[tone][0];
+    $('mc-simple-say').textContent = SIMPLE[tone][1];
+    box.hidden = false;
+    $('mc-plain').hidden = true; extra.hidden = true;
+    box.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+  $('mc-show-details').addEventListener('click', () => { $('mc-simple').hidden = true; $('mc-plain').hidden = false; extra.hidden = false; });
+  $('mc-ask-family').addEventListener('click', async () => {
+    // Only our verdict: never the message, its links or the sender.
+    const tone = (lastData && lastData.plain && lastData.plain.tone) || 'unknown';
+    const text = say(`I received a message and MyScanner says: ${SIMPLE[tone] ? SIMPLE[tone][0] : ''} Can you help me check it before I do anything?`,
+      `Bir mesaj aldım ve MyScanner diyor ki: ${SIMPLE[tone] ? SIMPLE[tone][0] : ''} Bir şey yapmadan önce kontrol etmeme yardım eder misin?`);
+    try { if (navigator.share) { await navigator.share({text}); return; } } catch (e) { return; }
+    try { await navigator.clipboard.writeText(text); show(say('Copied. Paste it to a family member.', 'Kopyalandı. Bir aile üyesine yapıştır.')); } catch (e) { /* nothing */ }
+  });
+
   function render(data) {
     lastData = data;
     const plain = data.plain || {};
+    $('mc-simple').hidden = true;
     form.hidden = true;
     last = {tone: plain.tone, signals: Array.isArray(data.signals) ? data.signals : [], verify: Array.isArray(data.verify) && data.verify.length > 0};
-    if (window.PlainReport) window.PlainReport.mount('mc', plain, {plainShare: true, again: {href: '/message-check?new=1', label: say('Check another screenshot', 'Başka bir ekran görüntüsü kontrol et')}});
+    if (window.PlainReport) window.PlainReport.mount('mc', plain, {plainShare: true, again: {href: '/message-check?new=1', label: say('Check another screenshot', 'Başka bir ekran görüntüsü kontrol et')},
+      ...(typeof data.token === 'string' ? {pdf: () => evidencePdf(data.token)} : {})});
     const reasons = Array.isArray(plain.ai_reasons) ? plain.ai_reasons : [];
     const lines = [plain.ai_summary].concat(reasons).filter((r) => typeof r === 'string' && r);
     $('mc-sum').hidden = !lines.length;
@@ -136,6 +194,9 @@
         ? `<a class="mc-link" href="/result/${l.scan_id}">${inner}<span class="mc-open">${esc(say('Open the report →', 'Raporu aç →'))}</span></a>`
         : `<div class="mc-link">${inner}<span class="mc-notes">${esc(say('Quick check only', 'Yalnızca hızlı kontrol'))}</span></div>`;
     }).join('');
+    const numbers = Array.isArray(data.numbers) ? data.numbers : [];
+    $('mc-numbers').hidden = !numbers.length;
+    $('mc-number-list').innerHTML = numbers.map((n) => `<div class="mc-num ${esc(n.kind)}"><code>${esc(n.shown)}</code><b>${esc(n.title)}</b><span>${esc(n.detail)}</span></div>`).join('');
     const asks = Array.isArray(data.asks) ? data.asks : [];
     $('mc-asks').hidden = !asks.length;
     $('mc-asks-list').innerHTML = asks.map((a) => `<li>${esc(a)}</li>`).join('');
@@ -154,6 +215,7 @@
     fb.querySelectorAll('button').forEach((x) => { x.disabled = false; x.hidden = false; });
     $('mc-fb-reply').hidden = true;
     extra.hidden = false;
+    if (simpleOn.checked) { simple(plain); return; }
     const box = $('mc-plain');
     if (box && !box.hidden) box.scrollIntoView({behavior: 'smooth', block: 'start'});
   }

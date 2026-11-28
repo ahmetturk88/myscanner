@@ -1315,6 +1315,8 @@ def admin_delete_scan(scan_id):
         return jsonify({"error": "Access denied"}), 403
     
     scan = Scan.query.get_or_404(scan_id)
+    from models import UrlJudgement
+    UrlJudgement.query.filter_by(scan_id=scan_id).delete(synchronize_session=False)
     db.session.delete(scan)
     db.session.commit()
     from services.url_screenshot import remove_screenshot
@@ -1609,7 +1611,8 @@ def api_check_password():
 @app.route('/message-check')
 @login_required
 def message_check():
-    return render_template('message_check.html')
+    from services.message_ai import vision_for
+    return render_template('message_check.html', vision_allowed=vision_for(current_user))
 
 
 @app.route('/api/check-message', methods=['POST'])
@@ -1645,6 +1648,7 @@ def api_check_message():
         except EmailError as error:
             message = 'The email file is too large (8 MB at most).' if str(error) == 'too_large' else \
                 'This file could not be read as an email. In Gmail open the email, then ⋮ › Download message.'
+            refund_after_failure(current_user.id, 'message_check')  # nothing was checked: the try is not counted
             return jsonify(error=message, code=f'email_{error}'), 400
     if image is not None:
         picture = image.stream.read(MAX_BYTES + 1)
@@ -1656,6 +1660,7 @@ def api_check_message():
                         'busy': 'Many screenshots are being read right now. Please try again in a moment.',
                         'unavailable': 'Reading screenshots is unavailable right now. Please try again later.'}
             status = {'unavailable': 503, 'busy': 429}.get(str(error), 400)
+            refund_after_failure(current_user.id, 'message_check')  # nothing was checked: the try is not counted
             return jsonify(error=messages[str(error)], code=f'ocr_{error}'), status
         text = (text.strip() + '\n' + read).strip() if text.strip() else read
     try:
@@ -1675,8 +1680,14 @@ def api_check_message():
                     previous = summary_of(build(before))
             except (BadSignature, KeyError, TypeError, ValueError):
                 previous = None
+        # The reader chooses per check: 'private' (no AI at all), 'standard' (the AI reads the masked text) or
+        # 'vision' (it also sees the screenshot; only where allowed, and only when asked for this check).
+        privacy = data.get('privacy') if data.get('privacy') in ('private', 'standard', 'vision') else 'standard'
         state = prepare(text, language=lang if lang in ('tr', 'en', 'ar') else current_language(),
-                        image=picture if vision_for(current_user) else None, email=email_info, previous=previous)
+                        ai=False if privacy == 'private' else None,
+                        image=picture if privacy == 'vision' and vision_for(current_user) else None,
+                        email=email_info, previous=previous)
+        state['private'] = privacy == 'private'
         picture = None  # the image is not kept or passed on
         state['shown_text'] = image is not None or email_info is not None  # what was read, personal data hidden
         if email_info is not None:
@@ -1692,6 +1703,7 @@ def api_check_message():
     except Exception as error:
         report_exception(error, sensitive=True)
         app.logger.error('Message check unavailable')
+        refund_after_failure(current_user.id, 'message_check')  # our failure: the try is not counted
         return jsonify(error='The message check is temporarily unavailable. Please retry later.'), 503
 
 
@@ -1721,6 +1733,12 @@ def api_message_finish():
     data = request.get_json(silent=True)
     data = data if isinstance(data, dict) else {}
     try:
+        consume_limit('message-finish', str(current_user.id), 60, 60)  # the page asks every few seconds, not more
+    except AuthRateLimited as error:
+        return jsonify(error='Too many requests. Please wait a moment.', code='too_fast'), 429, {'Retry-After': str(error.retry_after)}
+    except SQLAlchemyError:
+        return jsonify(error='The message check is temporarily unavailable. Please retry later.'), 503
+    try:
         state = _message_token().loads(str(data.get('token') or ''), max_age=900)
     except BadSignature:
         return jsonify(error='This check has expired. Please check the screenshot again.'), 400
@@ -1738,10 +1756,52 @@ def api_message_finish():
         else:
             merge_scan(link, scan.status, scan.verdict)
     try:
-        return _message_result(refresh_review(state))
+        # The summary is written again at most once per check, however often the same token comes back.
+        import hashlib
+        try:
+            consume_limit('message-review-again', hashlib.sha256(str(data.get('token')).encode()).hexdigest(), 1, 900)
+            state = refresh_review(state)
+        except AuthRateLimited:
+            pass
+        return _message_result(state)
     except Exception as error:
         report_exception(error, sensitive=True)
         return jsonify(error='The message check is temporarily unavailable. Please retry later.'), 503
+
+
+@app.route('/api/check-message/pdf', methods=['POST'])
+@login_required
+def api_message_pdf():
+    """{token}: the finished check as a PDF to show a bank, a courier or the police. Rebuilt from the signed check:
+    nothing is looked up again and no AI is asked."""
+    from itsdangerous import BadSignature
+    from services.message_check import build
+    from services.report_pdf import generate_message_report
+    from services.site_i18n import current_language
+    try:
+        consume_limit('report-pdf', str(current_user.id), 30, 600)  # building a PDF is heavy work
+    except AuthRateLimited as error:
+        return jsonify(error='Too many PDFs in a short time. Please try again in a few minutes.'), 429, {'Retry-After': str(error.retry_after)}
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    try:
+        state = _message_token().loads(str(data.get('token') or ''), max_age=3600)
+    except BadSignature:
+        return jsonify(error='This check has expired. Please check the message again.'), 400
+    if state.get('user') != current_user.id:
+        return jsonify(error='This check has expired. Please check the message again.'), 400
+    try:
+        result = build(state)
+        if state.get('shown_text'):
+            result['text'] = state.get('shown') or state['masked']
+        pdf = generate_message_report(result, current_user.username, lang=current_language())
+    except Exception as error:
+        report_exception(error, sensitive=True)
+        return jsonify(error='PDF generation is temporarily unavailable.'), 503
+    response = send_file(pdf, mimetype='application/pdf', as_attachment=True, download_name='myscanner-message-report.pdf', max_age=0)
+    response.headers['Cache-Control'] = 'private, no-store'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 @app.route('/api/message-feedback', methods=['POST'])
@@ -1909,6 +1969,16 @@ def admin_message_feedback():
             signs.setdefault(sign, {'missed': 0, 'false_alarm': 0})[wrong] += 1
     stats['signs'] = sorted(signs.items(), key=lambda item: -(item[1]['missed'] + item[1]['false_alarm']))
     return render_template('admin_message_feedback.html', stats=stats)
+
+
+@app.route('/admin/url-judge')
+@login_required
+def admin_url_judge():
+    """The AI judge's shadow verdicts next to the scanner's, for deciding whether it may ever change a result."""
+    if not current_user.is_admin:
+        abort(404)
+    from services.url_judge import stats
+    return render_template('admin_url_judge.html', stats=stats(min(max(request.args.get('days', 30, type=int) or 30, 1), 90)))
 
 
 @app.route('/terms')

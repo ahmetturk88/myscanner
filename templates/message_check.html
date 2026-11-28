@@ -1,12 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Message Check · MyScanner{% endblock %}
 {% block description %}Take a screenshot of a suspicious SMS, WhatsApp or email message. MyScanner reads it, scans every link in it and tells you plainly whether it is a scam.{% endblock %}
-{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='plain_report.css', v='20261128-2') }}"><link rel="stylesheet" href="{{ url_for('static',filename='password_workspace.css',v='20261031-1') }}">
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='plain_report.css', v='20261128-3') }}"><link rel="stylesheet" href="{{ url_for('static',filename='password_workspace.css',v='20261031-1') }}">
 <style>
   .mc-drop{display:grid;place-items:center;gap:12px;text-align:center;padding:38px 18px;border-radius:20px;border:2px dashed #3c7d96;background:#081423;cursor:pointer;transition:border-color .2s,background .2s}
   .mc-drop:hover,.mc-drop.over{border-color:#5eead4;background:#0b1d2c}
   .mc-drop svg{color:#5eead4}.mc-drop strong{font-size:18px;color:#e7f3ff}.mc-drop .mc-hint{font-size:14px;color:#a9bbd2;max-width:540px}
   .mc-drop .mc-choose{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:12px;background:linear-gradient(135deg,#5eead4,#38bdf8);color:#03131c;font-weight:800;font-size:15.5px;box-shadow:0 8px 24px rgba(56,189,248,.25)}
+  .mc-simple-toggle{display:flex;gap:10px;align-items:flex-start;margin-top:14px;color:#c9d8ea;font-size:14px;cursor:pointer}
+  .mc-simple-toggle input{accent-color:#5eead4;margin-top:3px}.mc-simple-toggle b{color:#e7f3ff}
+  .mc-simple{padding:30px 24px;border-radius:24px;border:2px solid #31506b;background:#0d1a2a;text-align:center;margin-bottom:18px}
+  .mc-simple.danger{border-color:#fb7185;background:#2a0f18}.mc-simple.caution{border-color:#fbbf24;background:#2a2008}
+  .mc-simple.safe{border-color:#4ade80;background:#0b2416}
+  .mc-simple-answer{margin:0 0 12px;font-size:clamp(30px,6vw,44px);font-weight:800;line-height:1.15;color:#fff}
+  .mc-simple-say{margin:0 auto 22px;max-width:640px;font-size:clamp(19px,3.4vw,23px);line-height:1.5;color:#e7f3ff}
+  .mc-simple-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .mc-simple-actions button,.mc-simple-again{min-height:52px;padding:0 22px;border-radius:14px;font-size:17px;font-weight:800}
+  .mc-simple-again{display:inline-flex;align-items:center;color:#b8eafd;border:1px solid #3c7d96;text-decoration:none}
+  #mc-ask-family{background:linear-gradient(135deg,#5eead4,#38bdf8)!important;color:#03131c!important;border:none!important}
+  .mc-privacy{margin:14px 0 0;padding:12px 14px;border:1px solid #263e55;border-radius:14px;display:grid;gap:8px}
+  .mc-privacy legend{padding:0 6px;color:#7dd3fc;font-size:13px}
+  .mc-privacy label{display:flex;gap:10px;align-items:flex-start;color:#c9d8ea;font-size:14px;cursor:pointer}
+  .mc-privacy input{accent-color:#5eead4;margin-top:3px}.mc-privacy b{color:#e7f3ff}
   .mc-alt{display:grid;justify-items:center;gap:8px;margin-top:14px;text-align:center}
   .mc-alt>button{background:transparent!important;border:1px solid #3c7d96!important;color:#b8eafd!important}
   .mc-how summary{cursor:pointer;color:#7dd3fc;font-size:13.5px}.mc-how ol{margin:8px 0;padding-left:22px;text-align:left;color:#c9d8ea;font-size:14px;line-height:1.7}
@@ -41,6 +56,9 @@
   .mc-dot.scanning{animation:mcpulse 1.2s ease-in-out infinite}@keyframes mcpulse{50%{opacity:.35}}
   .mc-eml{padding:16px 18px;border-radius:16px;border:1px solid #7a5a1f;background:#1f1708}
   .mc-eml h3{color:#fde68a}.mc-eml ol{margin:8px 0 12px;padding-left:22px;color:#f1e3bd;line-height:1.7;font-size:14.5px}
+  .mc-num{display:flex;flex-wrap:wrap;gap:4px 12px;padding:10px 14px;border-radius:12px;border:1px solid #263e55;background:#0d1a2a;margin-bottom:8px}
+  .mc-num code{font:13.5px var(--mono);color:#e7f3ff}.mc-num b{color:#fde68a;font-size:13.5px}.mc-num span{flex-basis:100%;color:#93a7bf;font-size:13px}
+  .mc-num.premium b,.mc-num.abroad b{color:#fb7185}
   .mc-asks ul{margin:0;padding-left:20px;color:#fde68a;line-height:1.8;font-size:14.5px}
   .mc-src{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid #1f5a52;background:#0b1f22;margin-bottom:8px}
   .mc-src b{color:#e3f1ff;font-size:14.5px}.mc-src span{flex:1 1 260px;color:#c9d8ea;font-size:14px;line-height:1.55}
@@ -67,6 +85,12 @@
 <label class="mc-drop" id="mc-drop" for="mc-image"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
 <strong>Drop the screenshot here</strong><span class="mc-hint">Or paste it with Ctrl+V. PNG, JPEG or WebP, up to 8 MB.</span><span class="mc-choose">Choose a screenshot</span></label>
 <input id="mc-image" type="file" accept="image/png,image/jpeg,image/webp,.eml,message/rfc822" hidden>
+<label class="mc-simple-toggle"><input type="checkbox" id="mc-simple-on"> <span><b>Simple view</b> · large text, a short answer and a way to ask family</span></label>
+<fieldset class="mc-privacy" id="mc-privacy"><legend>Privacy for this check</legend>
+<label><input type="radio" name="mc-privacy" value="standard" checked> <span><b>With a plain summary</b> · our AI reads the text, with personal data hidden</span></label>
+<label><input type="radio" name="mc-privacy" value="private"> <span><b>Fully private</b> · no AI: only our rules and link scans</span></label>
+{% if vision_allowed %}<label><input type="radio" name="mc-privacy" value="vision"> <span><b>AI sees the screenshot</b> · test accounts only</span></label>{% endif %}
+</fieldset>
 <div class="mc-alt"><button type="button" id="mc-pick-email">Got it by email? Choose the original email file (.eml)</button>
 <details class="mc-how"><summary>How do I get the .eml file?</summary><ol><li>Gmail on a computer: open the email, then ⋮ › Download message.</li><li>Outlook: open the email, then ⋯ › Save as (or Download).</li><li>On a phone, open Gmail in the browser, or forward the email to yourself and download it on a computer.</li></ol><p>The email file shows where its buttons really lead and who really sent it. Nothing in it is opened or run.</p></details></div>
 <p class="site-note">Phone numbers, IBANs, card numbers, email addresses, ID numbers and codes are hidden before anything else happens. The screenshot is read on our own server and deleted at once. Links are scanned in our isolated browser, never on your device, and each scan is saved to your history. The message itself is not saved.</p></form>
@@ -81,6 +105,11 @@
   </ol>
 </section>
 <p id="mc-error" hidden class="site-error" role="alert"></p>
+<section id="mc-simple" class="mc-simple" hidden aria-live="polite">
+  <p class="mc-simple-answer" id="mc-simple-answer"></p>
+  <p class="mc-simple-say" id="mc-simple-say"></p>
+  <div class="mc-simple-actions"><button type="button" id="mc-ask-family">Ask a family member</button><button type="button" id="mc-show-details">Show the details</button><a href="/message-check?new=1" class="mc-simple-again">Check another message</a></div>
+</section>
 <div id="mc-plain" class="rp" hidden></div>
 <section id="mc-extra" class="site-card" hidden>
   <p class="mc-with" id="mc-with-email" hidden>✓ Checked again with the original email: its real links and sender are below.</p>
@@ -90,6 +119,7 @@
     <ol><li>Gmail on a computer: open the email, then ⋮ › Download message.</li><li>Outlook: open the email, then ⋯ › Save as (or Download).</li><li>On a phone, open Gmail in the browser, or forward the email to yourself and download it on a computer.</li></ol>
     <button type="button" id="mc-eml-pick">Choose the email file (.eml)</button></div>
   <div class="mc-block" id="mc-links" hidden><h3>Links in the message</h3><div id="mc-link-list"></div></div>
+  <div class="mc-block" id="mc-numbers" hidden><h3>Phone numbers in the message</h3><p>Read from their shape only: never looked up or called. Don’t call them; use the number on the official site.</p><div id="mc-number-list"></div></div>
   <div class="mc-block mc-asks" id="mc-asks" hidden><h3>What the message asks you to do</h3><ul id="mc-asks-list"></ul></div>
   <div class="mc-block" id="mc-verify" hidden><h3>Check it yourself, at the source</h3><p>From our own list of official sites, never from the message. Open them yourself.</p><div id="mc-verify-list"></div></div>
   <details class="mc-help" id="mc-help" hidden><summary>Already tapped the link, paid or shared a code?</summary><ol>
@@ -107,4 +137,4 @@
   <div class="mc-fb" id="mc-fb"><span>Was this result right?</span><button type="button" data-answer="real">The message was real</button><button type="button" data-answer="scam">It was a scam</button><p class="mc-fb-reply" id="mc-fb-reply" hidden></p></div>
 </section>
 <div class="site-bottom"><article><b>01 / Read</b><p>The screenshot is read on our server, personal data is hidden and the image is deleted at once.</p></article><article><b>02 / Scan</b><p>Every link is scanned in our isolated browser and checked against threat lists. Tap a link to open its full report.</p></article><article><b>03 / Explain</b><p>We look at who the message claims to come from and what it wants, and tell you plainly what to do.</p></article></div>
-</main><script src="{{ url_for('static', filename='plain_report.js', v='20261128-2') }}" defer></script><script src="{{ url_for('static',filename='message_check.js',v='20261128-4') }}" defer></script>{% endblock %}
+</main><script src="{{ url_for('static', filename='plain_report.js', v='20261128-3') }}" defer></script><script src="{{ url_for('static',filename='message_check.js',v='20261128-8') }}" defer></script>{% endblock %}

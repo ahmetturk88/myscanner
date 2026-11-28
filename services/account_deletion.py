@@ -25,6 +25,9 @@ def delete_account(user_id):
         Vulnerability.query.filter(Vulnerability.scan_id.in_(scans)).delete(synchronize_session=False)
     Vulnerability.query.filter_by(assigned_to=user_id).update({'assigned_to': None}, synchronize_session=False)
     IoCMatch.query.filter_by(user_id=user_id).update({'user_id': None}, synchronize_session=False)
+    from models import UrlJudgement
+    UrlJudgement.query.filter(UrlJudgement.scan_id.in_(
+        Scan.query.filter_by(user_id=user_id).with_entities(Scan.id).scalar_subquery())).delete(synchronize_session=False)
     for model in (VulnerabilityScan, ScanConfig, ApiToken, AIContext, AsyncScanTask, Scan, VerifiedTarget):
         model.query.filter_by(user_id=user_id).delete(synchronize_session=False)
     LogEntry.query.filter((LogEntry.user_id == user_id) | (LogEntry.username == username)).delete(synchronize_session=False)

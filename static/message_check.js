@@ -205,12 +205,16 @@
     catch (e) { /* nothing to tell the reader */ }
   }));
 
-  // Coming back from a link's report shows the same result; "Check another" starts clean.
+  // Only the browser's Back button (from a link's report) brings the last result back. A refresh, a new visit or
+  // "Check another" starts clean, with the screenshot box ready.
+  let back = false;
+  try {
+    const entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    back = !!entry && entry.type === 'back_forward';
+  } catch (e) { back = false; }
   if (/[?&]new=1/.test(location.search || '')) {
-    store.clear();
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* keep the address */ }
-  } else {
-    const kept = store.get();
-    if (kept && kept.plain) render(kept);
   }
+  const kept = back ? store.get() : null;
+  if (kept && kept.plain) render(kept); else store.clear();
 })();

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '../static/message_check.js'), 'utf8');
 
-function page(saved) {
+function page(saved, navigation = 'navigate') {
   const storage = new Map(saved ? [['myscanner.messageCheck', JSON.stringify(saved)]] : []);
   const elements = new Map();
   const requests = [];
@@ -27,6 +27,7 @@ function page(saved) {
     document: { documentElement: { lang: 'tr' }, getElementById: element, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} },
     sessionStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) },
     location: { search: '', pathname: '/message-check' }, history: { replaceState() {} },
+    performance: { getEntriesByType: () => [{ type: navigation }] },
     window: { PlainReport: { mount() { reportVisible = true; }, unmount() { reportVisible = false; } } },
     FormData: class { fields = new Map(); append(name, value) { this.fields.set(name, value); } },
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
@@ -62,12 +63,15 @@ test('a screenshot waits for its link scans, then links open our saved reports, 
   assert.match(element('mc-read-text').innerHTML, /<div dir="auto">Pay: examp1e\[\.\]test<\/div>/);
 });
 
-test('coming back from a link report shows the last result again', () => {
+test('coming back from a link report shows the last result again, a refresh starts clean', () => {
   const saved = { plain: { tone: 'danger' }, links: [{ shown: 'x[.]top', state: 'bad', scan_id: 3 }] };
-  const { element, report } = page(saved);
-  assert.equal(report(), true);
-  assert.match(element('mc-link-list').innerHTML, /href="\/result\/3"/);
-  assert.equal(element('mc-form').hidden, true);
+  const back = page(saved, 'back_forward');
+  assert.equal(back.report(), true);
+  assert.match(back.element('mc-link-list').innerHTML, /href="\/result\/3"/);
+  assert.equal(back.element('mc-form').hidden, true);
+  const fresh = page(saved, 'reload');
+  assert.equal(fresh.report(), false);
+  assert.equal(fresh.storage.size, 0);
 });
 
 test('an original email goes up as an email, not as an image', async () => {

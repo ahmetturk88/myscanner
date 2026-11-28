@@ -494,6 +494,8 @@ export const TR: Record<string, string> = {
   "Hiding personal data": "Kişisel veriler gizleniyor",
   "Links in the message": "Mesajdaki bağlantılar",
   "Official site": "Resmi site",
+  "Phone numbers in the message": "Mesajdaki telefon numaraları",
+  "Read from their shape only: never looked up or called. Don’t call them; use the number on the official site.": "Yalnızca biçimlerinden okunur: hiçbir yerde sorgulanmaz ya da aranmaz. Bunları arama; resmi sitedeki numarayı kullan.",
   "Fully private check": "Tamamen gizli kontrol",
   "No AI: only our rules and link scans.": "Yapay zekâ yok: yalnızca kurallarımız ve bağlantı taramaları.",
   "Our AI reads the text, with personal data hidden.": "Yapay zekâmız kişisel veriler gizlenmiş metni okur.",

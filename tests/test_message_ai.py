@@ -219,5 +219,25 @@ class EvidenceAndAdviceTests(unittest.TestCase):
         self.assertEqual(mc.assess('Toplantı saat 3te.', analyzer=FakeAnalyzer(), ai=False)['plain']['actions'], mc.ACTIONS['safe'])
 
 
+class PhoneNumberTests(unittest.TestCase):
+    def test_numbers_are_read_from_their_shape_and_shown_with_digits_hidden(self):
+        kinds = {n['kind']: n['shown'] for n in mc.phone_numbers('Ara: 0532 123 45 67, 0900 123 45 67, 0850 222 03 33, '
+                                                                 '+44 20 7946 0958', limit=5)}
+        self.assertEqual(set(kinds), {'mobile', 'premium', 'company', 'abroad'})
+        self.assertEqual(kinds['mobile'], '0532 ••• •• 67')
+        self.assertNotIn('123 45', ' '.join(kinds.values()))
+        self.assertEqual(mc.phone_numbers('Sipariş no 123456789012, takip 20261128'), [])  # order numbers and dates
+
+    def test_a_premium_number_or_a_bank_with_a_mobile_number_is_a_sign(self):
+        premium = mc.assess('Kazandınız! Ödülünüz için 0900 123 45 67 arayın.', analyzer=FakeAnalyzer(), ai=False)
+        self.assertEqual(premium['plain']['tone'], 'danger')
+        self.assertIn('premium_number', premium['signals'])
+        bank = mc.assess('Ziraat: hesabınız askıya alındı, hemen 0532 123 45 67 numarayı arayın.', analyzer=FakeAnalyzer(), ai=False)
+        self.assertIn('odd_number', bank['signals'])
+        self.assertEqual(bank['numbers'][0]['title'], 'A mobile number')
+        real = mc.assess('Garanti BBVA: işleminiz için 0850 222 03 33 arayabilirsiniz.', analyzer=FakeAnalyzer(), ai=False)
+        self.assertNotIn('odd_number', real['signals'])
+
+
 if __name__ == '__main__':
     unittest.main()

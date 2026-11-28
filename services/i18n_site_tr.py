@@ -92,6 +92,8 @@ SITE_TR = {
     'On a phone, open Gmail in the browser, or forward the email to yourself and download it on a computer.': 'Telefonda Gmail\'i tarayıcıda aç ya da e-postayı kendine iletip bilgisayarda indir.',
     'Choose the email file (.eml)': 'E-posta dosyasını seç (.eml)',
     'Privacy for this check': 'Bu kontrol için gizlilik',
+    'Phone numbers in the message': 'Mesajdaki telefon numaraları',
+    'Read from their shape only: never looked up or called. Don’t call them; use the number on the official site.': 'Yalnızca biçimlerinden okunur: hiçbir yerde sorgulanmaz ya da aranmaz. Bunları arama; resmi sitedeki numarayı kullan.',
     'With a plain summary': 'Sade bir özetle',
     '· our AI reads the text, with personal data hidden': '· yapay zekâmız kişisel veriler gizlenmiş metni okur',
     'Fully private': 'Tamamen gizli',

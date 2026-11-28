@@ -45,6 +45,9 @@
   .mc-dot.scanning{animation:mcpulse 1.2s ease-in-out infinite}@keyframes mcpulse{50%{opacity:.35}}
   .mc-eml{padding:16px 18px;border-radius:16px;border:1px solid #7a5a1f;background:#1f1708}
   .mc-eml h3{color:#fde68a}.mc-eml ol{margin:8px 0 12px;padding-left:22px;color:#f1e3bd;line-height:1.7;font-size:14.5px}
+  .mc-num{display:flex;flex-wrap:wrap;gap:4px 12px;padding:10px 14px;border-radius:12px;border:1px solid #263e55;background:#0d1a2a;margin-bottom:8px}
+  .mc-num code{font:13.5px var(--mono);color:#e7f3ff}.mc-num b{color:#fde68a;font-size:13.5px}.mc-num span{flex-basis:100%;color:#93a7bf;font-size:13px}
+  .mc-num.premium b,.mc-num.abroad b{color:#fb7185}
   .mc-asks ul{margin:0;padding-left:20px;color:#fde68a;line-height:1.8;font-size:14.5px}
   .mc-src{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid #1f5a52;background:#0b1f22;margin-bottom:8px}
   .mc-src b{color:#e3f1ff;font-size:14.5px}.mc-src span{flex:1 1 260px;color:#c9d8ea;font-size:14px;line-height:1.55}
@@ -99,6 +102,7 @@
     <ol><li>Gmail on a computer: open the email, then ⋮ › Download message.</li><li>Outlook: open the email, then ⋯ › Save as (or Download).</li><li>On a phone, open Gmail in the browser, or forward the email to yourself and download it on a computer.</li></ol>
     <button type="button" id="mc-eml-pick">Choose the email file (.eml)</button></div>
   <div class="mc-block" id="mc-links" hidden><h3>Links in the message</h3><div id="mc-link-list"></div></div>
+  <div class="mc-block" id="mc-numbers" hidden><h3>Phone numbers in the message</h3><p>Read from their shape only: never looked up or called. Don’t call them; use the number on the official site.</p><div id="mc-number-list"></div></div>
   <div class="mc-block mc-asks" id="mc-asks" hidden><h3>What the message asks you to do</h3><ul id="mc-asks-list"></ul></div>
   <div class="mc-block" id="mc-verify" hidden><h3>Check it yourself, at the source</h3><p>From our own list of official sites, never from the message. Open them yourself.</p><div id="mc-verify-list"></div></div>
   <details class="mc-help" id="mc-help" hidden><summary>Already tapped the link, paid or shared a code?</summary><ol>
@@ -116,4 +120,4 @@
   <div class="mc-fb" id="mc-fb"><span>Was this result right?</span><button type="button" data-answer="real">The message was real</button><button type="button" data-answer="scam">It was a scam</button><p class="mc-fb-reply" id="mc-fb-reply" hidden></p></div>
 </section>
 <div class="site-bottom"><article><b>01 / Read</b><p>The screenshot is read on our server, personal data is hidden and the image is deleted at once.</p></article><article><b>02 / Scan</b><p>Every link is scanned in our isolated browser and checked against threat lists. Tap a link to open its full report.</p></article><article><b>03 / Explain</b><p>We look at who the message claims to come from and what it wants, and tell you plainly what to do.</p></article></div>
-</main><script src="{{ url_for('static', filename='plain_report.js', v='20261128-3') }}" defer></script><script src="{{ url_for('static',filename='message_check.js',v='20261128-6') }}" defer></script>{% endblock %}
+</main><script src="{{ url_for('static', filename='plain_report.js', v='20261128-3') }}" defer></script><script src="{{ url_for('static',filename='message_check.js',v='20261128-7') }}" defer></script>{% endblock %}

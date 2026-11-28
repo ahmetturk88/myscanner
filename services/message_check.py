@@ -40,6 +40,50 @@ _MASKS = (
 )
 
 
+# ------------------------------------------------------------------ phone numbers in the message
+
+_PHONE_LIKE = re.compile(r'(?<![\w/.])(?:\+|00)?\(?\d[\d ().-]{7,16}\d(?![\w/])')
+
+
+def phone_numbers(text, limit=3):
+    """What kind of numbers the message asks you to call, read from their shape only: never looked up, never sent
+    anywhere, shown back with the middle digits hidden."""
+    found = []
+    for match in _PHONE_LIKE.finditer(text or ''):
+        raw = match.group(0).strip()
+        digits = re.sub(r'\D', '', raw)
+        if not 7 <= len(digits) <= 15 or re.fullmatch(r'(?:19|20)\d\d', digits[:4]) and len(digits) == 8:
+            continue  # too short or long for a phone, or a date
+        international = raw.startswith('+') or raw.startswith('00')
+        number = digits[2:] if raw.startswith('00') else digits
+        if international and not number.startswith('90'):
+            kind, local = 'abroad', ''
+        else:
+            local = number[2:] if international else number.lstrip('0')
+            kind = ('premium' if local.startswith('900') else 'free' if local.startswith('800') else
+                    'company' if local.startswith(('850', '444')) else 'mobile' if local.startswith('5') and len(local) == 10 else
+                    'landline' if len(local) == 10 else None)
+            if kind is None:
+                continue  # not shaped like a Turkish number: a tracking or order number
+        prefix = '+' + number[:2] + ' ' if international else '' if local.startswith('444') else '0'
+        shown = prefix + (local or number[2:])[:3] + ' ••• •• ' + digits[-2:]
+        if shown not in [f['shown'] for f in found]:
+            found.append({'shown': shown, 'kind': kind})
+        if len(found) >= limit:
+            break
+    return found
+
+
+PHONE_KINDS = {
+    'premium': ('A premium-rate number (0900)', 'Calls to 0900 numbers cost a lot per minute. Real banks and couriers don’t ask you to call one.'),
+    'abroad': ('A number abroad', 'A foreign number in a message that claims to be from a Turkish company is a warning sign.'),
+    'mobile': ('A mobile number', 'Companies rarely ask you to call a personal mobile number. Call the number on their official site instead.'),
+    'company': ('A company line (0850 or 444)', 'Anyone can rent one of these. Check that it is the company’s number on its official site.'),
+    'free': ('A free line (0800)', 'Check that it is the company’s number on its official site before you call.'),
+    'landline': ('A landline number', 'Check that it is the company’s number on its official site before you call.'),
+}
+
+
 def redact(text):
     """(masked text, {kind: count}). Order matters: an IBAN is masked before its digits look like a card."""
     counts = {}
@@ -174,7 +218,11 @@ SIGNAL_TEXT = {
 }
 
 
-WEIGHT = {key: weight for key, weight, _ in SIGNALS} | {'auth_fail': 2, 'sender_fake': 4, 'sender_lookalike': 2, 'random_subdomains': 2}
+WEIGHT = {key: weight for key, weight, _ in SIGNALS} | {'auth_fail': 2, 'sender_fake': 4, 'sender_lookalike': 2, 'random_subdomains': 2,
+                                                         'premium_number': 2, 'odd_number': 1}
+SIGNAL_TEXT['premium_number'] = ('Asks you to call a premium-rate number', 'Calls to 0900 numbers cost a lot per minute: the call itself is the scam.')
+SIGNAL_TEXT['odd_number'] = ('A company that wants you to call an odd number',
+                             'It claims to be a bank or a company but gives a mobile or foreign number. Use the number on the official site.')
 SIGNAL_TEXT['sender_fake'] = ('The sender pretends to be a known company',
                               'The name shows a known company, but the email comes from an unrelated address. Real companies send from their own domain.')
 SIGNAL_TEXT['sender_lookalike'] = ('The sender’s address only looks like the company’s',
@@ -552,8 +600,13 @@ def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None,
     # From the original: masking must not change an address that gets checked. One link per site is looked up.
     sites = by_site(find_links(text, limit=30))
     found = [first for first, _, _ in sites]
+    numbers = phone_numbers(text)
     masked, masked_counts = redact(text)
     signals = find_signals(masked)
+    if any(n['kind'] == 'premium' for n in numbers):
+        signals.append('premium_number')
+    if numbers and any(n['kind'] in ('abroad', 'mobile') for n in numbers) and set(signals) & {'bank', 'account', 'parcel', 'debt'}:
+        signals.append('odd_number')  # a "bank" or "courier" that wants you to call a mobile or foreign number
     masked = tidy(masked)
     auth = (email or {}).get('auth') or {}
     if any(auth.get(k) in ('fail', 'softfail', 'permerror') for k in ('spf', 'dkim', 'dmarc')):
@@ -600,7 +653,7 @@ def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None,
             'found': len(found), 'links': links[:MAX_LINKS], 'opinion': opinion,
             'email': {'sender_name': email.get('sender_name'), 'sender_domain': email.get('sender_domain'), 'sender_checks': auth,
                       'attachments_not_opened': email.get('attachments', 0)} if email else None,
-            'previous': previous or None,
+            'previous': previous or None, 'numbers': numbers,
             'reviewer': opinion is not None or (ai is not False and message_ai.ai_on())}
 
 
@@ -790,4 +843,6 @@ def build(state):
             'ai': bool(opinion), 'asks': [say(a) for a in asks], 'verify': verify,
             'hidden_link': hidden and not not_message, 'not_message': not_message,
             'sender': opinion['claimed_sender'] if opinion and not not_message else None,
+            'numbers': [] if not_message else [{'shown': n['shown'], 'kind': n['kind'], 'title': say(PHONE_KINDS[n['kind']][0]),
+                                                 'detail': say(PHONE_KINDS[n['kind']][1])} for n in state.get('numbers') or []],
             'source': 'email' if state.get('email') else 'message', 'with_email': bool(state.get('email') and previous)}

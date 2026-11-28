@@ -142,6 +142,7 @@ export default function MessageCheck() {
   const links: Link[] = result?.links ?? [];
   const reasons: string[] = [result?.plain?.ai_summary, ...(result?.plain?.ai_reasons ?? [])].filter((r) => typeof r === 'string' && r);
   const asks: string[] = result?.asks ?? [];
+  const numbers: { shown: string; kind: string; title: string; detail: string }[] = result?.numbers ?? [];
   const sources: Source[] = result?.verify ?? [];
 
   return (
@@ -232,6 +233,21 @@ export default function MessageCheck() {
                 ) : <View key={l.link}>{row}</View>;
               })}
               <Muted>{t('Tap a link to open its full report. Links are never opened on your phone.')}</Muted>
+            </Animated.View>
+          ) : null}
+          {numbers.length ? (
+            <Animated.View entering={enter(6)} style={s.card}>
+              <Text style={s.title}>{t('Phone numbers in the message')}</Text>
+              <Muted>{t('Read from their shape only: never looked up or called. Don’t call them; use the number on the official site.')}</Muted>
+              {numbers.map((n) => (
+                <View key={n.shown} style={s.linkRow}>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={s.link}>{n.shown}</Text>
+                    <Text style={[s.state, { color: n.kind === 'premium' || n.kind === 'abroad' ? colors.red : colors.amber }]}>{n.title}</Text>
+                    <Text style={s.note}>{n.detail}</Text>
+                  </View>
+                </View>
+              ))}
             </Animated.View>
           ) : null}
           {asks.length ? (

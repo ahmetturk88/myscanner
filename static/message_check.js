@@ -163,6 +163,9 @@
         ? `<a class="mc-link" href="/result/${l.scan_id}">${inner}<span class="mc-open">${esc(say('Open the report →', 'Raporu aç →'))}</span></a>`
         : `<div class="mc-link">${inner}<span class="mc-notes">${esc(say('Quick check only', 'Yalnızca hızlı kontrol'))}</span></div>`;
     }).join('');
+    const numbers = Array.isArray(data.numbers) ? data.numbers : [];
+    $('mc-numbers').hidden = !numbers.length;
+    $('mc-number-list').innerHTML = numbers.map((n) => `<div class="mc-num ${esc(n.kind)}"><code>${esc(n.shown)}</code><b>${esc(n.title)}</b><span>${esc(n.detail)}</span></div>`).join('');
     const asks = Array.isArray(data.asks) ? data.asks : [];
     $('mc-asks').hidden = !asks.length;
     $('mc-asks-list').innerHTML = asks.map((a) => `<li>${esc(a)}</li>`).join('');

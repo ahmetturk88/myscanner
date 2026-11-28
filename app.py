@@ -1645,6 +1645,7 @@ def api_check_message():
         except EmailError as error:
             message = 'The email file is too large (8 MB at most).' if str(error) == 'too_large' else \
                 'This file could not be read as an email. In Gmail open the email, then ⋮ › Download message.'
+            refund_after_failure(current_user.id, 'message_check')  # nothing was checked: the try is not counted
             return jsonify(error=message, code=f'email_{error}'), 400
     if image is not None:
         picture = image.stream.read(MAX_BYTES + 1)
@@ -1656,6 +1657,7 @@ def api_check_message():
                         'busy': 'Many screenshots are being read right now. Please try again in a moment.',
                         'unavailable': 'Reading screenshots is unavailable right now. Please try again later.'}
             status = {'unavailable': 503, 'busy': 429}.get(str(error), 400)
+            refund_after_failure(current_user.id, 'message_check')  # nothing was checked: the try is not counted
             return jsonify(error=messages[str(error)], code=f'ocr_{error}'), status
         text = (text.strip() + '\n' + read).strip() if text.strip() else read
     try:
@@ -1692,6 +1694,7 @@ def api_check_message():
     except Exception as error:
         report_exception(error, sensitive=True)
         app.logger.error('Message check unavailable')
+        refund_after_failure(current_user.id, 'message_check')  # our failure: the try is not counted
         return jsonify(error='The message check is temporarily unavailable. Please retry later.'), 503
 
 
@@ -1721,6 +1724,12 @@ def api_message_finish():
     data = request.get_json(silent=True)
     data = data if isinstance(data, dict) else {}
     try:
+        consume_limit('message-finish', str(current_user.id), 60, 60)  # the page asks every few seconds, not more
+    except AuthRateLimited as error:
+        return jsonify(error='Too many requests. Please wait a moment.', code='too_fast'), 429, {'Retry-After': str(error.retry_after)}
+    except SQLAlchemyError:
+        return jsonify(error='The message check is temporarily unavailable. Please retry later.'), 503
+    try:
         state = _message_token().loads(str(data.get('token') or ''), max_age=900)
     except BadSignature:
         return jsonify(error='This check has expired. Please check the screenshot again.'), 400
@@ -1738,7 +1747,14 @@ def api_message_finish():
         else:
             merge_scan(link, scan.status, scan.verdict)
     try:
-        return _message_result(refresh_review(state))
+        # The summary is written again at most once per check, however often the same token comes back.
+        import hashlib
+        try:
+            consume_limit('message-review-again', hashlib.sha256(str(data.get('token')).encode()).hexdigest(), 1, 900)
+            state = refresh_review(state)
+        except AuthRateLimited:
+            pass
+        return _message_result(state)
     except Exception as error:
         report_exception(error, sensitive=True)
         return jsonify(error='The message check is temporarily unavailable. Please retry later.'), 503

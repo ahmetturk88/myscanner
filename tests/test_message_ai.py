@@ -183,5 +183,19 @@ class EmailFollowUpTests(unittest.TestCase):
         self.assertEqual(result['source'], 'email')
 
 
+class TurkishPatternTests(unittest.TestCase):
+    def test_easy_money_id_photos_and_new_numbers(self):
+        cases = {
+            "Evden günlük 2.000 TL kazanmak için kimlik fotoğrafınızı ve IBAN'ınızı gönderin.": 'danger',
+            'Merhaba, ben müşteri hizmetlerinden Ayşe. Yeni numaram bu, hemen 3.000 TL gönder.': 'danger',
+            'PTT: Paketiniz teslim edilemedi. Şubeden almak için bugün 150 TL ödeme hazırlayın.': 'caution',
+            "Kimlik kartınızı yanınızda getirmeyi unutmayın, randevunuz yarın 10:00'da.": 'safe',  # bring, not send
+            'Gönderiniz yola çıktı, takip: yurticikargo.com/takip': 'safe',
+        }
+        for text, tone in cases.items():
+            self.assertEqual(mc.assess(text, analyzer=FakeAnalyzer(), ai=False)['plain']['tone'], tone, text)
+        self.assertNotIn('parcel', mc.find_signals('Kimliğinizi gönderin'))  # "gönderin" (send) is not a parcel
+
+
 if __name__ == '__main__':
     unittest.main()

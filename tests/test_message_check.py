@@ -411,6 +411,39 @@ class ApiTests(unittest.TestCase):
             self.assertEqual((adult.status_code, normal.status_code), (404, 200))
             self.assertIsNone(self.client.get(f'/api/scan_result/{scans[0].id}').get_json()['screenshot_url'])
 
+    def test_an_unreadable_file_does_not_use_up_a_check_and_finish_cannot_be_replayed_for_free(self):
+        import io
+        from flask import g
+        from services.message_ocr import OCRError
+        g.pop('csrf_token', None)
+        page = self.client.get('/message-check').get_data(as_text=True)
+        token = page.split('name="csrf-token" content="')[1].split('"')[0]
+        db.session.refresh(self.user)
+        before = self.user.message_check_remaining
+        with patch('services.message_ocr.read_text', side_effect=OCRError('no_text')):
+            self.client.post('/api/check-message', data={'image': (io.BytesIO(png()), 'shot.png')},
+                             content_type='multipart/form-data', headers={'X-CSRFToken': token})
+        db.session.refresh(self.user)
+        self.assertEqual(self.user.message_check_remaining, before)  # refunded
+        reviews = []
+        state = mc.prepare('Bak: site.com/x', analyzer=FakeAnalyzer(), ai=False)
+        state.update(user=self.user.id, opinion={'is_message': True, 'kind': 'sms', 'claimed_sender': None, 'asks_for': [],
+                     'lures': [], 'visible_links': [], 'ignored_links': [], 'hidden_link': False, 'spam_folder': False,
+                     'verdict': 'safe', 'summary': 'x', 'reasons': []})
+        state['links'][0]['scan_id'] = None
+        state['links'][0]['scan_verdict'] = 'malicious'
+        from itsdangerous import URLSafeTimedSerializer
+        signed = URLSafeTimedSerializer(self.app.config['SECRET_KEY'], salt='message-check-v1').dumps(state)
+        with patch('services.message_check.refresh_review', side_effect=lambda s, ai=None: reviews.append(1) or s):
+            for _ in range(3):
+                g.pop('csrf_token', None)
+                g.pop('_login_user', None)
+                page = self.client.get('/message-check').get_data(as_text=True)
+                token = page.split('name="csrf-token" content="')[1].split('"')[0]
+                self.assertEqual(self.client.post('/api/check-message/finish', data=json.dumps({'token': signed}),
+                                                  content_type='application/json', headers={'X-CSRFToken': token}).status_code, 200)
+        self.assertEqual(len(reviews), 1)  # the summary is written again once per check, not on every replay
+
     def test_the_app_reaches_it_as_a_tool(self):
         from routes.mobile_api import TOOLS
         self.assertEqual(TOOLS['message'], 'api_check_message')

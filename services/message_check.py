@@ -107,13 +107,14 @@ SIGNALS = (
                     r'(?:أرسل|ارسل|ابعت|ابعتلي|أعطني)\w*\s+(?:لي\s+)?(?:الرمز|الكود|رمز|كود)|(?:الرمز|الكود) (?:اللي|الذي) وصل'),
     ('secret', 2, r'şifre|parola|doğrulama kodu|onay kodu|tek kullanımlık|sms kodu|kart bilgi|cvv|\bpin\b|password|'
                   r'verification code|one[- ]time code|card details|كلمة (?:السر|المرور)|رمز التحقق|الرمز'),
-    ('payment', 2, r'\biban\b|\[IBAN\]|ödeme yap|ödeyin|ödeyiniz|ücret(?:i)? öde|gümrük (?:vergisi|ücreti)|ek ücret|hizmet bedeli|'
+    ('payment', 2, r'\biban\b|\[IBAN\]|ödeme yap|ödeme hazırla|ödeyin|ödeyiniz|\d[\d.,]*\s?(?:tl|₺|lira)\b[^.\n]{0,20}(?:gönder|yolla|öde)|'
+                   r'para (?:gönder|yolla|at)|send (?:me )?(?:\$|€|£)?\d|ücret(?:i)? öde|gümrük (?:vergisi|ücreti)|ek ücret|hizmet bedeli|'
                    r'pay (?:a|the) fee|customs fee|transfer (?:the )?money|ادفع|رسوم|تحويل'),
     ('account', 2, r'hesab(?:ınız|iniz)?\s+(?:askıya|bloke|kapatıl|dondurul|kısıtlan)|kartınız\s+(?:bloke|iptal)|'
                    r'account (?:has been )?(?:suspended|locked|blocked)|unusual activity|şüpheli işlem|suspicious transaction|تم (?:إيقاف|تعليق) حسابك'),
     ('prize', 2, r'kazandınız|ödül|hediye çeki|çekiliş|ücretsiz (?:iphone|telefon)|you(?:\'ve| have)? won|prize|'
                  r'gift card|ربحت|جائزة|فزت'),
-    ('parcel', 1, r'kargo(?:nuz)?|paket(?:iniz)?|teslimat|adres(?:iniz)? (?:eksik|hatalı)|gönderi(?:niz)?|\bptt\b|\baras kargo|yurtiçi|'
+    ('parcel', 1, r'kargo(?:nuz)?|paket(?:iniz)?|teslimat|adres(?:iniz)? (?:eksik|hatalı)|gönderiniz|gönderiye|\bgönderi\b|\bptt\b|\baras kargo|yurtiçi|'
                   r'\bmng\b|parcel|delivery|package|shipment|شحنة|طرد'),
     ('debt', 1, r'\bhgs\b|\bogs\b|geçiş ihlali|gecis ihlali|köprü (?:ve )?otoyol|borcunuz|ödenmemiş (?:borç|fatura|ceza)|'
                 r'trafik cezası|trafik cezasi|\bicra\b|haciz|unpaid (?:toll|fine|bill)|traffic fine|toll (?:fee|violation)|'
@@ -134,6 +135,17 @@ SIGNALS = (
     # Mail apps show these only on messages they already filed as spam.
     ('spam_mark', 1, r'spam ?de[ğg]il|not ?spam|report not spam|\bin:? ?spam\b|this message (?:was|has been) (?:marked as|identified as) spam|'
                      r'istenmeyen e-posta|ليست رسالة غير مرغوب'),
+    # Easy-money jobs and investments, a request for an ID photo, and "this is my new number" (friend or family scam).
+    ('job_offer', 1, r'evden (?:çalış|para|günlük|kazan)|günlük \d[\d.,]*\s?(?:tl|₺)|haftalık kazanç|ek gelir|iş ilanı|'
+                     r'yatırım (?:fırsatı|yap)|garantili kazanç|\bkripto|work from home|earn (?:\$|€)?\d+ (?:a|per) day|'
+                     r'investment opportunity|عمل من المنزل|ربح يومي|فرصة استثمار'),
+    # Only a request to SEND it: "bring your ID card to the appointment" is not one.
+    ('id_request', 2, r'(?:kimli[kğ]\w*|ehliyet\w*)\s+(?:kart\w*\s+)?(?:fotoğraf|resm|ön|arka)\w*[^.\n]{0,40}'
+                      r'(?:gönder|yolla|at\b|yükle|paylaş|ilet)|\bselfie\b[^.\n]{0,30}(?:gönder|yolla|send)|'
+                      r'send (?:me |us )?(?:a )?(?:photo|picture|copy) of your (?:id|passport)|(?:id|passport) (?:photo|copy)\b[^.\n]{0,30}send|'
+                      r'(?:أرسل|ابعت)\w*\s+(?:لي\s+)?صورة (?:الهوية|الهويه|البطاقة|جواز)'),
+    ('new_number', 2, r'yeni numaram|numaramı değiştirdim|numaram değişti|eski (?:telefonum|hattım) (?:bozuldu|kayboldu|kapandı)|'
+                      r'(?:this is )?my new number|i (?:have )?changed my number|رقمي الجديد|غيرت رقمي'),
     ('bank', 1, r'\bbanka\b|ziraat|garanti|akbank|yapı kredi|iş ?bankası|halkbank|vakıfbank|qnb|enpara|papara|bank'),
 )
 _SIGNAL_RE = [(key, weight, re.compile(pattern, re.I)) for key, weight, pattern in SIGNALS]
@@ -155,6 +167,9 @@ SIGNAL_TEXT = {
     'location': ('Pretends someone shared a location', 'Fake “someone near you” alerts are used to get you to tap a link.'),
     'hidden_cta': ('A button hides where it goes', 'The button’s address isn’t visible in a screenshot, so it couldn’t be checked.'),
     'spam_mark': ('Your mail app filed it as spam', 'Your email provider already put this message in the spam folder.'),
+    'job_offer': ('Promises easy money', 'Easy jobs from home and “guaranteed” investments are how many scams start; they end with a fee, your ID or your account.'),
+    'id_request': ('Asks for a photo of your ID', 'Your ID photo lets scammers open accounts and take loans in your name. Never send it in a chat.'),
+    'new_number': ('Says it is someone’s new number', 'Scammers pretend to be a friend, relative or colleague with a new number, then ask for money. Call the old number to check.'),
     'bank': ('Mentions a bank', 'Scam texts often borrow a bank’s name; your bank’s app shows its real messages.'),
 }
 
@@ -167,7 +182,7 @@ SIGNAL_TEXT['sender_lookalike'] = ('The sender’s address only looks like the c
 SIGNAL_TEXT['random_subdomains'] = ('Its links use random addresses on one site',
                                     'Each link goes to a different random address on the same site, a trick to slip past blocklists.')
 SIGNAL_TEXT['auth_fail'] = ('The sender’s address failed its checks',
-                            'The receiving mail server could not confirm that this email really came from the address it shows.')
+                            'As recorded in the email file, the receiving mail server could not confirm that it really came from the address it shows.')
 
 # The app around a message in a screenshot: mail and chat buttons, menus and banners. Dropped from what is shown
 # and sent for review (the signs are read before, so a spam folder still counts).
@@ -313,6 +328,7 @@ def where_to_check(text, limit=2):
 # What the message wants the reader to do; a scam without a link is still a request.
 ASKS = (
     ('code_ask', 'Send a code that came to your phone'),
+    ('id_request', 'Send a photo of your ID'),
     ('secret', 'Give a password, code or card details'),
     ('payment', 'Send money or pay a fee'),
     ('call', 'Call a number'),
@@ -355,7 +371,7 @@ SHARE = {
     'caution': 'Be careful with unexpected messages about parcels, payments or your accounts. Check with the company through its '
                'official app, never through the link. Check messages free at https://myscanners.com',
 }
-LURES = ('parcel', 'debt', 'refund', 'prize', 'account', 'romance', 'voice', 'location')
+LURES = ('parcel', 'debt', 'refund', 'prize', 'account', 'romance', 'voice', 'location', 'job_offer', 'new_number')
 PUSHES = ('payment', 'urgent', 'click', 'secret', 'hidden_cta')
 
 

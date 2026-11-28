@@ -72,6 +72,7 @@ TR = {
     'Use the code only on the app or site where you asked for it.': 'Kodu yalnızca kendin istediğin uygulamada ya da sitede kullan.',
     'Never give this code to anyone, even someone who says they are from the bank, the police or WhatsApp.': 'Bu kodu kimseye verme; bankadan, polisten ya da WhatsApp\'tan aradığını söyleyen birine bile.',
     'Off': 'Kapalı',
+    'Off: private check': 'Kapalı: gizli kontrol',
     'Never share the code with anyone, even someone who says they work for the bank, the police or WhatsApp.': 'Kodu kimseyle paylaşma; bankada, poliste ya da WhatsApp\'ta çalıştığını söyleyen biriyle bile.',
     'Call the person on their old number, or ask something only they would know, before sending any money.': 'Para göndermeden önce kişiyi eski numarasından ara ya da yalnızca onun bilebileceği bir şey sor.',
     'Don’t call the number in the message. Open your bank’s own app, or call the number on the back of your card.': 'Mesajdaki numarayı arama. Bankanın kendi uygulamasını aç ya da kartının arkasındaki numarayı ara.',

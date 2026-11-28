@@ -10,7 +10,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from '@/lib/haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { HowItWorks } from '@/components/how';
@@ -69,6 +69,8 @@ export default function MessageCheck() {
   const [editing, setEditing] = useState<string | null>(null);
   const [showRead, setShowRead] = useState(false);
   const [how, setHow] = useState(false);
+  // Per check: "private" uses no AI at all, only our rules and link scans.
+  const [privateCheck, setPrivateCheck] = useState(false);
   const [answered, setAnsweredText] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -86,8 +88,8 @@ export default function MessageCheck() {
       let data: any = image
         ? await upload('/tools/message', image, undefined, { field: isEmail(image) ? 'email' : 'image',
           // The original email of the message just checked builds on that check instead of starting again.
-          fields: { text: message.slice(0, 6000), lang: lang(), ...(isEmail(image) && previous ? { previous } : {}) } })
-        : await api.tool('message', { text: message.slice(0, 6000), lang: lang() });
+          fields: { text: message.slice(0, 6000), lang: lang(), privacy: privateCheck ? 'private' : 'standard', ...(isEmail(image) && previous ? { previous } : {}) } })
+        : await api.tool('message', { text: message.slice(0, 6000), lang: lang(), privacy: privateCheck ? 'private' : 'standard' });
       // The links are being scanned in the isolated browser: ask until all are done (about two minutes at most).
       for (let round = 0; data?.status === 'scanning' && data?.token; round++) {
         const token = data.token;
@@ -155,6 +157,14 @@ export default function MessageCheck() {
               <Text style={s.dropText}>{t('Or share a message or a screenshot to MyScanner from WhatsApp, Messages or your gallery.')}</Text>
               <View style={{ alignSelf: 'stretch' }}><Button label={t('Choose a screenshot')} icon="image" onPress={() => choose()} /></View>
             </Pressable>
+          </Animated.View>
+          <Animated.View entering={enter(3)} style={[s.card, s.privacyRow]}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.title}>{t('Fully private check')}</Text>
+              <Text style={s.note}>{privateCheck ? t('No AI: only our rules and link scans.') : t('Our AI reads the text, with personal data hidden.')}</Text>
+            </View>
+            <Switch value={privateCheck} onValueChange={setPrivateCheck} accessibilityLabel={t('Fully private check')}
+              trackColor={{ true: colors.cyan, false: colors.line }} />
           </Animated.View>
           <Animated.View entering={enter(3)} style={{ gap: 8 }}>
             <Button label={t('Got it by email? Choose the email file (.eml)')} icon="doc" kind="secondary" onPress={() => choose(true)} />
@@ -313,6 +323,7 @@ const s = StyleSheet.create({
   note: { color: colors.faint, fontSize: 12.5, fontFamily: fonts.regular },
   state: { fontSize: 11.5, fontFamily: fonts.bold, letterSpacing: 0.6 },
   source: { borderColor: 'rgba(94,234,212,.35)', backgroundColor: 'rgba(10,30,32,.92)' },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   withEmail: { color: '#9fe8d6', fontSize: 14, fontFamily: fonts.semibold, padding: 12, borderRadius: 14, borderWidth: 1,
     borderColor: 'rgba(94,234,212,.35)', backgroundColor: 'rgba(10,30,32,.92)' },
   from: { color: colors.cyan, fontSize: 13, fontFamily: fonts.semibold },

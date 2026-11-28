@@ -608,7 +608,7 @@ def refresh_review(state, ai=None):
     """After the full link scans: ask the reviewer again (text only, never the image) when a scan found danger or
     warning signs, so its summary agrees with the evidence. Keeps the first answer when this one fails."""
     from services import message_ai
-    if not state.get('opinion') or not any(l.get('scan_verdict') in FULL_SCAN and FULL_SCAN[l['scan_verdict']] in ('bad', 'warn')
+    if state.get('private') or not state.get('opinion') or not any(l.get('scan_verdict') in FULL_SCAN and FULL_SCAN[l['scan_verdict']] in ('bad', 'warn')
                                             for l in state['links']):
         return state
     ask = None if ai is None else (lambda system, body, picture: ai(system, [{'role': 'user', 'text': body}]))
@@ -761,7 +761,8 @@ def build(state):
                     str(len(shown_signals)) if shown_signals else 'None'),
               check('Content review', ('info' if not_message else review_state[FROM_AI[opinion['verdict']]]) if opinion else 'na',
                     ('Not a message' if not_message else {'scam': 'Scam', 'suspicious': 'Suspicious', 'safe': 'Looks fine',
-                                                          'unsure': 'Not sure'}[opinion['verdict']]) if opinion else 'Off')]
+                                                          'unsure': 'Not sure'}[opinion['verdict']]) if opinion else
+                    'Off: private check' if state.get('private') else 'Off')]
     if masked_counts:
         checks.append(check('Personal data hidden', 'info', str(sum(masked_counts.values()))))
     if not_message:

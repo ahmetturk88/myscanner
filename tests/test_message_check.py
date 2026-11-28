@@ -445,6 +445,16 @@ class ApiTests(unittest.TestCase):
                                                   content_type='application/json', headers={'X-CSRFToken': token}).status_code, 200)
         self.assertEqual(len(reviews), 1)  # the summary is written again once per check, not on every replay
 
+    def test_a_fully_private_check_sends_nothing_to_an_ai(self):
+        calls = []
+        with patch('services.message_ai.review', side_effect=lambda *a, **k: calls.append(1)):
+            private = self.post({'text': 'Toplantı saat 3te.', 'lang': 'tr', 'privacy': 'private'})
+            self.assertEqual(private.status_code, 200)
+            self.assertEqual(calls, [])
+            self.assertEqual(private.get_json()['plain']['checks'][2]['result'], 'Kapalı: gizli kontrol')
+            self.post({'text': 'Toplantı saat 3te.', 'lang': 'tr'})
+        self.assertEqual(calls, [1])  # the standard check asks the reviewer
+
     def test_the_app_reaches_it_as_a_tool(self):
         from routes.mobile_api import TOOLS
         self.assertEqual(TOOLS['message'], 'api_check_message')

@@ -98,7 +98,7 @@ test('the text read from a screenshot can be corrected and checked again without
   await element('mc-recheck').listeners.click();
   assert.equal(requests[1].url, '/api/check-message');
   assert.equal(requests[1].headers['Content-Type'], 'application/json');
-  assert.deepEqual(JSON.parse(requests[1].body), { text: 'Pay here: example.test', lang: 'tr' });
+  assert.deepEqual(JSON.parse(requests[1].body), { text: 'Pay here: example.test', lang: 'tr', privacy: 'standard' });
 });
 
 test('an original email sent after a screenshot builds on that check', async () => {

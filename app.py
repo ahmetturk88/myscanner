@@ -1609,7 +1609,8 @@ def api_check_password():
 @app.route('/message-check')
 @login_required
 def message_check():
-    return render_template('message_check.html')
+    from services.message_ai import vision_for
+    return render_template('message_check.html', vision_allowed=vision_for(current_user))
 
 
 @app.route('/api/check-message', methods=['POST'])
@@ -1677,8 +1678,14 @@ def api_check_message():
                     previous = summary_of(build(before))
             except (BadSignature, KeyError, TypeError, ValueError):
                 previous = None
+        # The reader chooses per check: 'private' (no AI at all), 'standard' (the AI reads the masked text) or
+        # 'vision' (it also sees the screenshot; only where allowed, and only when asked for this check).
+        privacy = data.get('privacy') if data.get('privacy') in ('private', 'standard', 'vision') else 'standard'
         state = prepare(text, language=lang if lang in ('tr', 'en', 'ar') else current_language(),
-                        image=picture if vision_for(current_user) else None, email=email_info, previous=previous)
+                        ai=False if privacy == 'private' else None,
+                        image=picture if privacy == 'vision' and vision_for(current_user) else None,
+                        email=email_info, previous=previous)
+        state['private'] = privacy == 'private'
         picture = None  # the image is not kept or passed on
         state['shown_text'] = image is not None or email_info is not None  # what was read, personal data hidden
         if email_info is not None:

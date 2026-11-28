@@ -35,6 +35,16 @@
     clear() { try { sessionStorage.removeItem(KEY); } catch (e) { /* nothing kept */ } },
   };
   let last = null, busy = false, lastData = null;
+  // Privacy for this check: remembered in this browser only, as a convenience.
+  const privacy = () => { const c = document.querySelector('input[name="mc-privacy"]:checked'); return c ? c.value : 'standard'; };
+  try {
+    const saved = localStorage.getItem('myscanner.messagePrivacy');
+    const option = saved && document.querySelector(`input[name="mc-privacy"][value="${saved}"]`);
+    if (option) option.checked = true;
+  } catch (e) { /* storage blocked: the default stays */ }
+  document.querySelectorAll('input[name="mc-privacy"]').forEach((input) => input.addEventListener('change', () => {
+    try { localStorage.setItem('myscanner.messagePrivacy', input.value); } catch (e) { /* not kept */ }
+  }));
 
   async function post(url, body, json) {
     const response = await fetch(url, {method: 'POST', credentials: 'same-origin', cache: 'no-store',
@@ -67,6 +77,7 @@
     if (!email && !IMAGES.includes(file.type)) { show(say('Send a PNG, JPEG or WebP screenshot, or an .eml email file.', 'PNG, JPEG ya da WebP bir ekran görüntüsü ya da .eml e-posta dosyası gönder.')); return; }
     if (file.size > 8 * 1024 * 1024) { show(say('The file is too large (8 MB at most).', 'Dosya çok büyük (en fazla 8 MB).')); return; }
     const body = new FormData(); body.append(email ? 'email' : 'image', file); body.append('lang', tr ? 'tr' : 'en');
+    body.append('privacy', privacy());
     // The original email of the message just checked builds on that check instead of starting again.
     if (email && lastData && typeof lastData.token === 'string') body.append('previous', lastData.token);
     return run(body, false, email ? null : file);
@@ -75,7 +86,7 @@
   /** The text read from a screenshot, corrected by the reader: checked again without the image. */
   function recheck(text) {
     if (!text.trim()) return;
-    return run({text: text.slice(0, 6000), lang: tr ? 'tr' : 'en'}, true, null);
+    return run({text: text.slice(0, 6000), lang: tr ? 'tr' : 'en', privacy: privacy()}, true, null);
   }
 
   async function run(body, json, image) {

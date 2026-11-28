@@ -201,6 +201,22 @@ def recent_scans():
     return _call('api_recent_scans')
 
 
+@mobile_bp.route('/reports/recent')
+def recent_reports():
+    """Every tool's checks, each with its kind (the older /scans/recent stays links only for older app versions)."""
+    return _call('api_recent_reports')
+
+
+@mobile_bp.route('/reports/saved/<int:report_id>')
+def saved_report(report_id):
+    return _call('api_saved_report', report_id=report_id)
+
+
+@mobile_bp.route('/reports/saved/<int:report_id>/delete', methods=['POST'])
+def delete_saved_report(report_id):
+    return _call('api_delete_saved_report', report_id=report_id)
+
+
 @mobile_bp.route('/scans/<int:scan_id>/status')
 def scan_status(scan_id):
     return _call('api_scan_status', scan_id=scan_id)

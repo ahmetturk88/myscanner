@@ -3,14 +3,31 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { enter, PressableScale } from '@/components/motion';
 import { openTool } from '@/components/screen';
 import { VerdictBadge } from '@/components/ui';
+import type { HistoryItem } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { ago, colors, fonts, tone, toneStyle } from '@/lib/theme';
 import type { Tool } from '@/lib/tools';
 
-export type Report = { id: number; url: string; verdict: string; date: string };
+export type Report = { id: number; url: string; verdict: string; date: string; kind?: string; kind_label?: string; saved?: boolean };
+
+/** The icon and screen for each kind of check in the history. Link and website scans have a full report of their own. */
+const KIND_ICON: Record<string, IconName> = {
+  link: 'link', site: 'globe', email: 'mail', ip: 'server', domain: 'search', qr: 'qr', ssl: 'lock', file: 'file',
+  message: 'send', subdomains: 'layers', subdomain: 'layers',
+};
+export const fromHistory = (item: HistoryItem): Report => ({ id: item.id, url: item.target, verdict: item.verdict, date: item.date,
+  kind: item.kind, kind_label: item.kind_label, saved: item.ref.startsWith('report-') });
+export const kindLabel = (kind?: string, label?: string) => {
+  const names: Record<string, string> = {
+    link: t('Link'), site: t('Website'), email: t('Email address'), ip: t('IP address'), domain: t('Domain'), qr: t('QR code'),
+    ssl: t('SSL certificate'), file: t('File'), message: t('Message'), subdomains: t('Subdomains'), subdomain: t('Subdomain'),
+  };
+  return (kind && names[kind]) || label || t('Link');
+};
 
 /** A section title with an optional action on the right. */
 export function SectionHead({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
@@ -43,19 +60,27 @@ export function ToolTile({ tool, index }: { tool: Tool; index: number }) {
 
 /** One saved report in a list, with a colour rail for its verdict. */
 export function ReportRow({ report, index }: { report: Report; index: number }) {
-  const t = toneStyle[tone(report.verdict)];
+  const look = toneStyle[tone(report.verdict)];
   let host = report.url;
   try { host = new URL(report.url).host || report.url; } catch {}
+  const label = kindLabel(report.kind, report.kind_label);
+  // Link and website scans open their full report; every other tool's check opens its saved summary.
+  const open = () => (report.saved
+    ? router.push({ pathname: '/report/[id]', params: { id: String(report.id) } })
+    : router.push({ pathname: '/scan/[id]', params: { id: String(report.id) } }));
   return (
     <Animated.View entering={enter(index)}>
-      <PressableScale scale={0.98} onPress={() => router.push({ pathname: '/scan/[id]', params: { id: String(report.id) } })} style={s.row}>
-        <View style={[s.rail, { backgroundColor: t.color }]} />
-        <View style={[s.rowIcon, { backgroundColor: t.color + '14', borderColor: t.color + '44' }]}>
-          <Icon name={tone(report.verdict) === 'safe' ? 'check' : tone(report.verdict) === 'unknown' ? 'link' : 'alert'} size={17} color={t.color} />
+      <PressableScale scale={0.98} onPress={open} style={s.row}>
+        <View style={[s.rail, { backgroundColor: look.color }]} />
+        <View style={[s.rowIcon, { backgroundColor: look.color + '14', borderColor: look.color + '44' }]}>
+          <Icon name={KIND_ICON[report.kind ?? 'link'] ?? 'link'} size={17} color={look.color} />
         </View>
         <View style={{ flex: 1, gap: 5 }}>
-          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, fontFamily: fonts.semibold }}>{host}</Text>
-          <Text numberOfLines={1} style={{ color: colors.faint, fontSize: 12.5, fontFamily: fonts.regular }}>{report.url}</Text>
+          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, fontFamily: fonts.semibold }}>{host || label}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={s.kind}>{label}</Text>
+            {report.url && report.url !== host ? <Text numberOfLines={1} style={{ flex: 1, color: colors.faint, fontSize: 12.5, fontFamily: fonts.regular }}>{report.url}</Text> : null}
+          </View>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 6 }}>
           <VerdictBadge verdict={report.verdict} />
@@ -80,6 +105,8 @@ export function Empty({ icon, title, text }: { icon: 'clock' | 'search' | 'link'
 }
 
 const s = StyleSheet.create({
+  kind: { color: colors.cyan, fontSize: 11.5, fontFamily: fonts.semibold, paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 999,
+    borderWidth: 1, borderColor: 'rgba(119,220,255,.32)', backgroundColor: 'rgba(119,220,255,.07)', overflow: 'hidden' },
   section: { color: colors.text, fontSize: 21, fontFamily: fonts.bold, letterSpacing: -0.5 },
   tile: { padding: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.line, gap: 6, minHeight: 138 },
   tileIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1,

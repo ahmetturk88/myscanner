@@ -54,6 +54,8 @@ def with_ai_receipt(tool):
             try:
                 data = json.loads(response.get_data(as_text=True))
                 if isinstance(data, dict) and 'error' not in data:
+                    from services.saved_reports import save
+                    save(current_user.get_id(), tool, data.get('plain'))  # the history keeps every check
                     receipt = issue(tool, data, current_user.get_id(), current_app.config['SECRET_KEY'])
                     if receipt:
                         data[FIELD] = receipt

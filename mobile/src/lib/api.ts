@@ -237,6 +237,7 @@ export async function waitForTask(taskId: string, onStatus: (status: string) => 
 }
 
 export type Allowance = { service: string; label: string; remaining: number | null; limit: number | null; percent: number }[];
+export type HistoryItem = { ref: string; id: number; kind: string; kind_label: string; target: string; verdict: string; date: string };
 export type User = { id: number; username: string; email: string; role: string; allowance: Allowance };
 
 export const api = {
@@ -250,6 +251,10 @@ export const api = {
   deleteAccount: (confirm_email: string) => request('/account/delete', { body: { confirm_email } }),
   tool: (name: string, body: unknown) => request(`/tools/${name}`, { body }),
   recent: () => request<{ scans: { id: number; url: string; verdict: string; summary: string; date: string }[] }>('/scans/recent'),
+  /** Every tool's checks, newest first; each says what kind of check it was. */
+  history: (limit = 50) => request<{ reports: HistoryItem[] }>(`/reports/recent?limit=${limit}`),
+  savedReport: (id: number) => request<{ id: number; kind: string; kind_label: string; target: string; date: string; plain: unknown }>(`/reports/saved/${id}`),
+  deleteSavedReport: (id: number) => request(`/reports/saved/${id}/delete`, { method: 'POST', body: {} }),
   scanStatus: (id: number) => request<{ id: number; status: string; verdict: string | null }>(`/scans/${id}/status`),
   scan: (id: number) => request(`/scans/${id}`),
   scanAnalysis: (id: number) => request(`/scans/${id}/analysis`),

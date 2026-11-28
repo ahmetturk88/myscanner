@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { Empty, ReportRow, type Report } from '@/components/blocks';
+import { Empty, fromHistory, ReportRow, type Report } from '@/components/blocks';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { ErrorText, Skeleton, styles as ui } from '@/components/ui';
@@ -42,14 +42,14 @@ export default function History() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    try { const data = await api.recent(); setRows(data.scans); setError(null); } catch (e: any) { setError(e.message); }
+    try { const data = await api.history(); setRows(data.reports.map(fromHistory)); setError(null); } catch (e: any) { setError(e.message); }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   const q = query.trim().toLowerCase();
-  const shown = (rows ?? []).filter((r) => (filter === 'all' || tone(r.verdict) === filter) && (!q || r.url.toLowerCase().includes(q)));
+  const shown = (rows ?? []).filter((r) => (filter === 'all' || tone(r.verdict) === filter) && (!q || r.url.toLowerCase().includes(q) || (r.kind_label ?? '').toLowerCase().includes(q)));
 
   return (
-    <Screen tabs eyebrow={t('Your evidence')} title={t('History')} subtitle={t('Every link you scanned, newest first.')} onRefresh={load} gap={14}>
+    <Screen tabs eyebrow={t('Your evidence')} title={t('History')} subtitle={t('Every check you made, newest first.')} onRefresh={load} gap={14}>
       <View style={ui.inputWrap}>
         <Icon name="search" size={17} color={colors.faint} />
         <TextInput value={query} onChangeText={setQuery} placeholder={t('Search your reports')} placeholderTextColor="#5f7590" style={ui.input}
@@ -59,11 +59,11 @@ export default function History() {
       <ErrorText>{error}</ErrorText>
       {!rows && !error ? <View style={{ gap: 10 }}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} height={70} />)}</View> : null}
       <View style={{ gap: 10 }}>
-        {shown.map((r, i) => <ReportRow key={`${filter}-${r.id}`} report={r} index={i} />)}
+        {shown.map((r, i) => <ReportRow key={`${filter}-${r.saved ? 'r' : 's'}${r.id}`} report={r} index={i} />)}
       </View>
       {rows && !shown.length ? (
         <Empty icon={q ? 'search' : 'clock'} title={rows.length ? t('Nothing matches') : t('No reports yet')}
-          text={rows.length ? t('Try another filter or search.') : t('Scan a link from Home and its report will appear here.')} />
+          text={rows.length ? t('Try another filter or search.') : t('Check anything from Home and its report will appear here.')} />
       ) : null}
     </Screen>
   );

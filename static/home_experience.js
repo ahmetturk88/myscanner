@@ -46,23 +46,26 @@
     try{
       const response=await fetch(workspace.dataset.recentUrl,{credentials:'same-origin',headers:{Accept:'application/json'},signal:controller.signal});
       if(!response.ok)throw Error('Unavailable');
-      const data=await response.json();if(!Array.isArray(data.scans))throw Error('Invalid response');
-      const scans=data.scans.slice(0,15).filter(scan=>scan&&Number.isSafeInteger(scan.id)&&scan.id>0&&typeof scan.url==='string');
+      const data=await response.json();if(!Array.isArray(data.reports))throw Error('Invalid response');
+      // Every tool's checks; each one says what kind of check it was and links to its own saved report.
+      const scans=data.reports.slice(0,15).filter(scan=>scan&&typeof scan.target==='string'&&typeof scan.href==='string'&&/^\/(result|reports\/saved)\/\d+$/.test(scan.href));
       list.replaceChildren();
       document.getElementById('recent-count').textContent=String(scans.length);
       document.getElementById('recent-threats').textContent=String(scans.filter(scan=>['malicious','high_risk'].includes(scan.verdict)).length);
       document.getElementById('recent-review').textContent=String(scans.filter(scan=>!['harmless','malicious','high_risk'].includes(scan.verdict)).length);
       for(const scan of scans){
         const link=node('a','hx-report');
-        link.href=workspace.dataset.reportBase.replace(/\/0$/, '/'+scan.id);
+        link.href=scan.href;
         const icon=node('span','hx-report-icon','↗');icon.setAttribute('aria-hidden','true');
         const target=node('div','hx-report-target');
-        target.append(node('strong','',scan.url),node('small','',typeof scan.date==='string'?scan.date:'Date unavailable'));
+        const kind=node('span','hx-kind',typeof scan.kind_label==='string'?scan.kind_label:'Check');kind.dataset.kind=String(scan.kind||'');
+        const when=node('small','',typeof scan.date==='string'?scan.date:'Date unavailable');when.prepend(kind,' ');
+        target.append(node('strong','',scan.target||scan.kind_label||''),when);
         const [label,tone]=labels[scan.verdict]||['Needs verification','review'];
         const verdict=node('span','hx-verdict',label);verdict.dataset.tone=tone;
         link.append(icon,target,verdict);list.append(link);
       }
-      status.textContent=scans.length?'Latest saved reports. Open a report for its findings and coverage.':'No saved reports yet. Start with a URL above.';
+      status.textContent=scans.length?'Latest saved reports. Open a report for its findings and coverage.':'No saved reports yet. Start with any tool above.';
     }catch(error){
       list.replaceChildren();
       for(const id of ['recent-count','recent-threats','recent-review'])document.getElementById(id).textContent='—';

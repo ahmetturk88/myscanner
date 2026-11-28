@@ -92,6 +92,7 @@ function Navigator() {
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="scan/[id]" />
+          <Stack.Screen name="report/[id]" />
           <Stack.Screen name="tool/[name]" />
           <Stack.Screen name="file" />
           <Stack.Screen name="qr" options={{ animation: 'slide_from_bottom' }} />

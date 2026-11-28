@@ -125,7 +125,11 @@ def run_evidence_job(kind, params, user_id):
     try:
         if kind not in RUNNERS:
             return {'status': 'failed', 'user_error': 'Unsupported analysis request.'}
-        return {'status': 'completed', 'result': RUNNERS[kind](params, user_id)}
+        result = RUNNERS[kind](params, user_id)
+        if isinstance(result, dict):
+            from services.saved_reports import save
+            save(user_id, kind, result.get('plain'))  # the history keeps every check
+        return {'status': 'completed', 'result': result}
     except TargetResolutionError:
         _refund(kind, user_id)
         return {'status': 'failed', 'user_error': DNS_UNAVAILABLE}

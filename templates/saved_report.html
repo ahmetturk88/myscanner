@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Saved report · MyScanner{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{{ url_for('static', filename='plain_report.css', v='20261128-3') }}"><link rel="stylesheet" href="{{ url_for('static', filename='saved_report.css', v='20261128-1') }}">{% endblock %}
+{% block content %}
+<main class="sr-page">
+  <header class="sr-head">
+    <a class="sr-back" href="{{ url_for('landing') }}">← Your reports</a>
+    <span class="sr-kind" data-kind="{{ report.kind }}">{{ kind_label }}</span>
+    <p class="sr-when"><span>Saved report</span> · <time datetime="{{ report.created_at.strftime('%Y-%m-%dT%H:%M') }}Z">{{ report.created_at.strftime('%Y-%m-%d %H:%M') }} UTC</time></p>
+    <p class="sr-when">This is the result as it was then; check again for today’s.</p>
+  </header>
+  <div id="sr-plain" class="rp" hidden></div><p id="sr-feedback" role="status"></p>
+  <form id="sr-delete" class="sr-delete" data-url="{{ url_for('api_delete_saved_report', report_id=report.id) }}"><button type="submit">Delete this report</button></form>
+</main>
+<script id="sr-data" type="application/json">{{ {'plain': plain, 'again': {'href': again[0], 'label': again[1]}} | tojson }}</script>
+<script src="{{ url_for('static', filename='plain_report.js', v='20261128-3') }}" defer></script><script src="{{ url_for('static', filename='saved_report.js', v='20261128-1') }}" defer></script>
+{% endblock %}

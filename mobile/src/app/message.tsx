@@ -10,7 +10,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from '@/lib/haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { HowItWorks } from '@/components/how';
@@ -24,6 +24,7 @@ import { Working } from '@/components/working';
 import { api, openPdf, upload } from '@/lib/api';
 import { lang, t } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
+import { updateSettings, useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
 
@@ -71,13 +72,16 @@ export default function MessageCheck() {
   const [how, setHow] = useState(false);
   // Per check: "private" uses no AI at all, only our rules and link scans.
   const [privateCheck, setPrivateCheck] = useState(false);
+  // Simple view: one large answer and a way to ask family; the full report is one tap away.
+  const { simpleView } = useSettings();
+  const [details, setDetails] = useState(false);
   const [answered, setAnsweredText] = useState<string | null>(null);
   const started = useRef(false);
 
   /** One check: a screenshot, or a message's text shared from another app. Waits for the link scans. */
   async function check(image: Shot | null, text = '', previous?: string) {
     if (!image && !text.trim()) return;
-    setBusy(true); setError(null); setResult(null); setHelp(false); setAnsweredText(null); setEditing(null); setShowRead(false);
+    setBusy(true); setError(null); setResult(null); setHelp(false); setAnsweredText(null); setEditing(null); setShowRead(false); setDetails(false);
     setShot(image && !isEmail(image) ? image : null);
     try {
       let message = text;
@@ -161,6 +165,14 @@ export default function MessageCheck() {
           </Animated.View>
           <Animated.View entering={enter(3)} style={[s.card, s.privacyRow]}>
             <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.title}>{t('Simple view')}</Text>
+              <Text style={s.note}>{t('Large text, a short answer and a way to ask family.')}</Text>
+            </View>
+            <Switch value={simpleView} onValueChange={(v) => updateSettings({ simpleView: v })} accessibilityLabel={t('Simple view')}
+              trackColor={{ true: colors.cyan, false: colors.line }} />
+          </Animated.View>
+          <Animated.View entering={enter(3)} style={[s.card, s.privacyRow]}>
+            <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.title}>{t('Fully private check')}</Text>
               <Text style={s.note}>{privateCheck ? t('No AI: only our rules and link scans.') : t('Our AI reads the text, with personal data hidden.')}</Text>
             </View>
@@ -189,7 +201,10 @@ export default function MessageCheck() {
             t('Writing the summary')]} every={3000} />
         </>
       ) : null}
-      {result && hasPlain(result.plain) ? (
+      {result && hasPlain(result.plain) && simpleView && !details ? (
+        <SimpleAnswer tone={String(result.plain.tone)} onDetails={() => setDetails(true)} onAgain={again} />
+      ) : null}
+      {result && hasPlain(result.plain) && (!simpleView || details) ? (
         <PlainReport plain={result.plain} haptic plainShare again={{ label: t('Check another screenshot'), onPress: again }}
           pdf={typeof result.token === 'string' ? () => openPdf('/reports/message/pdf', { token: result.token }) : undefined}>
           {result.with_email ? (
@@ -325,7 +340,36 @@ export default function MessageCheck() {
   );
 }
 
+const SIMPLE = (): Record<string, [string, string]> => ({
+  danger: [t('Don’t do it.'), t('This message is trying to trick you. Don’t tap anything, don’t pay, don’t send any code. Ask someone you trust.')],
+  caution: [t('Be careful.'), t('This message looks suspicious. Don’t tap or pay until someone you trust has looked at it.')],
+  safe: [t('Nothing suspicious found.'), t('We found no warning signs. If you are still unsure, ask someone you trust.')],
+  unknown: [t('We aren’t sure.'), t('Don’t tap anything yet. Ask someone you trust to look at the message with you.')],
+});
+const SIMPLE_COLOR: Record<string, string> = { danger: colors.red, caution: colors.amber, safe: colors.green, unknown: colors.faint };
+
+/** One large answer for anyone who finds the full report too much; asking family shares only our verdict. */
+function SimpleAnswer({ tone, onDetails, onAgain }: { tone: string; onDetails: () => void; onAgain: () => void }) {
+  const key = SIMPLE()[tone] ? tone : 'unknown';
+  const [answer, say] = SIMPLE()[key];
+  const ask = () => {
+    Share.share({ message: t('I received a message and MyScanner says: {answer} Can you help me check it before I do anything?', { answer }) }).catch(() => {});
+  };
+  return (
+    <Animated.View entering={enter(0)} style={[s.simple, { borderColor: SIMPLE_COLOR[key] }]}>
+      <Text style={s.simpleAnswer}>{answer}</Text>
+      <Text style={s.simpleSay}>{say}</Text>
+      <Button label={t('Ask a family member')} icon="share" onPress={ask} />
+      <Button label={t('Show the details')} kind="secondary" onPress={onDetails} />
+      <Button label={t('Check another message')} kind="secondary" onPress={onAgain} />
+    </Animated.View>
+  );
+}
+
 const s = StyleSheet.create({
+  simple: { gap: 14, padding: 24, borderRadius: 26, borderWidth: 2, backgroundColor: 'rgba(14,24,37,.95)' },
+  simpleAnswer: { color: colors.text, fontSize: 34, lineHeight: 40, fontFamily: fonts.bold, textAlign: 'center' },
+  simpleSay: { color: colors.text, fontSize: 20, lineHeight: 29, fontFamily: fonts.regular, textAlign: 'center' },
   drop: { alignItems: 'center', gap: 12, padding: 24, borderRadius: 24, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(94,234,212,.45)', backgroundColor: 'rgba(8,20,35,.92)' },
   dropTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.bold, textAlign: 'center' },
   dropText: { color: colors.soft, fontSize: 14, lineHeight: 20, fontFamily: fonts.regular, textAlign: 'center' },

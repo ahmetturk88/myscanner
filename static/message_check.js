@@ -135,9 +135,40 @@
     }
   }
 
+  // Simple view: large text, one short answer and a way to ask family; the full report one tap away.
+  const simpleOn = $('mc-simple-on');
+  try { simpleOn.checked = localStorage.getItem('myscanner.messageSimple') === '1'; } catch (e) { /* default off */ }
+  simpleOn.addEventListener('change', () => { try { localStorage.setItem('myscanner.messageSimple', simpleOn.checked ? '1' : '0'); } catch (e) { /* not kept */ } });
+  const SIMPLE = {
+    danger: [say('Don’t do it.', 'Yapma.'), say('This message is trying to trick you. Don’t tap anything, don’t pay, don’t send any code. Ask someone you trust.', 'Bu mesaj seni kandırmaya çalışıyor. Hiçbir şeye dokunma, ödeme yapma, kod gönderme. Güvendiğin birine sor.')],
+    caution: [say('Be careful.', 'Dikkatli ol.'), say('This message looks suspicious. Don’t tap or pay until someone you trust has looked at it.', 'Bu mesaj şüpheli görünüyor. Güvendiğin biri bakmadan dokunma ve ödeme yapma.')],
+    safe: [say('Nothing suspicious found.', 'Şüpheli bir şey bulunmadı.'), say('We found no warning signs. If you are still unsure, ask someone you trust.', 'Uyarı işareti bulamadık. Hâlâ emin değilsen güvendiğin birine sor.')],
+    unknown: [say('We aren’t sure.', 'Emin değiliz.'), say('Don’t tap anything yet. Ask someone you trust to look at the message with you.', 'Henüz hiçbir şeye dokunma. Güvendiğin birinden mesaja seninle bakmasını iste.')],
+  };
+  function simple(plain) {
+    const tone = SIMPLE[plain.tone] ? plain.tone : 'unknown';
+    const box = $('mc-simple');
+    box.className = 'mc-simple ' + tone;
+    $('mc-simple-answer').textContent = SIMPLE[tone][0];
+    $('mc-simple-say').textContent = SIMPLE[tone][1];
+    box.hidden = false;
+    $('mc-plain').hidden = true; extra.hidden = true;
+    box.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+  $('mc-show-details').addEventListener('click', () => { $('mc-simple').hidden = true; $('mc-plain').hidden = false; extra.hidden = false; });
+  $('mc-ask-family').addEventListener('click', async () => {
+    // Only our verdict: never the message, its links or the sender.
+    const tone = (lastData && lastData.plain && lastData.plain.tone) || 'unknown';
+    const text = say(`I received a message and MyScanner says: ${SIMPLE[tone] ? SIMPLE[tone][0] : ''} Can you help me check it before I do anything?`,
+      `Bir mesaj aldım ve MyScanner diyor ki: ${SIMPLE[tone] ? SIMPLE[tone][0] : ''} Bir şey yapmadan önce kontrol etmeme yardım eder misin?`);
+    try { if (navigator.share) { await navigator.share({text}); return; } } catch (e) { return; }
+    try { await navigator.clipboard.writeText(text); show(say('Copied. Paste it to a family member.', 'Kopyalandı. Bir aile üyesine yapıştır.')); } catch (e) { /* nothing */ }
+  });
+
   function render(data) {
     lastData = data;
     const plain = data.plain || {};
+    $('mc-simple').hidden = true;
     form.hidden = true;
     last = {tone: plain.tone, signals: Array.isArray(data.signals) ? data.signals : [], verify: Array.isArray(data.verify) && data.verify.length > 0};
     if (window.PlainReport) window.PlainReport.mount('mc', plain, {plainShare: true, again: {href: '/message-check?new=1', label: say('Check another screenshot', 'Başka bir ekran görüntüsü kontrol et')},
@@ -184,6 +215,7 @@
     fb.querySelectorAll('button').forEach((x) => { x.disabled = false; x.hidden = false; });
     $('mc-fb-reply').hidden = true;
     extra.hidden = false;
+    if (simpleOn.checked) { simple(plain); return; }
     const box = $('mc-plain');
     if (box && !box.hidden) box.scrollIntoView({behavior: 'smooth', block: 'start'});
   }

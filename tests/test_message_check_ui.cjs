@@ -118,3 +118,18 @@ test('an original email sent after a screenshot builds on that check', async () 
   assert.equal(element('mc-edit-read').hidden, true);
   assert.match(element('mc-link-list').innerHTML, /Aynı siteye 10 bağlantı daha/);
 });
+
+test('the simple view shows one large answer and asks family without the message', async () => {
+  const { element, replies } = page();
+  replies.push({ status: 200, body: { plain: { tone: 'danger' }, links: [{ shown: 'x[.]top', state: 'bad', scan_id: 2 }] } });
+  element('mc-simple-on').checked = true;
+  const picker = element('mc-image');
+  picker.files = [{ name: 'shot.png', type: 'image/png', size: 100 }];
+  await picker.listeners.change();
+  assert.equal(element('mc-simple').hidden, false);
+  assert.equal(element('mc-simple-answer').textContent, 'Yapma.');
+  assert.equal(element('mc-plain').hidden, true);
+  element('mc-show-details').listeners.click();
+  assert.equal(element('mc-simple').hidden, true);
+  assert.equal(element('mc-extra').hidden, false);
+});

@@ -186,6 +186,7 @@
   });
   recheckButton.addEventListener('click', () => recheck(readEdit.value));
   $('mc-eml-pick').addEventListener('click', () => picker.click());
+  $('mc-pick-email').addEventListener('click', () => picker.click());
 
   picker.addEventListener('change', () => check(picker.files && picker.files[0]));
   ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));

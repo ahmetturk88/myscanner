@@ -68,6 +68,7 @@ export default function MessageCheck() {
   const [help, setHelp] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [showRead, setShowRead] = useState(false);
+  const [how, setHow] = useState(false);
   const [answered, setAnsweredText] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -154,6 +155,17 @@ export default function MessageCheck() {
               <Text style={s.dropText}>{t('Or share a message or a screenshot to MyScanner from WhatsApp, Messages or your gallery.')}</Text>
               <View style={{ alignSelf: 'stretch' }}><Button label={t('Choose a screenshot')} icon="image" onPress={() => choose()} /></View>
             </Pressable>
+          </Animated.View>
+          <Animated.View entering={enter(3)} style={{ gap: 8 }}>
+            <Button label={t('Got it by email? Choose the email file (.eml)')} icon="doc" kind="secondary" onPress={() => choose(true)} />
+            <Text onPress={() => setHow(!how)} accessibilityRole="button" style={s.readLink}>{t('How do I get the .eml file?')}</Text>
+            {how ? (
+              <View style={[s.card, { gap: 6 }]}>
+                <Text style={s.body}>1. {t('In the Gmail app this isn’t possible: open gmail.com in your phone’s browser, or forward the email to yourself and download it on a computer (⋮ › Download message).')}</Text>
+                <Text style={s.body}>2. {t('Save the .eml file, then choose it here.')}</Text>
+                <Muted>{t('The email file shows where its buttons really lead and who really sent it. Nothing in it is opened or run.')}</Muted>
+              </View>
+            ) : null}
           </Animated.View>
           <Muted>{t('Personal data is hidden first. The screenshot is read on our server and deleted at once. Links are scanned in our isolated browser, never on your phone.')}</Muted>
           <ErrorText>{error}</ErrorText>

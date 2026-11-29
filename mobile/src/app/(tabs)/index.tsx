@@ -124,6 +124,17 @@ export default function Home() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {tools().filter((tool) => tool.route !== 'url').map((tool, i) => <ToolTile key={tool.name} tool={tool} index={i} />)}
       </View>
+
+      <Animated.View entering={enter(4)}>
+        <PressableScale accessibilityLabel="MyScanner İşletme" onPress={() => router.push('/business')} style={s.business}>
+          <View style={s.quickIcon}><Icon name="shield" size={21} color={colors.cyan} /></View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={{ color: colors.text, fontSize: 16, fontFamily: fonts.bold }}>MyScanner İşletme</Text>
+            <Text style={{ color: colors.soft, fontSize: 13, lineHeight: 19, fontFamily: fonts.regular }}>{t('For businesses: your domain watched automatically, with alerts. Free early access.')}</Text>
+          </View>
+          <Icon name="chevron" size={16} color={colors.faint} />
+        </PressableScale>
+      </Animated.View>
     </Screen>
   );
 }
@@ -137,5 +148,7 @@ const s = StyleSheet.create({
   paste: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(119,220,255,.1)', borderWidth: 1, borderColor: 'rgba(119,220,255,.3)' },
   quick: { alignItems: 'center', gap: 8, paddingVertical: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: '#0e1825' },
   quickIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(119,220,255,.08)', borderWidth: 1, borderColor: 'rgba(119,220,255,.2)' },
+  business: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(119,220,255,.28)',
+    backgroundColor: 'rgba(16,30,48,.92)' },
   stat: { flex: 1, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: '#0e1825', gap: 2 },
 });

@@ -593,4 +593,6 @@ export const TR: Record<string, string> = {
   "IP address": "IP adresi",
   "SSL certificate": "SSL sertifikası",
   "Subdomain": "Alt alan adı",
+  "Choose a photo of the code": "Kodun fotoğrafını seç",
+  "No QR code was found in this image. Try a sharper photo of the code.": "Bu görselde QR kod bulunamadı. Kodun daha net bir fotoğrafını dene.",
 };

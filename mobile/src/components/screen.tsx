@@ -3,7 +3,7 @@
  * you scroll, a drifting background glow, pull to refresh, and room for the tab bar.
  */
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { Extrapolation, FadeIn, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,12 +50,20 @@ type Props = {
   tabs?: boolean; onRefresh?: () => Promise<unknown> | void; hero?: ReactNode; gap?: number;
   /** Replaces the large title text (the compact bar still shows `title`). */
   largeTitle?: ReactNode; badge?: ReactNode;
+  /** When this changes the screen scrolls back to the top (a check starting or its result arriving). */
+  scrollTopKey?: unknown;
 };
 
-export function Screen({ title, eyebrow, subtitle, back, right, children, tabs = false, onRefresh, hero, gap = 18, largeTitle, badge }: Props) {
+export function Screen({ title, eyebrow, subtitle, back, right, children, tabs = false, onRefresh, hero, gap = 18, largeTitle, badge, scrollTopKey }: Props) {
   const insets = useSafeAreaInsets();
   const y = useSharedValue(0);
   const [refreshing, setRefreshing] = useState(false);
+  const scroller = useRef<Animated.ScrollView>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    scroller.current?.scrollTo({ y: 0, animated: true });
+  }, [scrollTopKey]);
   const onScroll = useAnimatedScrollHandler((e) => { y.value = e.contentOffset.y; });
   const bar = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [30, 80], [0, 1], Extrapolation.CLAMP) }));
   const compactTitle = useAnimatedStyle(() => ({
@@ -77,7 +85,7 @@ export function Screen({ title, eyebrow, subtitle, back, right, children, tabs =
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <NetworkBackground />
-      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+      <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: (tabs ? TAB_SPACE : 30) + insets.bottom, gap, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.cyan} colors={[colors.cyan]}
           progressBackgroundColor="#10233a" progressViewOffset={top} /> : undefined}>

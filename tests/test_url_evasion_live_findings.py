@@ -246,6 +246,25 @@ class BlindRunFindingTests(unittest.TestCase):
         self.assertNotIn('content_hidden', [r['code'] for r in result['reasons']])
         self.assertNotIn(result['verdict'], ('suspicious', 'high_risk', 'malicious'))
 
+    def test_a_restaurants_qr_menu_splash_is_not_hiding(self):
+        # cepteqr.com/hallmenu (v18): little static text, but our browser saw the menu page normally.
+        splash = {'title': 'HALL', 'content_risk_score': 0, 'status_code': 200, 'visible_text_length': 12, 'rendered_text_length': 52,
+                  'scam_signals': []}
+        local, deep = evidence('https://cepteqr.com/hallmenu', age=4 * 365, rank=0, page=splash)
+        result = assess_url(local, deep)
+        self.assertNotIn('content_hidden', [r['code'] for r in result['reasons']])
+        self.assertEqual(result['verdict'], 'harmless')
+        empty = dict(splash, rendered_text_length=3)  # the browser saw nothing either: still counted as hiding
+        self.assertIn('content_hidden', [r['code'] for r in assess_url(*evidence('https://cepteqr.com/hallmenu', age=4 * 365, rank=0, page=empty))['reasons']])
+
+    def test_a_short_link_is_not_called_scam_words(self):
+        # qrco.de/bh4yQu has no "login" or "verify": the shortener issue has its own signal (v18).
+        local, deep = evidence('https://qrco.de/bh4yQu')
+        local['phishing'] = {'risk_score': 20, 'issues': ['URL shortener detected - destination unknown']}
+        self.assertNotIn('url_phishing_patterns', [r['code'] for r in assess_url(local, deep)['reasons']])
+        local['phishing'] = {'risk_score': 20, 'issues': ['Suspicious keywords']}
+        self.assertIn('url_phishing_patterns', [r['code'] for r in assess_url(local, deep)['reasons']])
+
     def test_sign_in_page_on_a_cloud_workstation_preview(self):
         login = {'title': 'Sign in', 'content_risk_score': 45, 'status_code': 200, 'visible_text_length': 400, 'scam_signals': [],
                  'has_password_field': True, 'has_login_form': True}

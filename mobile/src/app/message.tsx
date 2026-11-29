@@ -5,7 +5,6 @@
  * and the links, each with a coloured dot that opens its saved report. A QR code in the screenshot is
  * decoded here on the phone and checked with the rest.
  */
-import { scanFromURLAsync } from 'expo-camera';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from '@/lib/haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -24,6 +23,7 @@ import { Working } from '@/components/working';
 import { api, openPdf, upload } from '@/lib/api';
 import { lang, t } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
+import { codesInImage } from '@/lib/qr-image';
 import { updateSettings, useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
@@ -55,9 +55,6 @@ const isEmail = (file: { name?: string | null; mimeType?: string | null }) => /\
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** QR codes in a screenshot, decoded on the phone. */
-async function codesIn(uri: string) {
-  try { return (await scanFromURLAsync(uri, ['qr'])).map((c) => c.data).filter(Boolean); } catch { return []; }
-}
 
 export default function MessageCheck() {
   const TOOL = toolByName('message')!;
@@ -86,7 +83,7 @@ export default function MessageCheck() {
     try {
       let message = text;
       if (image && !isEmail(image)) {
-        const codes = await codesIn(image.uri);
+        const codes = await codesInImage(image.uri);
         if (codes.length) message = [message, ...codes].filter(Boolean).join('\n');
       }
       let data: any = image
@@ -150,7 +147,7 @@ export default function MessageCheck() {
   const sources: Source[] = result?.verify ?? [];
 
   return (
-    <Screen back title={TOOL.title} eyebrow={TOOL.kicker} badge={<ToolBadge tool={TOOL} busy={busy} />}
+    <Screen back title={TOOL.title} eyebrow={TOOL.kicker} badge={<ToolBadge tool={TOOL} busy={busy} />} scrollTopKey={busy}
       largeTitle={<Accent text={TOOL.heading} accent={TOOL.accent} />} subtitle={TOOL.menu}>
       {!result && !busy ? (
         <>

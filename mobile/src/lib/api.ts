@@ -73,16 +73,25 @@ async function failure(response: { status: number; json(): Promise<any> }) {
   return new ApiError(typeof data.error === 'string' ? data.error : fallback, response.status);
 }
 
+/** No request waits longer than this: a stalled connection shows "try again" instead of an endless spinner. */
+const REQUEST_MS = 150_000;
+
 export async function request<T = any>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   let response: Response;
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, REQUEST_MS);
   try {
     response = await fetch(BASE + path, {
       method: options.method || (options.body === undefined ? 'GET' : 'POST'),
       headers: headers(),
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal,
     });
   } catch {
-    throw new ApiError(t('No connection. Check your internet and try again.'), 0);
+    throw new ApiError(timedOut ? t('This is taking longer than usual. Please try again later.') : t('No connection. Check your internet and try again.'), 0);
+  } finally {
+    clearTimeout(timer);
   }
   if (!response.ok) throw await failure(response);
   return response.json();

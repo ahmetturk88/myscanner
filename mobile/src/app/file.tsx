@@ -16,6 +16,7 @@ import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText } from '@/components/ui';
 import { Working } from '@/components/working';
 import { openPdf, upload, waitForTask } from '@/lib/api';
+import { notifyIfAway } from '@/lib/notify-done';
 import { t } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
@@ -63,6 +64,7 @@ export default function FileScanner() {
       let data = await waitForTask(queued.task_id, setProgress, () => alive.current);
       data = reportOf(data);
       setResult(data);
+      notifyIfAway();
       if (!hasPlain(data?.plain)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e: any) {
       setError(e.message);

@@ -508,6 +508,14 @@ TR = {
     'No website uses this name: the internet’s address book (DNS) has no entry for it, so nothing opens.':
         'Bu adı kullanan bir web sitesi yok: internetin adres defteri (DNS) bu ad için kayıt içermiyor, bu yüzden hiçbir şey açılmıyor.',
     'NOT FOUND': 'BULUNAMADI',
+    'SWITCHED OFF': 'KAPATILMIŞ',
+    'This code is switched off': 'Bu kod kapatılmış',
+    'Its owner turned this QR code or short link off, so it opens nothing now. If a business put it up, it’s simply out of date.': 'Sahibi bu QR kodu ya da kısa bağlantıyı kapatmış, bu yüzden artık hiçbir şey açmıyor. Bir işletme koyduysa yalnızca güncel değildir.',
+    'There is nothing to open: the code leads nowhere now.': 'Açılacak bir şey yok: kod artık hiçbir yere gitmiyor.',
+    'Need the business’s menu or page? Ask them, or look up its official site yourself.': 'İşletmenin menüsü ya da sayfası mı lazım? Onlara sor ya da resmi sitesini kendin bul.',
+    'Check that no other sticker was placed over the original code.': 'Orijinal kodun üzerine başka bir etiket yapıştırılmadığını kontrol et.',
+    'Its owner switched it off': 'Sahibi kapatmış',
+    'The service that made this short link or QR code shows that it was turned off, so it opens nothing.': 'Bu kısa bağlantıyı ya da QR kodu oluşturan hizmet, kodun kapatıldığını gösteriyor; bu yüzden hiçbir şey açmıyor.',
     'No website uses this name, so the link opens nothing. It may be mistyped, or a scam site that was already taken down.':
         'Bu adı kullanan bir web sitesi yok, yani bağlantı hiçbir şey açmıyor. Yanlış yazılmış olabilir ya da zaten kapatılmış bir dolandırıcılık sitesi olabilir.',
     'Check the spelling of the address.': 'Adresin yazımını kontrol et.',

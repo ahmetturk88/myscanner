@@ -73,16 +73,25 @@ async function failure(response: { status: number; json(): Promise<any> }) {
   return new ApiError(typeof data.error === 'string' ? data.error : fallback, response.status);
 }
 
+/** No request waits longer than this: a stalled connection shows "try again" instead of an endless spinner. */
+const REQUEST_MS = 150_000;
+
 export async function request<T = any>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   let response: Response;
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, REQUEST_MS);
   try {
     response = await fetch(BASE + path, {
       method: options.method || (options.body === undefined ? 'GET' : 'POST'),
       headers: headers(),
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal,
     });
   } catch {
-    throw new ApiError(t('No connection. Check your internet and try again.'), 0);
+    throw new ApiError(timedOut ? t('This is taking longer than usual. Please try again later.') : t('No connection. Check your internet and try again.'), 0);
+  } finally {
+    clearTimeout(timer);
   }
   if (!response.ok) throw await failure(response);
   return response.json();
@@ -254,6 +263,10 @@ export const api = {
   /** Every tool's checks, newest first; each says what kind of check it was. */
   history: (limit = 50) => request<{ reports: HistoryItem[] }>(`/reports/recent?limit=${limit}`),
   savedReport: (id: number) => request<{ id: number; kind: string; kind_label: string; target: string; date: string; plain: unknown }>(`/reports/saved/${id}`),
+  /** How long the history is kept (null: the default) and deleting all of it. */
+  historySettings: () => request<{ days: number | null; choices: number[] }>('/account/history'),
+  setHistoryDays: (days: number | null) => request<{ days: number | null }>('/account/history', { method: 'POST', body: { days } }),
+  clearHistory: () => request<{ deleted: number }>('/account/history/clear', { method: 'POST', body: {} }),
   deleteSavedReport: (id: number) => request(`/reports/saved/${id}/delete`, { method: 'POST', body: {} }),
   scanStatus: (id: number) => request<{ id: number; status: string; verdict: string | null }>(`/scans/${id}/status`),
   scan: (id: number) => request(`/scans/${id}`),

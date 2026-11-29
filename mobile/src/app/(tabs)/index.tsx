@@ -13,6 +13,7 @@ import { Accent } from '@/components/tool-hero';
 import { Button, ErrorText, Skeleton, styles as ui } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useSettings } from '@/lib/settings';
 import { t } from '@/lib/i18n';
 import { startUrlScan } from '@/lib/scan';
 import { colors, fonts, gradients, tone } from '@/lib/theme';
@@ -46,6 +47,17 @@ export default function Home() {
 
   const load = useCallback(() => api.history(4).then((d) => setRecent(d.reports.map(fromHistory))).catch(() => {}), []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // A link the user copied, offered once (only when they turned this on: it reads the clipboard).
+  const { clipboardSuggest } = useSettings();
+  const [copied, setCopied] = useState<string | null>(null);
+  const offered = useRef<string | null>(null);
+  useFocusEffect(useCallback(() => {
+    if (!clipboardSuggest) { setCopied(null); return; }
+    Clipboard.getStringAsync().then((text) => {
+      const link = findLink(text || '');
+      if (link && link !== offered.current) { offered.current = link; setCopied(link); }
+    }).catch(() => {});
+  }, [clipboardSuggest]));
 
   async function scan() {
     if (!url.trim()) { input.current?.focus(); return; }
@@ -106,6 +118,18 @@ export default function Home() {
         ))}
       </View>
 
+      {copied ? (
+        <Animated.View entering={enter(2)} style={s.copied}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Icon name="paste" size={18} color={colors.cyan} />
+            <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontFamily: fonts.bold }}>{t('You copied a link')}</Text>
+            <PressableScale accessibilityLabel={t('Close')} onPress={() => setCopied(null)}><Icon name="close" size={17} color={colors.faint} /></PressableScale>
+          </View>
+          <Text numberOfLines={2} style={{ color: colors.soft, fontSize: 13.5, fontFamily: fonts.regular }}>{copied}</Text>
+          <Button label={t('Check it before you open it')} icon="link" onPress={() => { const link = copied; setCopied(null); startUrlScan(link).catch((e: any) => setError(e.message)); }} />
+        </Animated.View>
+      ) : null}
+
       <SectionHead title={t('Recent reports')} action={recent?.length ? t('See all') : undefined} onAction={() => router.navigate('/history')} />
       {recent?.length ? (
         <Animated.View entering={enter(3)} style={{ flexDirection: 'row', gap: 10 }}>
@@ -124,6 +148,17 @@ export default function Home() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {tools().filter((tool) => tool.route !== 'url').map((tool, i) => <ToolTile key={tool.name} tool={tool} index={i} />)}
       </View>
+
+      <Animated.View entering={enter(4)}>
+        <PressableScale accessibilityLabel="MyScanner İşletme" onPress={() => router.push('/business')} style={s.business}>
+          <View style={s.quickIcon}><Icon name="shield" size={21} color={colors.cyan} /></View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={{ color: colors.text, fontSize: 16, fontFamily: fonts.bold }}>MyScanner İşletme</Text>
+            <Text style={{ color: colors.soft, fontSize: 13, lineHeight: 19, fontFamily: fonts.regular }}>{t('For businesses: your domain watched automatically, with alerts. Free early access.')}</Text>
+          </View>
+          <Icon name="chevron" size={16} color={colors.faint} />
+        </PressableScale>
+      </Animated.View>
     </Screen>
   );
 }
@@ -137,5 +172,8 @@ const s = StyleSheet.create({
   paste: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(119,220,255,.1)', borderWidth: 1, borderColor: 'rgba(119,220,255,.3)' },
   quick: { alignItems: 'center', gap: 8, paddingVertical: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: '#0e1825' },
   quickIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(119,220,255,.08)', borderWidth: 1, borderColor: 'rgba(119,220,255,.2)' },
+  business: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(119,220,255,.28)',
+    backgroundColor: 'rgba(16,30,48,.92)' },
+  copied: { gap: 10, padding: 16, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(119,220,255,.35)', backgroundColor: 'rgba(16,30,48,.95)' },
   stat: { flex: 1, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: '#0e1825', gap: 2 },
 });

@@ -131,6 +131,8 @@ def prune_url_screenshots():
     with app.app_context():
         judgements = prune()
         reports = prune_reports()
+        from services.saved_reports import prune_chosen
+        reports += prune_chosen()
     return {'removed': removed, 'judgements': judgements, 'saved_reports': reports}
 
 

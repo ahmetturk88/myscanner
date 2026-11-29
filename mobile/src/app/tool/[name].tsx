@@ -15,6 +15,7 @@ import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Field, Muted } from '@/components/ui';
 import { Working } from '@/components/working';
 import { api, openPdf, waitForTask } from '@/lib/api';
+import { notifyIfAway } from '@/lib/notify-done';
 import { t } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
@@ -50,6 +51,7 @@ export default function ToolScreen() {
       if (field.secure) setValue('');
       data = reportOf(data);
       setResult(data);
+      notifyIfAway();
       // A summary buzzes by its verdict; older servers without one get the plain success buzz.
       if (!hasPlain(data?.plain)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e: any) {

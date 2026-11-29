@@ -8,7 +8,7 @@ from services.url_scan_coverage import apply_phishing_evidence
 from services.url_tricks import (IMPERSONATED, address_signals, brands_in_text, email_in_link, kit_path, login_path, other_site,
                                  program_in_address, risky_ending)
 
-POLICY_VERSION = 'url-evidence-v17'
+POLICY_VERSION = 'url-evidence-v18'
 PROVIDER_REVIEW = 'A provider reports a threat; confirmation details require review'
 # v10: url.vet's own overall verdict is a threshold over signals we already read
 # one by one (and includes a traffic-rank heuristic that flags small, honest
@@ -147,6 +147,11 @@ def throwaway_signals(local, deep, provider, provider_flag, reasons, signal):
     status=page.get('status_code')
     text=page.get('visible_text_length')
     short=isinstance(text,int) and not isinstance(text,bool) and text<80
+    # v18: a small page our isolated browser saw normally (status 200 and real words: a restaurant's menu splash
+    # "Menüye gitmek için tıklayınız") is not hiding; a cloaked page shows the browser nothing either.
+    seen=page.get('rendered_text_length')
+    if short and status==200 and isinstance(seen,int) and not isinstance(seen,bool) and seen>=20:
+        short=False
     # v17: a "not found" page with real text is a site's own error page (a mistyped or cut-off link), not a page
     # hiding from us; a bare 404, a 403/410 or an empty page still counts.
     if usable(page) and deep_link and not established and (
@@ -241,7 +246,12 @@ def _assess(local, deep):
         risk=number(phishing.get('risk_score')) if usable(phishing) else None
         if risk is not None:
             assessed('identity')
-            if risk>0:signal('identity','url_phishing_patterns',min(15,round(risk*.15,1)),'URL naming patterns resemble phishing heuristics; this is not confirmation.')
+            # v18: only words in the address ("login", "verify") or a look-alike of a famous name count here; a short
+            # link, an IP address or an odd ending have their own signals, so they no longer read as "scam words".
+            issues=[i for i in phishing.get('issues') or [] if isinstance(i,str)]
+            wordy=[i for i in issues if i=='Suspicious keywords' or i.startswith('Possible typosquatting')]
+            if risk>0 and (wordy or not issues):
+                signal('identity','url_phishing_patterns',min(15,round(risk*.15,1)) if not issues else min(15,len(wordy)*3),'URL naming patterns resemble phishing heuristics; this is not confirmation.')
         whois=mapping(data.get('whois'))
         age_risk=number(whois.get('whois_risk_score')) if usable(whois) else None
         if age_risk is not None and age_risk>0:signal('identity','domain_history',min(8,round(age_risk*.08,1)),'Domain history contains risk indicators.')
@@ -312,6 +322,9 @@ def _assess(local, deep):
     if host_warning.get('host')=='shortener' and host_warning.get('kind')=='blocked':
         # The short-link service took the link down after abuse reports (TinyURL, bit.ly…).
         confirmed=True;signal('reputation','shortener_blocked',20,'The short-link service has blocked this link after abuse reports.')
+    elif host_warning.get('host')=='shortener' and host_warning.get('kind')=='inactive':
+        # v18: its owner switched the QR code or short link off; it opens nothing, which is neither safe nor a scam.
+        signal('content','shortener_inactive',0,'The short-link or QR service says its owner switched this link off; it leads nowhere now.')
     elif host_warning.get('host')=='cloudflare' and host_warning.get('kind') in ('phishing','malware'):
         # The site's own host blocked it after reports: as strong as a threat list.
         confirmed=True;signal('reputation','host_blocked_'+host_warning['kind'],20,HOST_BLOCKED[host_warning['kind']])

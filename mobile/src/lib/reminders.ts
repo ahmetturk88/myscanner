@@ -20,7 +20,7 @@ const HOURS = [9, 15, 21] as const;
 const DAYS = 14;
 
 /** Screens a reminder may open. Anything else in a notification is ignored. */
-export const REMINDER_ROUTES = ['/', '/qr', '/file', '/tool/email', '/tool/site', '/tool/password'] as const;
+export const REMINDER_ROUTES = ['/', '/qr', '/file', '/tool/email', '/tool/site', '/tool/password', '/history'] as const;
 type Route = (typeof REMINDER_ROUTES)[number];
 
 type Reminder = { title: string; body: string; route: Route };

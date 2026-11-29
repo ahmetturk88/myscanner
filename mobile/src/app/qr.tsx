@@ -1,4 +1,5 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from '@/lib/haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import { Screen } from '@/components/screen';
 import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Muted } from '@/components/ui';
 import { t } from '@/lib/i18n';
+import { codesInImage } from '@/lib/qr-image';
 import { startUrlScan } from '@/lib/scan';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
@@ -43,6 +45,18 @@ export default function QrScanner() {
   const [error, setError] = useState<string | null>(null);
   const locked = useRef(false);
 
+  /** A QR code in a photo or a screenshot from the gallery, read on the phone; the image is not uploaded. */
+  async function fromImage() {
+    setError(null);
+    const picked = await DocumentPicker.getDocumentAsync({ type: ['image/png', 'image/jpeg', 'image/webp'], copyToCacheDirectory: true, multiple: false });
+    if (picked.canceled || !picked.assets?.[0]) return;
+    const [found] = await codesInImage(picked.assets[0].uri, 6000);
+    if (!found) { setError(t('No QR code was found in this image. Try a sharper photo of the code.')); return; }
+    locked.current = true;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setCode(found);
+  }
+
   if (!permission) return null;
   if (!permission.granted) {
     return (
@@ -53,6 +67,8 @@ export default function QrScanner() {
           <Text style={{ color: colors.text, fontSize: 18, fontFamily: fonts.bold }}>{t('Allow the camera')}</Text>
           <Muted>{t('MyScanner uses the camera only to read QR codes. Nothing is recorded; only the text inside the code is used.')}</Muted>
           <Button label={t('Allow camera')} arrow="→" onPress={requestPermission} />
+          <Button label={t('Choose a photo of the code')} icon="image" kind="secondary" onPress={fromImage} />
+          <ErrorText>{error}</ErrorText>
         </Animated.View>
         <HowItWorks steps={TOOL.steps} />
       </Screen>
@@ -114,6 +130,10 @@ export default function QrScanner() {
           </View>
           <Text style={{ color: '#fff', fontSize: 17, fontFamily: fonts.bold }}>{t('Point the camera at a QR code')}</Text>
           <Text style={{ color: '#cbd5e1', fontSize: 14, textAlign: 'center', paddingHorizontal: 40, fontFamily: fonts.regular }}>{t('We read it without opening it, so you can check it first.')}</Text>
+        </View>
+        <View style={{ paddingHorizontal: 24, paddingBottom: 20, gap: 10 }}>
+          {error ? <Text style={{ color: '#fecaca', fontSize: 14, textAlign: 'center', fontFamily: fonts.regular }}>{error}</Text> : null}
+          <Button label={t('Choose a photo of the code')} icon="image" kind="secondary" onPress={fromImage} />
         </View>
       </SafeAreaView>
     </View>

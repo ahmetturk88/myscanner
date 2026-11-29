@@ -342,6 +342,7 @@ REPORTS_TR = {
     'Long random subdomain': 'Uzun rastgele alt alan adı',
     'Suspicious free TLD': 'Şüpheli ücretsiz alan adı uzantısı',
     'The short-link service has blocked this link after abuse reports.': 'Kısa bağlantı hizmeti, kötüye kullanım bildirimleri üzerine bu bağlantıyı engelledi.',
+    'The short-link or QR service says its owner switched this link off; it leads nowhere now.': 'Kısa bağlantı ya da QR hizmeti, sahibinin bu bağlantıyı kapattığını söylüyor; artık hiçbir yere gitmiyor.',
     'The page’s name on a free hosting service looks machine-made, the way phishing kits name their pages.': 'Sayfanın ücretsiz barındırma hizmetindeki adı makine üretimi gibi görünüyor; oltalama kitleri sayfalarını böyle adlandırır.',
     'The page is titled with a well-known brand’s name, but it is on a free hosting service, not that brand’s site.': 'Sayfanın başlığında tanınmış bir markanın adı var ama sayfa o markanın sitesinde değil, ücretsiz bir barındırma hizmetinde.',
     'The link points to a sign-in or verification page on a site with a cheap ending, the way phishing links are built.': 'Bağlantı ucuz uzantılı bir sitedeki giriş veya doğrulama sayfasına gidiyor; oltalama bağlantıları böyle hazırlanır.',

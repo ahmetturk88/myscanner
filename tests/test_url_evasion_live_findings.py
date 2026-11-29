@@ -246,6 +246,25 @@ class BlindRunFindingTests(unittest.TestCase):
         self.assertNotIn('content_hidden', [r['code'] for r in result['reasons']])
         self.assertNotIn(result['verdict'], ('suspicious', 'high_risk', 'malicious'))
 
+    def test_a_restaurants_qr_menu_splash_is_not_hiding(self):
+        # cepteqr.com/hallmenu (v18): little static text, but our browser saw the menu page normally.
+        splash = {'title': 'HALL', 'content_risk_score': 0, 'status_code': 200, 'visible_text_length': 12, 'rendered_text_length': 52,
+                  'scam_signals': []}
+        local, deep = evidence('https://cepteqr.com/hallmenu', age=4 * 365, rank=0, page=splash)
+        result = assess_url(local, deep)
+        self.assertNotIn('content_hidden', [r['code'] for r in result['reasons']])
+        self.assertEqual(result['verdict'], 'harmless')
+        empty = dict(splash, rendered_text_length=3)  # the browser saw nothing either: still counted as hiding
+        self.assertIn('content_hidden', [r['code'] for r in assess_url(*evidence('https://cepteqr.com/hallmenu', age=4 * 365, rank=0, page=empty))['reasons']])
+
+    def test_a_short_link_is_not_called_scam_words(self):
+        # qrco.de/bh4yQu has no "login" or "verify": the shortener issue has its own signal (v18).
+        local, deep = evidence('https://qrco.de/bh4yQu')
+        local['phishing'] = {'risk_score': 20, 'issues': ['URL shortener detected - destination unknown']}
+        self.assertNotIn('url_phishing_patterns', [r['code'] for r in assess_url(local, deep)['reasons']])
+        local['phishing'] = {'risk_score': 20, 'issues': ['Suspicious keywords']}
+        self.assertIn('url_phishing_patterns', [r['code'] for r in assess_url(local, deep)['reasons']])
+
     def test_sign_in_page_on_a_cloud_workstation_preview(self):
         login = {'title': 'Sign in', 'content_risk_score': 45, 'status_code': 200, 'visible_text_length': 400, 'scam_signals': [],
                  'has_password_field': True, 'has_login_form': True}
@@ -402,6 +421,28 @@ class ShortLinkBlockedTests(unittest.TestCase):
         self.assertEqual(plain['summary'], 'The short-link service has blocked this link after abuse reports. Don’t open it.')
         turkish = translate_plain(plain, 'tr')
         self.assertEqual(turkish['reasons'][0]['title'], 'Kısa bağlantı hizmeti onu engelledi')
+
+    def test_a_switched_off_qr_code_says_so(self):
+        # qrco.de/bh4yQu (v18): QR Code Generator's "Uh-oh! Someone pulled the plug." page for a code its owner turned off.
+        from services.report_i18n import translate_plain
+        from services.url_analyzer import URLDeepAnalyzer
+        from services.url_report_view import plain_report
+        html = '<html><head><title>Uh-oh! Someone pulled the plug.</title></head><body><h1>Uh-oh! Someone pulled the plug.</h1>' \
+               '<p>This QR Code has been deactivated by its creator.</p></body></html>'
+        self.assertEqual(URLDeepAnalyzer().analyze_page_content('https://qrco.de/bh4yQu', html=html)['host_warning'],
+                         {'host': 'shortener', 'kind': 'inactive'})
+        self.assertNotIn('host_warning', URLDeepAnalyzer().analyze_page_content('https://blog.example.com/a', html=html))
+        page = {'title': 'Uh-oh! Someone pulled the plug.', 'content_risk_score': 0, 'status_code': 200, 'visible_text_length': 197,
+                'scam_signals': [], 'host_warning': {'host': 'shortener', 'kind': 'inactive'}}
+        local, deep = evidence('https://qrco.de/bh4yQu', page=page, behavior={'is_shortened': True})
+        result = assess_url(local, deep)
+        self.assertEqual(result['verdict'], 'unknown')  # it opens nothing: neither safe nor a scam
+        plain = plain_report(result, local, deep, local['url'])
+        self.assertEqual(plain['headline'], 'This code is switched off')
+        self.assertEqual(plain['reasons'][0]['title'], 'Its owner switched it off')
+        self.assertNotIn('We couldn’t see where it leads', [r['title'] for r in plain['reasons']])
+        turkish = translate_plain(plain, 'tr')
+        self.assertEqual((turkish['headline'], turkish['label']), ('Bu kod kapatılmış', 'KAPATILMIŞ'))
 
     def test_old_recommendation_lines_are_translated(self):
         from services.site_i18n import _catalogs, _lookup

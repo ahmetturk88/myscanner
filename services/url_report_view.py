@@ -62,6 +62,7 @@ REASONS = {
     'brand_in_name': ('warn', 'It uses a brand name it doesn’t own', 'The address contains a well-known brand’s name, but the site doesn’t belong to that brand.'),
     'free_hosting': ('info', 'On a free hosting service', 'Anyone can publish a page there, so the platform’s name says nothing about who made it.'),
     'download_malware': ('bad', 'It downloads a virus', 'The link downloads a file, and our antivirus scan found malware in it.'),
+    'shortener_inactive': ('info', 'Its owner switched it off', 'The service that made this short link or QR code shows that it was turned off, so it opens nothing.'),
     'shortener_blocked': ('bad', 'The short-link service blocked it', 'The service that made this short link has blocked it after abuse reports, usually for scams, spam or malware.'),
     'host_blocked_phishing': ('bad', 'Its own host blocked it as a scam', 'Cloudflare, the company that serves this site, shows a warning that it was reported for phishing.'),
     'host_blocked_malware': ('bad', 'Its own host blocked it as malware', 'Cloudflare, the company that serves this site, shows a warning that it was reported for spreading malware.'),
@@ -199,6 +200,7 @@ def plain_report(assessment, local, deep, url):
     tricks = {d.get('code'): d for d in assessment.get('address_details') or [] if isinstance(d, dict)}
     real_host = url_parts(url)['host']
     gone = 'domain_missing' in found
+    switched_off = 'shortener_inactive' in found
     # "Valid HTTPS" only when a certificate was really checked, not because the address starts with https.
     cert_ok = any(mapping(mapping(source).get('ssl')).get('valid') is True
                   or mapping(mapping(mapping(source).get('urlvet')).get('ssl_info')).get('chain_valid') is True for source in (local, deep))
@@ -280,6 +282,8 @@ def plain_report(assessment, local, deep, url):
     if verdict == 'unknown':
         if gone:
             pass  # "This address doesn’t exist" already says why
+        elif switched_off:
+            pass  # "Its owner switched it off" already says why
         elif reputation_only:
             reasons.insert(0, {'tone': 'na', 'title': 'We didn’t open the page', 'detail': 'It uses an unusual port, so only its reputation was checked.'})
         elif unresolved:
@@ -328,6 +332,12 @@ def plain_report(assessment, local, deep, url):
         actions = ['Check the spelling of the address.',
                    'Got it in a message? Don’t trust the sender’s other links either.',
                    'To reach a company, type its address yourself or use its official app.']
+    elif tone == 'unknown' and switched_off:
+        label, headline = 'SWITCHED OFF', 'This code is switched off'
+        summary = 'Its owner turned this QR code or short link off, so it opens nothing now. If a business put it up, it’s simply out of date.'
+        actions = ['There is nothing to open: the code leads nowhere now.',
+                   'Need the business’s menu or page? Ask them, or look up its official site yourself.',
+                   'Check that no other sticker was placed over the original code.']
     elif tone == 'unknown':
         summary = ('It uses an unusual port, so we only checked its reputation and didn’t open the page.' if reputation_only
                    else 'It’s a short link, and we couldn’t see the page it really leads to. Don’t trust it yet.' if unresolved

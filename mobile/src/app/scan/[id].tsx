@@ -14,6 +14,7 @@ import { Screen } from '@/components/screen';
 import { Button, Chip, ErrorText, Muted } from '@/components/ui';
 import { Working } from '@/components/working';
 import { api, openPdf, signedImage, SITE } from '@/lib/api';
+import { notifyIfAway } from '@/lib/notify-done';
 import { t, upper } from '@/lib/i18n';
 import { startUrlScan } from '@/lib/scan';
 import { ago, colors, fonts, tone, toneStyle } from '@/lib/theme';
@@ -58,6 +59,7 @@ export default function ScanReport() {
         setAnalysis(detail);
         setReport(full);
         setFresh(tries > 0);
+        if (tries > 0) notifyIfAway();
         const level = tone(full.raw_report?.aggregate_assessment?.verdict ?? full.verdict);
         if (tries > 0 && !hasPlain(detail?.plain)) {
           Haptics.notificationAsync(level === 'risk' ? Haptics.NotificationFeedbackType.Error

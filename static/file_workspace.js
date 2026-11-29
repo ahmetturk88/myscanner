@@ -135,7 +135,7 @@
     // Plain-language summary first; the full evidence stays below in its own section.
     const plainShown = !!(window.PlainReport && PlainReport.render($('file-plain'), d.plain, {again: {href: '/file-scanner', label: 'Check another file'}, feedback: $('file-feedback')}));
     if (!plainShown) $('file-plain').hidden = true;
-    $('file-tech').open = !plainShown;
+    $('file-tech').open = true;
     if(typeof ReportSummary!=='undefined')ReportSummary.schedule('file',d,'#file-tech .fw-tech-body');
     $('export-pdf').disabled = typeof d._pdf_receipt !== 'string';
     const score = scorePresentation(d), mb = provider(d), meta = object(d.metadata), ft = object(d.file_type), patterns = object(d.yara), iocs = object(d.iocs);

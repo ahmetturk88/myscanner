@@ -139,7 +139,7 @@
     const doc = root.document, tech = doc.getElementById(key + '-tech'), box = doc.getElementById(key + '-plain');
     const shown = render(box, plain, Object.assign({feedback: doc.getElementById(key + '-feedback')}, options));
     if (!shown && box) box.hidden = true;
-    if (tech) { tech.hidden = false; tech.open = !shown; }
+    if (tech) { tech.hidden = false; tech.open = true; }  // the evidence is always open; a tap folds it
     return shown;
   }
   function unmount(key) {

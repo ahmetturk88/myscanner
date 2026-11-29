@@ -206,3 +206,45 @@ def prune(days=KEEP_DAYS):
     removed = SavedReport.query.filter(SavedReport.created_at < cutoff).delete(synchronize_session=False)
     db.session.commit()
     return removed
+
+
+HISTORY_CHOICES = (30, 90, 365)  # days a person may choose; None keeps the default
+
+
+def clear_history(user_id, before=None):
+    """Delete a person's finished checks from every tool (all of them, or those older than `before`).
+    Scans still running are left alone. Returns how many reports went."""
+    from extensions import db
+    from models import AIContext, SavedReport, Scan, UrlJudgement
+    from services.url_screenshot import remove_screenshot
+    query = Scan.query.filter(Scan.user_id == user_id, Scan.status.notin_(('queued', 'running')))
+    if before is not None:
+        query = query.filter(Scan.date_posted < before)
+    ids = [row.id for row in query.with_entities(Scan.id)]
+    if ids:
+        UrlJudgement.query.filter(UrlJudgement.scan_id.in_(ids)).delete(synchronize_session=False)
+        AIContext.query.filter(AIContext.source_report_id.in_(ids)).delete(synchronize_session=False)
+        Scan.query.filter(Scan.id.in_(ids)).delete(synchronize_session=False)
+    saved = SavedReport.query.filter(SavedReport.user_id == user_id)
+    if before is not None:
+        saved = saved.filter(SavedReport.created_at < before)
+    removed = saved.delete(synchronize_session=False)
+    db.session.commit()
+    for scan_id in ids:
+        try:
+            remove_screenshot(scan_id)
+        except OSError:
+            pass
+    return len(ids) + removed
+
+
+def prune_chosen():
+    """The daily clean-up for people who chose to keep their history for a set number of days."""
+    from datetime import datetime, timedelta, timezone
+    from models import User
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    removed = 0
+    for user_id, days in User.query.filter(User.history_days.isnot(None)).with_entities(User.id, User.history_days):
+        if days in HISTORY_CHOICES:
+            removed += clear_history(user_id, now - timedelta(days=days))
+    return removed

@@ -21,10 +21,11 @@ import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Field, Muted } from '@/components/ui';
 import { Working } from '@/components/working';
 import { api, openPdf, upload } from '@/lib/api';
+import { notifyIfAway } from '@/lib/notify-done';
 import { lang, t } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
 import { codesInImage } from '@/lib/qr-image';
-import { updateSettings, useSettings } from '@/lib/settings';
+import { getSettings, updateSettings, useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
 
@@ -68,7 +69,7 @@ export default function MessageCheck() {
   const [showRead, setShowRead] = useState(false);
   const [how, setHow] = useState(false);
   // Per check: "private" uses no AI at all, only our rules and link scans.
-  const [privateCheck, setPrivateCheck] = useState(false);
+  const [privateCheck, setPrivateCheck] = useState(() => getSettings().privateByDefault);
   // Simple view: one large answer and a way to ask family; the full report is one tap away.
   const { simpleView } = useSettings();
   const [details, setDetails] = useState(false);
@@ -99,6 +100,7 @@ export default function MessageCheck() {
         if (data?.status === 'scanning') data.token = token;
       }
       setResult(data);
+      notifyIfAway();
       Haptics.notificationAsync(data?.plain?.tone === 'danger' ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e: any) {
       setError(e.message);

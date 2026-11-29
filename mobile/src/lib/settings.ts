@@ -24,10 +24,19 @@ export type Settings = {
   reminders: boolean;
   /** Whether the reminders card was already shown, so it is offered once. */
   remindersAsked: boolean;
+  /** Ask for the fingerprint or the phone's screen lock when the app opens (lib/lock.ts). */
+  appLock: boolean;
+  /** Message checks start as fully private (no AI at all). */
+  privateByDefault: boolean;
+  /** Offer to check a link the user copied, when the app opens. Off by default: it reads the clipboard. */
+  clipboardSuggest: boolean;
+  /** A notification when a check finishes while the app is in the background (lib/notify-done.ts). */
+  notifyDone: boolean;
 };
 
 const KEY = 'myscanner.settings';
-const DEFAULTS: Settings = { haptics: true, evidenceOpen: false, language: 'en', skippedBuild: 0, minBuild: 0, simpleView: false, reminders: false, remindersAsked: false };
+const DEFAULTS: Settings = { haptics: true, evidenceOpen: false, language: 'en', skippedBuild: 0, minBuild: 0, simpleView: false, reminders: false, remindersAsked: false,
+  appLock: false, privateByDefault: false, clipboardSuggest: false, notifyDone: false };
 
 /** The phone's own language on a first start: Turkish phones start in Turkish, every other one in English. */
 function phoneLanguage(): Language {
@@ -58,6 +67,10 @@ export async function loadSettings() {
       simpleView: saved.simpleView === true,
       reminders: saved.reminders === true,
       remindersAsked: saved.remindersAsked === true,
+      appLock: saved.appLock === true,
+      privateByDefault: saved.privateByDefault === true,
+      clipboardSuggest: saved.clipboardSuggest === true,
+      notifyDone: saved.notifyDone === true,
     };
   } catch {
     current = { ...DEFAULTS, language: phoneLanguage() };

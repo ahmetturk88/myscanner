@@ -897,6 +897,31 @@ def api_delete_saved_report(report_id):
     return jsonify(deleted=True)
 
 
+@app.route('/api/account/history', methods=['GET', 'POST'])
+@login_required
+def api_history_settings():
+    """How long the person's history is kept: {days: null | 30 | 90 | 365}."""
+    from services.saved_reports import HISTORY_CHOICES
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        days = data.get('days') if isinstance(data, dict) else None
+        if days is not None and days not in HISTORY_CHOICES:
+            return jsonify(error='Choose 30, 90 or 365 days, or keep the default.'), 400
+        current_user.history_days = days
+        db.session.commit()
+    return jsonify(days=current_user.history_days, choices=list(HISTORY_CHOICES))
+
+
+@app.route('/api/account/history/clear', methods=['POST'])
+@login_required
+def api_clear_history():
+    """Delete every finished check in the person's history, from every tool."""
+    from services.saved_reports import clear_history
+    removed = clear_history(current_user.id)
+    log_activity(current_user.username, 'history_cleared', f'Deleted {removed} reports')
+    return jsonify(deleted=removed)
+
+
 @app.route('/reports/saved/<int:report_id>')
 @login_required
 def saved_report_page(report_id):

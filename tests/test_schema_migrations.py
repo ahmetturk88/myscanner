@@ -11,7 +11,7 @@ from alembic.migration import MigrationContext
 from services.schema_migrations import application_metadata, upgrade_database
 
 ROOT = Path(__file__).resolve().parents[1]
-CURRENT_HEAD = 'd8b2f4a6c1e3'
+CURRENT_HEAD = 'e4c7b9a2d6f8'
 
 class MigrationTests(unittest.TestCase):
     def setUp(self):

@@ -263,6 +263,10 @@ export const api = {
   /** Every tool's checks, newest first; each says what kind of check it was. */
   history: (limit = 50) => request<{ reports: HistoryItem[] }>(`/reports/recent?limit=${limit}`),
   savedReport: (id: number) => request<{ id: number; kind: string; kind_label: string; target: string; date: string; plain: unknown }>(`/reports/saved/${id}`),
+  /** How long the history is kept (null: the default) and deleting all of it. */
+  historySettings: () => request<{ days: number | null; choices: number[] }>('/account/history'),
+  setHistoryDays: (days: number | null) => request<{ days: number | null }>('/account/history', { method: 'POST', body: { days } }),
+  clearHistory: () => request<{ deleted: number }>('/account/history/clear', { method: 'POST', body: {} }),
   deleteSavedReport: (id: number) => request(`/reports/saved/${id}/delete`, { method: 'POST', body: {} }),
   scanStatus: (id: number) => request<{ id: number; status: string; verdict: string | null }>(`/scans/${id}/status`),
   scan: (id: number) => request(`/scans/${id}`),

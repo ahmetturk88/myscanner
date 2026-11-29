@@ -37,6 +37,8 @@ class User(db.Model, UserMixin):
     password_check_remaining   = db.Column(db.Integer, default=15)
     message_check_remaining    = db.Column(db.Integer, default=20)
     ai_assistant_remaining     = db.Column(db.Integer, default=10)
+    # The person's choice: delete their history (every tool's reports) after this many days; None keeps the default.
+    history_days               = db.Column(db.Integer, nullable=True)
 
     scans = db.relationship('Scan', backref='owner', lazy=True)
 

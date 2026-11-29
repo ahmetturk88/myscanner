@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { LockGate } from '@/components/lock-gate';
 import { ReminderPrompt } from '@/components/reminder-prompt';
 import { UpdateCard, UpdateRequired } from '@/components/update-prompt';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -107,6 +108,7 @@ function Navigator() {
       </Stack>
       {appUpdate.kind === 'available' ? <UpdateCard onUpdate={appUpdate.update} onLater={appUpdate.later} /> : null}
       {offer && user && !remindersAsked ? <ReminderPrompt onDone={() => setOffer(false)} /> : null}
+      {user ? <LockGate /> : null}
     </>
   );
 }

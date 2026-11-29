@@ -207,6 +207,16 @@ def recent_reports():
     return _call('api_recent_reports')
 
 
+@mobile_bp.route('/account/history', methods=['GET', 'POST'])
+def history_settings():
+    return _call('api_history_settings')
+
+
+@mobile_bp.route('/account/history/clear', methods=['POST'])
+def clear_history():
+    return _call('api_clear_history')
+
+
 @mobile_bp.route('/reports/saved/<int:report_id>')
 def saved_report(report_id):
     return _call('api_saved_report', report_id=report_id)

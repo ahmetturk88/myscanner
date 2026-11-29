@@ -161,6 +161,30 @@ class SavedReportTests(unittest.TestCase):
             self.assertNotIn(private, row.result)
         self.assertIn('bad.example', row.result)
 
+    def test_clear_history_and_choose_how_long_it_is_kept(self):
+        from datetime import datetime, timedelta, timezone
+        from models import SavedReport, Scan
+        old = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=40)
+        db.session.add_all([Scan(url='https://history.example/old', user_id=self.user.id, status='completed', verdict='harmless', result='x', date_posted=old),
+                            Scan(url='https://history.example/new', user_id=self.user.id, status='completed', verdict='harmless', result='x'),
+                            Scan(url='https://history.example/run', user_id=self.user.id, status='running', verdict='pending', result='x', date_posted=old)])
+        db.session.commit()
+        row = saved_reports.save(self.user.id, 'ip', plain())
+        row.created_at = old
+        db.session.commit()
+        saved_reports.save(self.user.id, 'ip', plain())
+        theirs = saved_reports.save(self.other.id, 'ip', plain())
+        token = self.csrf()
+        self.assertEqual(self.client.post('/api/account/history', json={'days': 7}, headers={'X-CSRFToken': token}).status_code, 400)
+        self.assertEqual(self.client.post('/api/account/history', json={'days': 30}, headers={'X-CSRFToken': token}).get_json()['days'], 30)
+        self.assertEqual(saved_reports.prune_chosen(), 2)  # the old scan and the old report; a running scan stays
+        urls = {s.url for s in Scan.query.filter_by(user_id=self.user.id)}
+        self.assertEqual(urls, {'https://history.example/new', 'https://history.example/run'})
+        self.assertEqual(SavedReport.query.filter_by(user_id=self.user.id).count(), 1)
+        self.assertEqual(self.client.post('/api/account/history/clear', headers={'X-CSRFToken': token}).get_json()['deleted'], 2)
+        self.assertEqual(SavedReport.query.filter_by(user_id=self.user.id).count(), 0)
+        self.assertIsNotNone(db.session.get(SavedReport, theirs.id))  # nobody else's history is touched
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -136,6 +136,31 @@ class SavedReportTests(unittest.TestCase):
         self.assertEqual((row.kind, row.target), ('site', 'shop.example'))
         self.assertEqual(json.loads(row.plain)['headline'], 'Something to look at')
 
+    def test_the_whole_report_is_kept_and_reopens_on_its_tool_page(self):
+        result = {'email': 'a@bad.example', 'plain': plain(tone='danger', host='bad.example'), 'dns_evidence': {'mx': 'x'},
+                  'ai_receipt': 'old', 'pdf_receipt': 'old',
+                  '_pdf_source': {'email': 'a@bad.example', 'domain': 'bad.example', 'verdict': 'risky'}}
+        row = saved_reports.save(self.user.id, 'email', result['plain'], result=result)
+        self.assertNotIn('"old"', row.result)  # receipts are never kept: they are made afresh
+        page = self.client.get(f'/reports/saved/{row.id}')
+        self.assertEqual((page.status_code, page.headers['Location']), (302, f'/email-check?report={row.id}'))
+        self.assertEqual(self.client.get(f'/reports/saved/{row.id}?summary=1').status_code, 200)
+        data = self.client.get(f'/api/reports/saved/{row.id}').get_json()
+        self.assertEqual(data['result']['dns_evidence'], {'mx': 'x'})
+        self.assertNotIn('_pdf_source', data['result'])
+        for key in ('ai_receipt', 'pdf_receipt'):
+            self.assertIsInstance(data['result'][key], str)
+            self.assertNotEqual(data['result'][key], 'old')
+        self.assertIn('saved_view.js', self.client.get(f'/email-check?report={row.id}').get_data(as_text=True))
+
+    def test_a_kept_message_report_has_nothing_of_the_message(self):
+        result = {'plain': plain(tone='danger', host='Message', ai_summary='Ali'), 'text': 'Ali: pay 500 TL', 'token': 'signed',
+                  'numbers': [{'shown': '0532 *** ** 67'}], 'sender': 'Ali', 'links': [{'shown': 'bad.example'}]}
+        row = saved_reports.save(self.user.id, 'message', result['plain'], source_key='message:x', result=result)
+        for private in ('pay 500', 'signed', '0532', 'Ali'):
+            self.assertNotIn(private, row.result)
+        self.assertIn('bad.example', row.result)
+
 
 if __name__ == '__main__':
     unittest.main()

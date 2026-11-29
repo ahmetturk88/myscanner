@@ -280,4 +280,6 @@
   }
   const kept = back ? store.get() : null;
   if (kept && kept.plain) render(kept); else store.clear();
+  // A saved check reopened from the history: its verdict, reasons and advice (the message itself was never kept).
+  if (!kept && window.SavedView) window.SavedView.open(['message'], render, '#mc-plain');
 })();

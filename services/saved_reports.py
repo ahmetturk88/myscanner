@@ -24,6 +24,11 @@ TONES = ('danger', 'caution', 'safe', 'unknown', 'info')
 VERDICT = {'danger': 'high_risk', 'caution': 'suspicious', 'safe': 'harmless', 'unknown': 'unknown', 'info': 'unknown'}
 PRIVATE_KEYS = {'ai_summary', 'ai_reasons'}  # the AI's own description of a message can quote it
 MAX_JSON = 64 * 1024
+MAX_RESULT = 768 * 1024
+RECEIPTS = {'ai_receipt', 'pdf_receipt', '_pdf_receipt', 'token'}  # signed for a few hours: made afresh on reopening
+MESSAGE_PRIVATE = {'text', 'numbers', 'sender'}  # the message itself, the numbers in it and who it claims to be from
+AI_TOOL = {'email': 'email', 'ip': 'ip', 'domain': 'domain', 'ssl': 'ssl', 'site': 'site', 'file': 'file',
+           'subdomains': 'subdomain', 'qr': 'qr'}
 KEEP_DAYS = 365
 
 
@@ -45,7 +50,23 @@ def clean(plain, kind):
     return text if len(text) <= MAX_JSON else None
 
 
-def save(user_id, tool, plain, source_key=None):
+def clean_result(result, kind):
+    """The whole report as it is kept, or None: no signed receipts, and nothing of the message itself."""
+    if not isinstance(result, dict):
+        return None
+    kept = {k: v for k, v in result.items() if k not in RECEIPTS and not (kind == 'message' and k in MESSAGE_PRIVATE)}
+    if isinstance(kept.get('plain'), dict):
+        kept['plain'] = {k: v for k, v in kept['plain'].items() if k not in PRIVATE_KEYS}
+        if kind == 'message':
+            kept['plain']['share_text'] = ''
+    try:
+        text = json.dumps(kept, ensure_ascii=False, allow_nan=False, default=str)
+    except (TypeError, ValueError):
+        return None
+    return text if len(text) <= MAX_RESULT else None
+
+
+def save(user_id, tool, plain, source_key=None, result=None):
     """Store one finished check; never raises. Returns the row or None."""
     kind = FROM_TOOL.get(tool)
     if tool in NEVER or kind is None or not user_id:
@@ -64,6 +85,7 @@ def save(user_id, tool, plain, source_key=None):
             row = SavedReport(user_id=int(user_id), kind=kind, source_key=key)
             db.session.add(row)
         row.target, row.tone, row.plain = target, tone, text
+        row.result = clean_result(result, kind)
         db.session.commit()
         return row
     except Exception:
@@ -100,7 +122,7 @@ def recent(user, limit=15, kind=None):
             rows.append({'ref': f'report-{report.id}', 'id': report.id, 'kind': report.kind,
                          'kind_label': KINDS.get(report.kind, 'Check'), 'target': report.target or KINDS.get(report.kind, ''),
                          'verdict': VERDICT.get(report.tone, 'unknown'), 'when': report.created_at,
-                         'href': f'/reports/saved/{report.id}'})
+                         'href': f'/reports/saved/{report.id}'})  # that page sends it on to its tool when it can
     rows.sort(key=lambda r: r['when'], reverse=True)
     out = []
     for row in rows[:limit]:
@@ -122,6 +144,47 @@ def load(user, report_id):
     except ValueError:
         return None, None
     return row, plain if isinstance(plain, dict) else None
+
+
+def reopened(row, user):
+    """The kept report with fresh signed receipts for its owner (the AI assistant and the PDF), or None."""
+    if not row.result:
+        return None
+    try:
+        result = json.loads(row.result)
+    except ValueError:
+        return None
+    if not isinstance(result, dict):
+        return None
+    from flask import current_app
+    secret, owner = current_app.config['SECRET_KEY'], str(row.user_id)
+    if row.user_id != user.id:
+        result.pop('_pdf_source', None)
+        return result  # an admin reads it; receipts are only ever made for the owner
+    try:
+        if row.kind in AI_TOOL:
+            from services.ai_receipts import issue
+            receipt = issue(AI_TOOL[row.kind], result, owner, secret)
+            if receipt:
+                result['ai_receipt'] = receipt
+        source = result.pop('_pdf_source', None)
+        if row.kind == 'email' and isinstance(source, dict):
+            from services.report_receipts import issue_receipt
+            result['pdf_receipt'] = issue_receipt('email', dict(source, plain=result.get('plain')), owner, secret)
+        elif row.kind == 'site':
+            from services.report_receipts import issue_receipt
+            result['_pdf_receipt'] = issue_receipt('site', result, owner, secret)
+        elif row.kind == 'file':
+            from services.file_pdf_receipts import issue_file_pdf_receipt
+            result['_pdf_receipt'] = issue_file_pdf_receipt(result, owner, secret)
+    except (ValueError, TypeError, KeyError):
+        pass  # the report still opens; only that button is missing
+    return result
+
+
+# Kinds whose own tool page can show a kept report exactly as it was (?report=<id>).
+TOOL_PAGE = {'email': '/email-check', 'ip': '/ip-check', 'domain': '/domain-lookup', 'ssl': '/ssl-checker',
+             'site': '/site-scanner', 'file': '/file-scanner', 'subdomains': '/subdomain-finder', 'message': '/message-check'}
 
 
 def delete(user, report_id):

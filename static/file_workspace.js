@@ -232,6 +232,12 @@
   let printState=[];
   function preparePrint(){printState=Array.from(root.querySelectorAll('details.fw-detail, .fw-detail details')).map(el=>[el,el.open,el.hidden]);printState.forEach(([el])=>{el.open=true;el.hidden=false;});}
   function restorePrint(){printState.forEach(([el,open,hidden])=>{el.open=open;el.hidden=hidden;});printState=[];}
+  // A saved report reopened from the history (static/saved_view.js) is drawn the same way.
+  if (window.SavedView) SavedView.open(['file'], data => {
+    lastResult = data; const plainShown = render(data);
+    if (window.AIAssistant) AIAssistant.attach({tool: 'file', evidence: data, mount: plainShown ? '#file-plain .rp-ai' : '#result-card'});
+    $('result-card').hidden = false;
+  }, '#result-card');
   window.addEventListener('beforeprint',preparePrint);window.addEventListener('afterprint',restorePrint);
   $('print-report').addEventListener('click',()=>{if(lastResult)window.print();});
 })();

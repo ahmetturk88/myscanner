@@ -75,6 +75,19 @@ SHORT_LINK_BLOCKED = re.compile(r'\b(?:url|link|tinyurl|bitly|short link)\b[^.]{
                                 r'|\b(?:flagged|reported) (?:as|for) (?:spam|phishing|malware|abuse|harmful|unsafe)', re.I)
 
 
+# A dynamic QR code or short link its owner switched off (QR Code Generator's "Uh-oh! Someone pulled the plug.").
+SHORT_LINK_OFF = re.compile(r'someone pulled the plug'
+                            r'|\b(?:qr code|dynamic qr|short link|link)\b[^.]{0,30}\b(?:is|has been|was) (?:deactivated|inactive|paused|expired|switched off)\b'
+                            r'|\bqr code (?:is )?no longer (?:active|available)', re.I)
+
+
+def short_link_off(url, visible):
+    """True when a short-link or QR service says its owner switched this link off: it leads nowhere now."""
+    host = (urlparse(url).hostname or '').lower() if isinstance(url, str) else ''
+    short = host in URLDeepAnalyzer.SHORTENED_DOMAINS or host.removeprefix('www.') in URLDeepAnalyzer.SHORTENED_DOMAINS
+    return bool(host) and (short or looks_like_short_link(url)) and SHORT_LINK_OFF.search(visible or '') is not None
+
+
 def short_link_blocked(url, visible):
     """True when a short-link service shows its own "this link was blocked" page."""
     host = (urlparse(url).hostname or '').lower() if isinstance(url, str) else ''
@@ -99,6 +112,8 @@ def apply_rendered_text(page, url, text, start_url=None):
         page['title'] = text.strip().split('\n', 1)[0][:200]
     if not page.get('host_warning') and short_link_blocked(url, visible):
         page['host_warning'] = {'host': 'shortener', 'kind': 'blocked'}
+    elif not page.get('host_warning') and short_link_off(url, visible):
+        page['host_warning'] = {'host': 'shortener', 'kind': 'inactive'}
     from services.scam_content import gambling_site, scam_signals
     found = set(page.get('scam_signals') or []) | set(scam_signals(visible, []))
     if gambling_site(visible, url, *(u for u in (start_url,) if u and u != url)):
@@ -946,6 +961,8 @@ class URLDeepAnalyzer:
         # A short-link service's own block page ("URL is Blocked or Blacklisted" on TinyURL).
         if short_link_blocked(url, visible):
             result["host_warning"] = {'host': 'shortener', 'kind': 'blocked'}
+        elif short_link_off(url, visible):
+            result["host_warning"] = {'host': 'shortener', 'kind': 'inactive'}
 
         from services.scam_content import scam_signals
         fields = [(i.get('type', 'text'), i.get('name', ''), i.get('placeholder', '')) for i in soup.find_all('input')]

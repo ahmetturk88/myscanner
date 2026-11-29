@@ -322,6 +322,9 @@ def _assess(local, deep):
     if host_warning.get('host')=='shortener' and host_warning.get('kind')=='blocked':
         # The short-link service took the link down after abuse reports (TinyURL, bit.ly…).
         confirmed=True;signal('reputation','shortener_blocked',20,'The short-link service has blocked this link after abuse reports.')
+    elif host_warning.get('host')=='shortener' and host_warning.get('kind')=='inactive':
+        # v18: its owner switched the QR code or short link off; it opens nothing, which is neither safe nor a scam.
+        signal('content','shortener_inactive',0,'The short-link or QR service says its owner switched this link off; it leads nowhere now.')
     elif host_warning.get('host')=='cloudflare' and host_warning.get('kind') in ('phishing','malware'):
         # The site's own host blocked it after reports: as strong as a threat list.
         confirmed=True;signal('reputation','host_blocked_'+host_warning['kind'],20,HOST_BLOCKED[host_warning['kind']])

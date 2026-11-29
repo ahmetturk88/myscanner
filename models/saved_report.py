@@ -1,8 +1,8 @@
 # models/saved_report.py
 """A finished check from any tool other than the link and website scanners (they keep their own Scan rows).
 
-Only the plain-language result is kept: what the person saw at the top of the report, the kind of check and what
-was checked. Password checks are never saved; a message check keeps its verdict and reasons, never the message.
+The report is kept as the tool returned it, so it reopens exactly as it was (signed receipts are dropped and made
+afresh when it is opened). Password checks are never saved; a message check keeps its verdict and reasons, never the message.
 """
 from datetime import datetime, timezone
 from extensions import db
@@ -24,3 +24,4 @@ class SavedReport(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=_now, index=True)
     plain      = db.Column(db.Text, nullable=False)          # the plain-language result, JSON
     source_key = db.Column(db.String(64), nullable=True)     # the same check saved again replaces its row
+    result     = db.Column(db.Text, nullable=True)           # the whole report as the tool returned it, JSON (no receipts)

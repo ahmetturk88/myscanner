@@ -2,7 +2,7 @@
 {% block title %}Scan Result #{{ scan.id }}{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="{{ url_for('static', filename='plain_report.css', v='20261128-3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='plain_report.css', v='20261129-2') }}">
 <style>
   .result-wrap { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
   .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; }
@@ -397,7 +397,7 @@
 {% endblock %}
 
 {% block body_extra %}
-<script src="{{ url_for('static', filename='plain_report.js', v='20261128-3') }}"></script>
+<script src="{{ url_for('static', filename='plain_report.js', v='20261129-1') }}"></script>
 <script>
 // ✅ دالة الحماية من XSS
 function esc(value) { return ScanUI.escape(value); }
@@ -665,7 +665,7 @@ function renderResult(scanData, analysisData) {
   document.getElementById('tech-evidence').hidden=false;
     if(typeof ReportSummary!=='undefined')ReportSummary.schedule('url',{scan:scanData,analysis:analysisData},'#verdict-area');
     if(window.AIAssistant)AIAssistant.attach(plainShown?{tool:'url',reportId:scanData?.id,mount:'#plain-report .rp-ai'}:{tool:'url',reportId:scanData?.id,mount:'#deep-analysis-section',after:true});
-  if(!plainShown)document.getElementById('tech-evidence').open=true;
+  document.getElementById('tech-evidence').open=true;  // the evidence is always open; a tap folds it
   document.getElementById('loading-area').style.display = 'none';
   const verdictArea = document.getElementById('verdict-area');
   verdictArea.style.display = 'block';

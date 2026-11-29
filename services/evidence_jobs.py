@@ -128,7 +128,7 @@ def run_evidence_job(kind, params, user_id):
         result = RUNNERS[kind](params, user_id)
         if isinstance(result, dict):
             from services.saved_reports import save
-            save(user_id, kind, result.get('plain'))  # the history keeps every check
+            save(user_id, kind, result.get('plain'), result=result)  # the history keeps every check, whole
         return {'status': 'completed', 'result': result}
     except TargetResolutionError:
         _refund(kind, user_id)

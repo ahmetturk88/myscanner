@@ -882,8 +882,10 @@ def api_saved_report(report_id):
     row, plain = load(current_user, report_id)
     if row is None or plain is None:
         return jsonify(error='Report not found'), 404
+    from services.saved_reports import reopened
     return jsonify({'id': row.id, 'kind': row.kind, 'kind_label': KINDS.get(row.kind, 'Check'), 'target': row.target,
-                    'date': row.created_at.strftime('%Y-%m-%d %H:%M:%S'), 'plain': plain}), 200, {'Cache-Control': 'no-store'}
+                    'date': row.created_at.strftime('%Y-%m-%d %H:%M:%S'), 'plain': plain,
+                    'result': reopened(row, current_user)}), 200, {'Cache-Control': 'no-store'}
 
 
 @app.route('/api/reports/saved/<int:report_id>/delete', methods=['POST'])
@@ -902,6 +904,10 @@ def saved_report_page(report_id):
     row, plain = load(current_user, report_id)
     if row is None or plain is None:
         abort(404)
+    from services.saved_reports import TOOL_PAGE
+    if row.result and row.kind in TOOL_PAGE and request.args.get('summary') != '1':
+        # The tool's own page shows the whole report exactly as it was.
+        return redirect(f'{TOOL_PAGE[row.kind]}?report={row.id}')
     lang = current_language()
     if lang != 'en':
         from services.report_i18n import translate_plain
@@ -1448,6 +1454,10 @@ def api_check_email():
             f'| Verdict: {result.get("verdict")} '
             f'| Score: {result.get("quality_score")}'
         )
+        from flask import g
+        from services.report_receipts import FIELDS as PDF_FIELDS
+        # Kept with the saved report (not sent to the page): the PDF of a reopened report is built from it.
+        g.saved_extra = {'_pdf_source': {key: result[key] for key in PDF_FIELDS['email'] if key in result and key != 'plain'}}
         log_activity(
             current_user.username,
             'email_check',
@@ -1774,7 +1784,7 @@ def _message_result(state):
     import hashlib
     from services.saved_reports import save
     # The history keeps the verdict, never the message; checking the same message again replaces its entry.
-    save(current_user.id, 'message', result.get('plain'),
+    save(current_user.id, 'message', result.get('plain'), result=result,
          source_key='message:' + hashlib.sha256(str(state.get('masked') or '').encode()).hexdigest())
     log_activity(current_user.username, 'message_check', f'Checked a message: {result["plain"]["tone"]}')
     return jsonify(result), 200, {'Cache-Control': 'no-store'}

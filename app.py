@@ -483,7 +483,7 @@ def login():
         # تسجيل النشاط
         log_activity(user.username, 'login', f'Logged in from {request.remote_addr}')
         
-        flash(f'Welcome back, {user.username}!', 'success')
+        # No "Welcome back" notice: the workspace page already greets the user by name.
         
         next_page = request.args.get('next')
         from services.login_redirect import safe_login_redirect
@@ -597,8 +597,7 @@ def oauth_callback(provider):
         return redirect(app_return(mobile['redirect'], code=oauth_code(user.id, mobile['challenge'])))
     login_user(user)
     log_activity(user.username, 'login', f'Signed in with {provider} from {request.remote_addr}')
-    flash(f'Welcome, {user.username}!', 'success')
-    from services.login_redirect import safe_login_redirect
+    from services.login_redirect import safe_login_redirect  # the workspace page itself greets the user
     return redirect(safe_login_redirect(target, url_for('dashboard')))
 
 

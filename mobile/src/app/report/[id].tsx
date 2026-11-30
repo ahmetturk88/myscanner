@@ -5,6 +5,7 @@ import { Alert, Text, View } from 'react-native';
 
 import { AIPanel } from '@/components/ai';
 import { kindLabel } from '@/components/blocks';
+import { ShotButton } from '@/components/shot-view';
 import { Evidence } from '@/components/evidence';
 import { enter } from '@/components/motion';
 import { hasPlain, PlainReport, withoutPlain, type Plain } from '@/components/report';
@@ -12,6 +13,7 @@ import { openTool, Screen } from '@/components/screen';
 import { Button, ErrorText, Muted, Skeleton } from '@/components/ui';
 import { api, openPdf } from '@/lib/api';
 import { t } from '@/lib/i18n';
+import { dropShot, shotFor } from '@/lib/shots';
 import { colors, fonts } from '@/lib/theme';
 import { tools } from '@/lib/tools';
 
@@ -45,7 +47,7 @@ export default function SavedReport() {
     {
       text: t('Delete'), style: 'destructive', onPress: () => {
         setDeleting(true);
-        api.deleteSavedReport(reportId).then(() => router.back()).catch((e: any) => { setError(e.message); setDeleting(false); });
+        api.deleteSavedReport(reportId).then(() => { dropShot(reportId); router.back(); }).catch((e: any) => { setError(e.message); setDeleting(false); });
       },
     },
   ]);
@@ -57,6 +59,10 @@ export default function SavedReport() {
     <Screen back title={report ? kindLabel(report.kind, report.kind_label) : t('Saved report')} eyebrow={t('Saved report')}>
       <ErrorText>{error}</ErrorText>
       {!report && !error ? <View style={{ gap: 10 }}><Skeleton height={180} /><Skeleton height={90} /></View> : null}
+      {report?.kind === 'message' ? (
+        shotFor(reportId) ? <ShotButton uri={shotFor(reportId)!} />
+          : <Muted>{t('The screenshot is kept only on the phone the check was made on, never on our server.')}</Muted>
+      ) : null}
       {report ? (
         <Text style={{ color: colors.faint, fontSize: 13, fontFamily: fonts.regular }}>
           {t('This is the result as it was then; check again for today’s.')}

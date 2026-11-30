@@ -26,7 +26,7 @@ PRIVATE_KEYS = {'ai_summary', 'ai_reasons'}  # the AI's own description of a mes
 MAX_JSON = 64 * 1024
 MAX_RESULT = 768 * 1024
 RECEIPTS = {'ai_receipt', 'pdf_receipt', '_pdf_receipt', 'token'}  # signed for a few hours: made afresh on reopening
-MESSAGE_PRIVATE = {'text', 'numbers', 'sender'}  # the message itself, the numbers in it and who it claims to be from
+MESSAGE_PRIVATE = {'text', 'numbers', 'sender', 'history_title'}  # the message itself, the numbers in it and who it claims to be from
 AI_TOOL = {'email': 'email', 'ip': 'ip', 'domain': 'domain', 'ssl': 'ssl', 'site': 'site', 'file': 'file',
            'subdomains': 'subdomain', 'qr': 'qr'}
 KEEP_DAYS = 365
@@ -66,7 +66,7 @@ def clean_result(result, kind):
     return text if len(text) <= MAX_RESULT else None
 
 
-def save(user_id, tool, plain, source_key=None, result=None):
+def save(user_id, tool, plain, source_key=None, result=None, title=None):
     """Store one finished check; never raises. Returns the row or None."""
     kind = FROM_TOOL.get(tool)
     if tool in NEVER or kind is None or not user_id:
@@ -78,7 +78,8 @@ def save(user_id, tool, plain, source_key=None, result=None):
         if text is None:
             return None
         tone = plain.get('tone') if plain.get('tone') in TONES else 'unknown'
-        target = target_of(plain) if kind != 'message' else ''
+        # A message is named by the company it claims to be from or by what was checked, never by its text.
+        target = target_of(plain) if kind != 'message' else (title or '')[:120]
         key = hashlib.sha256(source_key.encode()).hexdigest() if source_key else None
         row = SavedReport.query.filter_by(user_id=int(user_id), source_key=key).first() if key else None
         if row is None:

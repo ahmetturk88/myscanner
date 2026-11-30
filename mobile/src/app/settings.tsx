@@ -12,6 +12,7 @@ import { lang, t, upper } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
 import { canLock, unlock } from '@/lib/lock';
 import { allowResultNotifications } from '@/lib/notify-done';
+import { dropAllShots } from '@/lib/shots';
 import { setReminders } from '@/lib/reminders';
 import { type Language, updateSettings, useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
@@ -95,7 +96,7 @@ function HistorySection() {
   const clear = () => Alert.alert(t('Delete all your history?'), t('Every report from every tool is deleted, on the website too. This can’t be undone.'), [
     { text: t('Cancel'), style: 'cancel' },
     { text: t('Delete'), style: 'destructive', onPress: () => {
-      api.clearHistory().then((d) => Alert.alert(t('History deleted'), t('{n} reports were deleted.', { n: d.deleted }))).catch((e: any) => setError(e.message));
+      api.clearHistory().then((d) => { dropAllShots(); Alert.alert(t('History deleted'), t('{n} reports were deleted.', { n: d.deleted })); }).catch((e: any) => setError(e.message));
     } },
   ]);
   const OPTIONS = KEEP();

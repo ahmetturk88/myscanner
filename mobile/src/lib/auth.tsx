@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { api, loadToken, saveToken, setSignedOutHandler, type User } from '@/lib/api';
 import { providerSignIn } from '@/lib/oauth';
+import { dropAllShots } from '@/lib/shots';
 
 type AuthState = {
   ready: boolean;
@@ -91,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       remember(result.user);
     },
     signOut: async () => {
+      dropAllShots();  // the screenshots kept for this account's history stay with it, not on a shared phone
       try { await api.logout(); } catch { /* the token is dropped locally either way */ }
       await saveToken(null);
       setUser(null);

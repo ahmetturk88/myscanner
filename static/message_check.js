@@ -89,8 +89,12 @@
     return run({text: text.slice(0, 6000), lang: tr ? 'tr' : 'en', privacy: privacy()}, true, null);
   }
 
+  // The last check, so it can be shown and run again with the smart review. The image stays in this browser.
+  let lastRun = null;
   async function run(body, json, image) {
     if (busy) return;
+    lastRun = {body, json, image};
+    if ($('mc-extras')) $('mc-extras').hidden = true;
     busy = true; reset(); store.clear(); form.hidden = true; loading.hidden = false;
     const frame = $('mc-frame'), img = $('mc-shot-img');
     frame.classList.toggle('doc', !image);
@@ -119,6 +123,44 @@
   }
 
   function show(message) { error.textContent = message; error.hidden = false; }
+
+  /** Above the result: the screenshot that was checked (from this browser, never from our server) and, after a check
+   *  without the smart review that couldn't decide, the same check again with it. */
+  function extras(data) {
+    let bar = $('mc-extras');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'mc-extras'; bar.className = 'mc-extras';
+      $('mc-plain').parentNode.insertBefore(bar, $('mc-plain'));
+    }
+    bar.replaceChildren();
+    const image = lastRun && lastRun.image;
+    if (image) {
+      const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'mc-shot-toggle';
+      const view = document.createElement('a'); view.className = 'mc-shot-view'; view.hidden = true; view.target = '_blank'; view.rel = 'noopener';
+      const pic = document.createElement('img'); pic.alt = say('The screenshot we checked', 'Kontrol ettiğimiz ekran görüntüsü');
+      view.append(pic);
+      const label = (open) => say(open ? 'Hide the screenshot' : 'Show the screenshot we checked', open ? 'Ekran görüntüsünü gizle' : 'Kontrol ettiğimiz ekran görüntüsünü göster');
+      toggle.textContent = label(false);
+      toggle.addEventListener('click', () => {
+        if (view.hidden) { if (!pic.src) { pic.src = URL.createObjectURL(image); view.href = pic.src; } }
+        view.hidden = !view.hidden; toggle.textContent = label(!view.hidden);
+      });
+      bar.append(toggle, view);
+    }
+    if (data.recheck && lastRun) {
+      const again = document.createElement('button'); again.type = 'button'; again.className = 'mc-recheck';
+      again.textContent = say('Check again with the smart review', 'Akıllı incelemeyle yeniden kontrol et');
+      again.addEventListener('click', () => {
+        const standard = document.querySelector('input[name="mc-privacy"][value="standard"]');
+        if (standard) standard.checked = true;
+        const {body, json, image: picture} = lastRun;
+        if (json) run(Object.assign({}, body, {privacy: 'standard'}), true, null);
+        else { body.set('privacy', 'standard'); run(body, false, picture); }
+      });
+      bar.append(again);
+    }
+    bar.hidden = !bar.childNodes.length;
+  }
 
   /** The check as a PDF to show a bank, a courier or the police (rebuilt on the server from the signed check). */
   async function evidencePdf(token) {
@@ -173,6 +215,7 @@
     last = {tone: plain.tone, signals: Array.isArray(data.signals) ? data.signals : [], verify: Array.isArray(data.verify) && data.verify.length > 0};
     if (window.PlainReport) window.PlainReport.mount('mc', plain, {plainShare: true, again: {href: '/message-check?new=1', label: say('Check another screenshot', 'Başka bir ekran görüntüsü kontrol et')},
       ...(typeof data.token === 'string' ? {pdf: () => evidencePdf(data.token)} : {})});
+    try { extras(data); } catch (e) { /* the extras are optional; the result is already shown */ }
     const reasons = Array.isArray(plain.ai_reasons) ? plain.ai_reasons : [];
     const lines = [plain.ai_summary].concat(reasons).filter((r) => typeof r === 'string' && r);
     $('mc-sum').hidden = !lines.length;

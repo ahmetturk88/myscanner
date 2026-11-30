@@ -17,6 +17,7 @@ import { Icon } from '@/components/icon';
 import { enter } from '@/components/motion';
 import { hasPlain, PlainReport } from '@/components/report';
 import { Screen } from '@/components/screen';
+import { ShotButton } from '@/components/shot-view';
 import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Field, Muted } from '@/components/ui';
 import { Working } from '@/components/working';
@@ -24,7 +25,7 @@ import { api, openPdf, upload } from '@/lib/api';
 import { notifyIfAway } from '@/lib/notify-done';
 import { lang, t } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
-import { codesInImage } from '@/lib/qr-image';
+import { keepShot } from '@/lib/shots';
 import { getSettings, updateSettings, useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
@@ -77,21 +78,22 @@ export default function MessageCheck() {
   const started = useRef(false);
 
   /** One check: a screenshot, or a message's text shared from another app. Waits for the link scans. */
-  async function check(image: Shot | null, text = '', previous?: string) {
+  // What the last check read, so the same message can be checked again with the smart review.
+  const lastInput = useRef<{ image: Shot | null; text: string }>({ image: null, text: '' });
+  async function check(image: Shot | null, text = '', previous?: string, privateOverride?: boolean) {
+    const asPrivate = privateOverride ?? privateCheck;
+    lastInput.current = { image, text };
     if (!image && !text.trim()) return;
     setBusy(true); setError(null); setResult(null); setHelp(false); setAnsweredText(null); setEditing(null); setShowRead(false); setDetails(false);
     setShot(image && !isEmail(image) ? image : null);
     try {
-      let message = text;
-      if (image && !isEmail(image)) {
-        const codes = await codesInImage(image.uri);
-        if (codes.length) message = [message, ...codes].filter(Boolean).join('\n');
-      }
+      const message = text;
+      // QR codes in the screenshot are read on our server with the rest of it.
       let data: any = image
         ? await upload('/tools/message', image, undefined, { field: isEmail(image) ? 'email' : 'image',
           // The original email of the message just checked builds on that check instead of starting again.
-          fields: { text: message.slice(0, 6000), lang: lang(), privacy: privateCheck ? 'private' : 'standard', ...(isEmail(image) && previous ? { previous } : {}) } })
-        : await api.tool('message', { text: message.slice(0, 6000), lang: lang(), privacy: privateCheck ? 'private' : 'standard' });
+          fields: { text: message.slice(0, 6000), lang: lang(), privacy: asPrivate ? 'private' : 'standard', ...(isEmail(image) && previous ? { previous } : {}) } })
+        : await api.tool('message', { text: message.slice(0, 6000), lang: lang(), privacy: asPrivate ? 'private' : 'standard' });
       // The links are being scanned in the isolated browser: ask until all are done (about two minutes at most).
       for (let round = 0; data?.status === 'scanning' && data?.token; round++) {
         const token = data.token;
@@ -100,6 +102,7 @@ export default function MessageCheck() {
         if (data?.status === 'scanning') data.token = token;
       }
       setResult(data);
+      if (image && !isEmail(image)) keepShot(data?.saved_id, image.uri);
       notifyIfAway();
       Haptics.notificationAsync(data?.plain?.tone === 'danger' ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e: any) {
@@ -202,6 +205,14 @@ export default function MessageCheck() {
       ) : null}
       {result && hasPlain(result.plain) && simpleView && !details ? (
         <SimpleAnswer tone={String(result.plain.tone)} onDetails={() => setDetails(true)} onAgain={again} />
+      ) : null}
+      {result && !busy && (result.recheck || shot) ? (
+        <View style={{ gap: 10 }}>
+          {shot ? <ShotButton uri={shot.uri} /> : null}
+          {result.recheck ? (
+            <Button label={t('Check again with the smart review')} icon="spark" onPress={() => { setPrivateCheck(false); check(lastInput.current.image, lastInput.current.text, undefined, false); }} />
+          ) : null}
+        </View>
       ) : null}
       {result && hasPlain(result.plain) && (!simpleView || details) ? (
         <PlainReport plain={result.plain} haptic plainShare again={{ label: t('Check another screenshot'), onPress: again }}

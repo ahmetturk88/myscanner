@@ -14,7 +14,7 @@ import { Screen } from '@/components/screen';
 import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Muted } from '@/components/ui';
 import { t } from '@/lib/i18n';
-import { codesInImage } from '@/lib/qr-image';
+import { upload } from '@/lib/api';
 import { startUrlScan } from '@/lib/scan';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
@@ -50,8 +50,15 @@ export default function QrScanner() {
     setError(null);
     const picked = await DocumentPicker.getDocumentAsync({ type: ['image/png', 'image/jpeg', 'image/webp'], copyToCacheDirectory: true, multiple: false });
     if (picked.canceled || !picked.assets?.[0]) return;
-    const [found] = await codesInImage(picked.assets[0].uri, 6000);
-    if (!found) { setError(t('No QR code was found in this image. Try a sharper photo of the code.')); return; }
+    const asset = picked.assets[0];
+    let codes: string[] = [];
+    try {
+      // Read on our server (the phone's own reader failed on many photos); the picture is not kept.
+      const data = await upload<{ codes: string[] }>('/tools/qr-image', { uri: asset.uri, name: asset.name, mimeType: asset.mimeType }, undefined, { field: 'image' });
+      codes = Array.isArray(data?.codes) ? data.codes.filter((c) => typeof c === 'string' && c) : [];
+    } catch (e: any) { setError(e.message); return; }
+    const found = codes[0];
+    if (!found) { setError(t('There is no QR code in this picture, or it is too small or blurry to read. Choose a photo where the whole code is clear.')); return; }
     locked.current = true;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setCode(found);

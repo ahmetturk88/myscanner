@@ -127,4 +127,11 @@
     if (still) return;
     if (document.hidden) cancelAnimationFrame(frame); else start();
   });
+  // A dialog over the page (the tools menu) hides the background: it stops moving so the dialog opens and scrolls smoothly.
+  let covered = false;
+  document.addEventListener('myscanner:overlay', (event) => {
+    if (still) return;
+    covered = event.detail === true;
+    if (covered) cancelAnimationFrame(frame); else if (!document.hidden) start();
+  });
 })();

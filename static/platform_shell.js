@@ -3,9 +3,9 @@ const dialog=document.getElementById('platform-tools');if(!dialog)return;
 const triggers=Array.from(document.querySelectorAll('[data-shell-open]')),search=document.getElementById('shell-search'),tools=Array.from(dialog.querySelectorAll('[data-shell-tool]')),filters=Array.from(dialog.querySelectorAll('[data-shell-category]')),count=document.getElementById('shell-search-count');
 let category='all',opener=null,previousOverflow='';
 function filter(){const query=search.value.trim().toLocaleLowerCase();let visible=0;tools.forEach(t=>{const match=(category==='all'||t.dataset.category===category)&&t.textContent.toLocaleLowerCase().includes(query);t.hidden=!match;if(match)visible++;});count.textContent=visible?visible+' tools match your selection':'No matching tools. Try another category or search.';}
-function open(trigger){if(dialog.open)return;opener=trigger;previousOverflow=document.body.style.overflow;dialog.showModal();document.body.style.overflow='hidden';triggers.forEach(t=>t.setAttribute('aria-expanded','true'));search.focus();}
+function open(trigger){if(dialog.open)return;opener=trigger;previousOverflow=document.body.style.overflow;dialog.showModal();document.body.style.overflow='hidden';document.dispatchEvent(new CustomEvent('myscanner:overlay',{detail:true}));triggers.forEach(t=>t.setAttribute('aria-expanded','true'));search.focus();}
 function close(){dialog.close();}
-dialog.addEventListener('close',()=>{document.body.style.overflow=previousOverflow;triggers.forEach(t=>t.setAttribute('aria-expanded','false'));opener?.focus();});
+dialog.addEventListener('close',()=>{document.dispatchEvent(new CustomEvent('myscanner:overlay',{detail:false}));document.body.style.overflow=previousOverflow;triggers.forEach(t=>t.setAttribute('aria-expanded','false'));opener?.focus();});
 triggers.forEach(t=>t.addEventListener('click',()=>open(t)));document.getElementById('shell-close').addEventListener('click',close);
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
 search.addEventListener('input',filter);filters.forEach(b=>b.addEventListener('click',()=>{category=b.dataset.shellCategory;filters.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));filter();}));

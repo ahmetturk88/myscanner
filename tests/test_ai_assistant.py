@@ -404,3 +404,20 @@ class VerdictReminderTests(unittest.TestCase):
         self.assertTrue(turns[-1]['text'].endswith('Is it safe?'))
         self.assertIn('Never give a verdict, rating or risk level of your own', ai_assistant.SYSTEM_PROMPT)
         self.assertEqual(ai_assistant._verdict_reminder('not json'), '')
+
+
+class GeneralAssistantScopeTests(__import__('unittest').TestCase):
+    def test_small_talk_gets_a_friendly_scope_answer_not_the_contact_email(self):
+        # "انا مالل" (I'm bored) was answered with only info@myscanners.com.
+        from services import ai_assistant
+        captured = {}
+        original = ai_assistant.stream
+        ai_assistant.stream = lambda system, turns, limit: captured.update(system=system) or iter(())
+        try:
+            ai_assistant.general_stream([], 'انا مالل', 'info@myscanners.com')
+        finally:
+            ai_assistant.stream = original
+        system = captured['system']
+        self.assertIn('Never answer with only an email address or a link.', system)
+        self.assertIn('Share it only when the user asks how to contact MyScanner', system)
+        self.assertIn('Message Check', system)

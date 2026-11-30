@@ -897,6 +897,28 @@ def api_delete_saved_report(report_id):
     return jsonify(deleted=True)
 
 
+@app.route('/api/qr-image', methods=['POST'])
+@login_required
+def api_qr_image():
+    """The QR codes in a photo or screenshot (read in memory with zxing-cpp; the picture is not kept)."""
+    from services.qr_image import MAX_BYTES, QRImageError, codes_in
+    image = request.files.get('image')
+    if image is None:
+        return jsonify(error='Choose a photo or screenshot of the code.', code='no_image'), 400
+    try:
+        consume_limit('qr-image-minute', str(current_user.id), 20, 60)
+    except AuthRateLimited as error:
+        return jsonify(error='Too many pictures in a row. Please wait a minute.', code='too_fast'), 429, {'Retry-After': str(error.retry_after)}
+    except SQLAlchemyError:
+        return jsonify(error='Reading QR codes is unavailable right now. Please try again.'), 503
+    try:
+        codes = codes_in(image.stream.read(MAX_BYTES + 1))
+    except QRImageError as error:
+        message = 'The picture is too large (8 MB at most).' if str(error) == 'too_large' else 'This file isn’t a picture we can read. Choose a PNG or JPEG photo or screenshot.'
+        return jsonify(error=message, code=f'qr_{error}'), 400
+    return jsonify(codes=codes, found=bool(codes)), 200, {'Cache-Control': 'no-store'}
+
+
 @app.route('/api/account/history', methods=['GET', 'POST'])
 @login_required
 def api_history_settings():
@@ -1751,6 +1773,13 @@ def api_check_message():
             refund_after_failure(current_user.id, 'message_check')  # nothing was checked: the try is not counted
             return jsonify(error=messages[str(error)], code=f'ocr_{error}'), status
         text = (text.strip() + '\n' + read).strip() if text.strip() else read
+        try:
+            from services.qr_image import codes_in
+            codes = [c for c in codes_in(picture) if c not in text]  # a QR code in the screenshot is checked like a link
+        except Exception:
+            codes = []
+        if codes:
+            text = (text + '\n' + '\n'.join(codes))[:6000]
     try:
         from services.message_check import as_url, prepare, redact
         from services.site_i18n import current_language
@@ -1809,8 +1838,10 @@ def _message_result(state):
     import hashlib
     from services.saved_reports import save
     # The history keeps the verdict, never the message; checking the same message again replaces its entry.
-    save(current_user.id, 'message', result.get('plain'), result=result,
+    row = save(current_user.id, 'message', result.get('plain'), result=result, title=result.get('history_title'),
          source_key='message:' + hashlib.sha256(str(state.get('masked') or '').encode()).hexdigest())
+    if row is not None:
+        result['saved_id'] = row.id  # the app keeps its own copy of the screenshot under this number, on the phone
     log_activity(current_user.username, 'message_check', f'Checked a message: {result["plain"]["tone"]}')
     return jsonify(result), 200, {'Cache-Control': 'no-store'}
 

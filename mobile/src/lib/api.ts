@@ -73,11 +73,16 @@ async function failure(response: { status: number; json(): Promise<any> }) {
   return new ApiError(typeof data.error === 'string' ? data.error : fallback, response.status);
 }
 
+/** True after anything that can change the history (a check, a delete): the History tab then loads it again. */
+let historyChanged = true;
+export function historyNeedsLoading() { const changed = historyChanged; historyChanged = false; return changed; }
+
 /** No request waits longer than this: a stalled connection shows "try again" instead of an endless spinner. */
 const REQUEST_MS = 150_000;
 
 export async function request<T = any>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   let response: Response;
+  if ((options.method || (options.body === undefined ? 'GET' : 'POST')) !== 'GET') historyChanged = true;
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, REQUEST_MS);
@@ -212,6 +217,7 @@ export function uploadName(name: string) {
  */
 export function upload<T = any>(path: string, file: { uri: string; name: string; mimeType?: string | null },
   onProgress?: (fraction: number) => void, options: { field?: string; fields?: Record<string, string> } = {}): Promise<T> {
+  historyChanged = true;
   const form = new FormData();
   form.append(options.field ?? 'file', { uri: file.uri, name: uploadName(file.name), type: file.mimeType || 'application/octet-stream' } as any);
   for (const [key, value] of Object.entries(options.fields ?? {})) form.append(key, value);

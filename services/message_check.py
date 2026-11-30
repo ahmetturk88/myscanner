@@ -448,20 +448,45 @@ def rule_tone(signals, links, found=None):
     return 'unknown'
 
 
+# Proof that doesn't rest on reading words: a link that hides or imitates, a sender that lies about who it is, the
+# receiving server's failed checks, a premium-rate number, or someone asking for the code sent to your phone.
+HARD = {'sender_fake', 'sender_lookalike', 'auth_fail', 'premium_number', 'random_subdomains', 'code_ask'}
+
+
+def hard_evidence(signals, links):
+    return any(l['state'] in ('bad', 'warn') for l in links) or bool(HARD & set(signals))
+
+
+# The message asks the reader to do something: pay, hand over a password, a code or an ID, call, tap, hurry. A message that
+# only talks about parcels and prizes (a warning about scams, news) asks for nothing.
+ASKS_SIGNALS = {'payment', 'secret', 'code_ask', 'id_request', 'call', 'click', 'urgent', 'hidden_cta'}
+# Asks that the review can't wave away: money, a password or card, a code, an ID.
+GIVES = {'payment', 'secret', 'code_ask', 'id_request'}
+
+
+def words_only(signals, links, found, opinion):
+    """No review, no proof and no request: only words a scam might use (a parcel, a prize), as a warning about scams
+    uses them too. Our rules can't tell those apart, so they say so."""
+    return (not opinion and not hard_evidence(signals, links) and not ASKS_SIGNALS & set(signals)
+            and rule_tone(signals, links, found) in ('danger', 'caution'))
+
+
 def decide(signals, links, found, opinion):
     """The verdict. The reviewer decides when it answered; hard evidence keeps it honest, so it can overrule our
     word-matching rules (a page that explains scams, a real code message) but never a dangerous link."""
     if any(l['state'] == 'bad' for l in links):
         return 'danger'  # a threat list or our link scan: whatever the message or the reviewer says
     if not opinion:
-        return rule_tone(signals, links, found)
+        # Without the review, words alone never make a message a scam: "can't tell" until something proves it.
+        return 'unknown' if words_only(signals, links, found, opinion) else rule_tone(signals, links, found)
     tone = FROM_AI[opinion['verdict']]
     if not opinion['is_message']:
         return 'unknown'
     floor = 'unknown'
-    if any(l['state'] == 'warn' for l in links) or 'code_ask' in signals or rule_tone(signals, links, found) == 'danger':
-        # a short or look-alike link, someone asking for the code sent to your phone, or a full scam pattern our rules
-        # matched (a story + a link + a push): when the reviewer disagrees with those, the reader is told to be careful
+    if hard_evidence(signals, links) or GIVES & set(signals):
+        # a short or look-alike link, a lying sender, a request for money, a password, a code or an ID: when the reviewer
+        # disagrees with those, the reader is still told to be careful. Words it read in context ("parcel", "prize" in a
+        # warning about scams) are its call.
         floor = 'caution'
     if RANK[floor] > RANK[tone]:
         tone = floor
@@ -730,6 +755,39 @@ def confidence(tone, reasons, opinion, links, found, not_message):
     return 'medium'
 
 
+CANT_TELL = ('CAN’T TELL', 'We can’t tell without the smart review',
+             'It uses words scam messages use too, but without the smart review we can’t tell whether it asks you for anything.')
+CANT_TELL_ACTIONS = ['Check it again with the smart review for a clearer answer.', 'Don’t tap links you weren’t expecting.',
+                     'Check with the company through its official app or phone number, not through the message.']
+# What was checked and how, under the headline (in place of a link's address).
+CHECKED_AS = {
+    'en': {'image': 'Screenshot', 'email': 'Email', 'text': 'Text', 0: 'no links', 1: '1 link', 'n': '{n} links',
+           'review': 'smart review', 'private': 'private check', 'rules': 'our checks only'},
+    'tr': {'image': 'Ekran görüntüsü', 'email': 'E-posta', 'text': 'Metin', 0: 'bağlantı yok', 1: '1 bağlantı', 'n': '{n} bağlantı',
+           'review': 'akıllı inceleme', 'private': 'gizli kontrol', 'rules': 'yalnızca kontrollerimiz'},
+}
+_NAMED = {key for key, *_ in VERIFY} - {'hgs', 'fine', 'court', 'state', 'parcel', 'bank'}
+
+
+def checked_as(state, found, opinion):
+    """('Screenshot · 1 link', ' · smart review') in the reader's language."""
+    words = CHECKED_AS.get(state.get('lang'), CHECKED_AS['en'])
+    source = words['email'] if state.get('email') else words['image'] if state.get('shown_text') else words['text']
+    count = words[found] if found in (0, 1) else words['n'].format(n=found)
+    mode = words['private'] if state.get('private') else words['review'] if opinion else words['rules']
+    return f'{source} · {count}', f' · {mode}'
+
+
+def known_sender(opinion):
+    """The company the message claims to come from, when it is one we know (never a person's name)."""
+    name = (opinion or {}).get('claimed_sender') or ''
+    squashed = re.sub(r'[^a-z]', '', name.translate(_SQUASH).lower())
+    if not squashed:
+        return None
+    known = any(brand in squashed for brand in SENDER_BRANDS) or any(key in squashed for key in _NAMED)
+    return name[:60] if known else None
+
+
 NOT_MESSAGE = ('NO MESSAGE FOUND', 'We couldn’t find a message in this image',
                'It looks like a web page or an app screen, not a message someone sent you. Send a screenshot of the SMS, chat or email itself.')
 ASK_TEXT = {'code': 'Send a code that came to your phone', 'password': 'Give a password, code or card details',
@@ -748,7 +806,8 @@ def build(state):
     if previous.get('tone') in RANK and RANK[previous['tone']] > RANK[tone]:
         tone = previous['tone']  # the original email can confirm or raise the screenshot's verdict, never lower it
     not_message = bool(opinion) and not opinion['is_message'] and tone != 'danger'
-    label, headline, summary = NOT_MESSAGE if not_message else VERDICTS[tone]
+    unclear = tone == 'unknown' and words_only(signals, links, len(found), opinion) and not previous.get('tone')
+    label, headline, summary = NOT_MESSAGE if not_message else CANT_TELL if unclear else VERDICTS[tone]
     # When the reviewer read it, our word-matching signs are shown only where they agree with its verdict.
     shown = [] if not_message else signals if not opinion or tone in ('danger', 'caution') else \
         [k for k in signals if k == 'code_notice']
@@ -785,7 +844,12 @@ def build(state):
             reasons.append(reason('info', 'Looks like a normal code message',
                                   'It sends you a code and says not to share it, as real ones do. Anyone who asks you for it is a scammer.'))
         elif not (key == 'hidden_cta' and hidden) and not (key == 'spam_mark' and opinion and opinion['spam_folder']):
-            reasons.append(reason('bad' if WEIGHT[key] >= 2 else 'warn', *SIGNAL_TEXT[key]))
+            # Without the review, words are things to check, not findings.
+            reasons.append(reason('na' if unclear else 'bad' if WEIGHT[key] >= 2 else 'warn', *SIGNAL_TEXT[key]))
+    worded = [k for k in signals if k not in ('code_notice',) and k not in HARD]
+    if opinion and worded and tone in ('safe', 'unknown') and not not_message and not hard_evidence(signals, links):
+        reasons.append(reason('info', 'Words checked by the review',
+                              'Some words here also appear in scam messages, but the review found this message doesn’t ask you to pay, tap or share anything.'))
     if opinion and opinion['asks_for']:
         asks = list(dict.fromkeys(ASK_TEXT[a] for a in opinion['asks_for'] if a in ASK_TEXT))
     else:
@@ -821,14 +885,15 @@ def build(state):
     if not_message:
         actions = ['Take a screenshot of the message itself and check it again.']
     else:
-        actions = CODE_NOTICE_ACTIONS if is_code_notice(signals) and tone == 'safe' else \
+        actions = CODE_NOTICE_ACTIONS if is_code_notice(signals) and tone == 'safe' else CANT_TELL_ACTIONS if unclear else \
             playbook(tone, signals, opinion) if tone in ('danger', 'caution') else ACTIONS[tone]
     reasons = ordered(reasons, limit=6)
     for item in reasons:
         if strength(item):
             item['strength'] = strength(item)
+    what, how = checked_as(state, len(found), opinion)
     plain = {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
-             'url': {'prefix': '', 'host': 'Message', 'rest': ''},
+             'url': {'prefix': '', 'host': what, 'rest': how},
              'confidence': confidence(tone, reasons, opinion, links, len(found), not_message),
              'reasons': reasons, 'actions': list(actions),
              'checks': checks, 'tally': tally(checks), 'share_text': '' if not_message else SHARE.get(tone, '')}
@@ -837,12 +902,19 @@ def build(state):
         plain['ai_reasons'] = opinion['reasons']
     from services.report_i18n import translate
     say = lambda value: translate(value, language) if language != 'en' else value  # noqa: E731
-    verify = [{**v, 'how': say(v['how']), 'name': say(v['name'])} for v in where_to_check(masked)] \
-        if tone != 'safe' and not not_message else []
+    # Where to check it yourself: the company the review says the message claims to be from; without the review, the
+    # companies the text names. Never a name that only appears somewhere in the picture.
+    sender = known_sender(opinion)
+    places = (where_to_check(sender) if sender else []) if opinion else where_to_check(masked)
+    verify = [{**v, 'how': say(v['how']), 'name': say(v['name'])} for v in places] if tone != 'safe' and not not_message else []
     return {'plain': plain, 'links': links, 'signals': [] if not_message else signals, 'masked': masked_counts,
             'ai': bool(opinion), 'asks': [say(a) for a in asks], 'verify': verify,
             'hidden_link': hidden and not not_message, 'not_message': not_message,
             'sender': opinion['claimed_sender'] if opinion and not not_message else None,
             'numbers': [] if not_message else [{'shown': n['shown'], 'kind': n['kind'], 'title': say(PHONE_KINDS[n['kind']][0]),
                                                  'detail': say(PHONE_KINDS[n['kind']][1])} for n in state.get('numbers') or []],
-            'source': 'email' if state.get('email') else 'message', 'with_email': bool(state.get('email') and previous)}
+            'source': 'email' if state.get('email') else 'message', 'with_email': bool(state.get('email') and previous),
+            # Offer the same check again with the smart review (the reader's own copy of the image is sent again).
+            'recheck': bool(unclear),
+            # The history entry's name: the company it claims to be from, or what was checked (never the message).
+            'history_title': sender or what}

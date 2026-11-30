@@ -73,8 +73,37 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(mc.assess(PARCEL, analyzer=FakeAnalyzer(), ai=False)['plain']['tone'], 'danger')
         self.assertEqual(mc.assess('Toplantı saat 3te, unutma.', analyzer=FakeAnalyzer(), ai=lambda s, t: 'not json')['plain']['tone'], 'safe')
         self.assertFalse(mc.assess('Toplantı saat 3te.', analyzer=FakeAnalyzer(), ai=lambda s, t: '{"verdict": "maybe"}')['ai'])
-        caution = mc.assess('Tebrikler, çekilişi kazandınız!', analyzer=FakeAnalyzer(), ai=False)
-        self.assertEqual(caution['plain']['tone'], 'caution')
+        # A prize mentioned with nothing asked and no proof: our rules alone can't tell (it may be news or a warning).
+        unclear = mc.assess('Tebrikler, çekilişi kazandınız!', analyzer=FakeAnalyzer(), ai=False)
+        self.assertEqual((unclear['plain']['tone'], unclear['plain']['label'], unclear['recheck']), ('unknown', 'CAN’T TELL', True))
+
+    def test_our_own_warning_message_is_not_a_scam(self):
+        # The text our "Share this warning" button sends: it names parcels and prizes, and asks for nothing.
+        warning = mc.SHARE['danger']
+        private = mc.assess(warning, analyzer=FakeAnalyzer(), ai=False)
+        self.assertEqual(private['plain']['tone'], 'unknown')  # never red on words alone
+        self.assertEqual(private['plain']['headline'], 'We can’t tell without the smart review')
+        self.assertTrue(all(r['tone'] in ('na', 'ok', 'info') for r in private['plain']['reasons']))
+        self.assertIn('Check it again with the smart review for a clearer answer.', private['plain']['actions'])
+        fine = '{"verdict": "safe", "is_message": true, "claimed_sender": "MyScanner", "summary": "A warning about scams.", "reasons": []}'
+        reviewed = mc.assess(warning, analyzer=FakeAnalyzer(), ai=lambda s, t: fine)
+        self.assertEqual(reviewed['plain']['tone'], 'safe')  # one verdict: the review read it as a warning
+        titles = [r['title'] for r in reviewed['plain']['reasons']]
+        self.assertIn('Words checked by the review', titles)
+        self.assertNotIn('Promises a prize', titles)
+        self.assertEqual(reviewed['verify'], [])  # MyScanner isn't a company to check at its source
+        self.assertFalse(reviewed['recheck'])
+        self.assertTrue(reviewed['plain']['url']['rest'].endswith('smart review'))
+        self.assertEqual(reviewed['history_title'], reviewed['plain']['url']['host'])
+
+    def test_check_at_the_source_only_for_the_claimed_sender(self):
+        text = 'Trendyol yemek menüsü ektedir. PTT kargonuz için 25 TL ödeyin: ptt-odeme.info/a'
+        claim = '{"verdict": "scam", "is_message": true, "claimed_sender": "PTT", "summary": "x", "reasons": []}'
+        result = mc.assess(text, analyzer=FakeAnalyzer(), ai=lambda s, t: claim)
+        self.assertEqual([v['key'] for v in result['verify']], ['ptt'])  # not Trendyol, named elsewhere in the picture
+        self.assertEqual(result['history_title'], 'PTT')
+        person = '{"verdict": "scam", "is_message": true, "claimed_sender": "Ayşe Yılmaz", "summary": "x", "reasons": []}'
+        self.assertNotEqual(mc.assess(text, analyzer=FakeAnalyzer(), ai=lambda s, t: person)['history_title'], 'Ayşe Yılmaz')
 
     def test_one_time_codes_are_masked(self):
         for text in ('Doğrulama kodunuz 482913. Kimseyle paylaşmayın.', '482913 is your WhatsApp code', 'رمز التحقق 556677'):

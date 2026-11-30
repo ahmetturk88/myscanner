@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
@@ -7,7 +7,7 @@ import { Empty, fromHistory, ReportRow, type Report } from '@/components/blocks'
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { ErrorText, Skeleton, styles as ui } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, historyNeedsLoading } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { colors, fonts, tone, type Tone } from '@/lib/theme';
 
@@ -41,10 +41,12 @@ export default function History() {
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  const loadedAt = useRef(0);
   const load = useCallback(async () => {
-    try { const data = await api.history(); setRows(data.reports.map(fromHistory)); setError(null); } catch (e: any) { setError(e.message); }
+    try { const data = await api.history(); setRows(data.reports.map(fromHistory)); setError(null); loadedAt.current = Date.now(); } catch (e: any) { setError(e.message); }
   }, []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Coming back to the tab within 20 s shows the list it already has instead of loading and redrawing it again.
+  useFocusEffect(useCallback(() => { if (historyNeedsLoading() || Date.now() - loadedAt.current > 20_000) load(); }, [load]));
   const q = query.trim().toLowerCase();
   const shown = (rows ?? []).filter((r) => (filter === 'all' || tone(r.verdict) === filter) && (!q || r.url.toLowerCase().includes(q) || (r.kind_label ?? '').toLowerCase().includes(q)));
 

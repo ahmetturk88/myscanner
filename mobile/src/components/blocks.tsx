@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -59,7 +60,7 @@ export function ToolTile({ tool, index }: { tool: Tool; index: number }) {
 }
 
 /** One saved report in a list, with a colour rail for its verdict. */
-export function ReportRow({ report, index }: { report: Report; index: number }) {
+export const ReportRow = memo(function ReportRow({ report, index }: { report: Report; index: number }) {
   const look = toneStyle[tone(report.verdict)];
   let host = report.url;
   try { host = new URL(report.url).host || report.url; } catch {}
@@ -69,7 +70,8 @@ export function ReportRow({ report, index }: { report: Report; index: number }) 
     ? router.push({ pathname: '/report/[id]', params: { id: String(report.id) } })
     : router.push({ pathname: '/scan/[id]', params: { id: String(report.id) } }));
   return (
-    <Animated.View entering={enter(index)}>
+    // Only the first rows slide in: a long history appears at once instead of animating every row.
+    <Animated.View entering={index < 6 ? enter(index) : undefined}>
       <PressableScale scale={0.98} onPress={open} style={s.row}>
         <View style={[s.rail, { backgroundColor: look.color }]} />
         <View style={[s.rowIcon, { backgroundColor: look.color + '14', borderColor: look.color + '44' }]}>
@@ -89,7 +91,7 @@ export function ReportRow({ report, index }: { report: Report; index: number }) 
       </PressableScale>
     </Animated.View>
   );
-}
+});
 
 /** Empty state with an icon and a short line. */
 export function Empty({ icon, title, text }: { icon: 'clock' | 'search' | 'link'; title: string; text: string }) {

@@ -745,6 +745,8 @@ SCRIPTS_TR = {
     'The AI assistant is unavailable right now. Please try again in a minute.': 'Yapay zekâ asistanı şu an kullanılamıyor. Bir dakika sonra tekrar dene.',
     "Today's AI allowance is used up. It resets at 00:00 UTC.": "Bugünkü yapay zekâ hakkın doldu. 00:00 UTC'de yenilenir.",
     'Got a strange link, message or email? Ask me.': 'Garip bir bağlantı, mesaj ya da e-posta mı aldın? Bana sor.',
+    'Got a strange link, message or email?': 'Garip bir bağlantı, mesaj ya da e-posta mı aldın?',
+    'Ask me.': 'Bana sor.',
     'No matching tools. Try another category or search.': 'Eşleşen araç yok. Başka bir kategori ya da arama dene.',
     'What this report tells you': 'Bu rapor sana ne söylüyor',
 

@@ -484,7 +484,8 @@
     hint.setAttribute('role', 'status');
     if (signedIn && !stored(GREETED_KEY, false)) {
       store(GREETED_KEY, true);
-      hint.append(el('strong', '', `Hi ${root.MYSCANNER_AI_USER} 👋`), el('span', '', 'Got a strange link, message or email? Ask me.'));
+      // A tip, not a second greeting: the page already welcomes the user by name.
+      hint.append(el('strong', '', 'Got a strange link, message or email?'), el('span', '', 'Ask me.'));
       hint.addEventListener('click', open);
       setTimeout(() => hint.classList.add('ai-fab-hint-in'), 1200);
       setTimeout(() => hint.remove(), 12000);

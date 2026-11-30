@@ -1,7 +1,7 @@
 import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, DMSans_800ExtraBold } from '@expo-google-fonts/dm-sans';
 import { SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
 import { useFonts } from 'expo-font';
-import * as Notifications from 'expo-notifications';
+import type { NotificationResponse } from 'expo-notifications';
 import { DarkTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
@@ -17,18 +17,19 @@ import { reminderRoute, scheduleReminders } from '@/lib/reminders';
 import { loadSettings, useSettings, useSettingsReady } from '@/lib/settings';
 import { colors } from '@/lib/theme';
 import { useAppUpdate } from '@/lib/update';
+import { Notifications, useLastNotificationResponse } from '@/lib/notifications';
 
 SplashScreen.preventAutoHideAsync();
 loadSettings();
 // A reminder that arrives while MyScanner is open stays in the tray instead of covering the screen.
-if (Platform.OS !== 'web') {
+if (Platform.OS !== 'web' && Notifications) {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
   });
 }
 
 /** Opens the screen a tapped reminder names, only if it is one of ours and someone is signed in. */
-function openReminder(response: Notifications.NotificationResponse | null, signedIn: boolean) {
+function openReminder(response: NotificationResponse | null, signedIn: boolean) {
   const route = reminderRoute(response?.notification.request.content.data?.route);
   if (route && signedIn && route !== '/') router.push(route);
 }
@@ -48,7 +49,7 @@ function Navigator() {
   const appUpdate = useAppUpdate();
   const { reminders, remindersAsked } = useSettings();
   const [offer, setOffer] = useState(false);
-  const lastResponse = Notifications.useLastNotificationResponse();
+  const lastResponse = useLastNotificationResponse();
   const handled = useRef<string | null>(null);
   const loaded = ready && settingsReady && (fontsLoaded || !!fontError);
   useEffect(() => {

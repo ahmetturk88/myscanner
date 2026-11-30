@@ -9,7 +9,7 @@
  * The next two weeks are scheduled each time the app opens, in the app's language, so a phone that
  * isn't opened for a fortnight stops getting them instead of being reminded forever.
  */
-import * as Notifications from 'expo-notifications';
+import { Notifications } from '@/lib/notifications';
 import { Platform } from 'react-native';
 
 import { t } from '@/lib/i18n';
@@ -58,14 +58,14 @@ export function reminderRoute(value: unknown): Route | null {
 }
 
 export async function permissionGranted() {
-  if (Platform.OS === 'web') return false;
+  if (Platform.OS === 'web' || !Notifications) return false;
   const { granted } = await Notifications.getPermissionsAsync();
   return granted;
 }
 
 /** Asks Android/iOS for permission (only after the user tapped "Turn on"). */
 export async function askPermission() {
-  if (Platform.OS === 'web') return false;
+  if (Platform.OS === 'web' || !Notifications) return false;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
       name: t('Safety reminders'),
@@ -81,13 +81,13 @@ export async function askPermission() {
 
 /** Cancels every reminder this app scheduled. */
 export async function cancelReminders() {
-  if (Platform.OS === 'web') return;
+  if (Platform.OS === 'web' || !Notifications) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
 }
 
 /** Replaces the schedule with the next two weeks of reminders, in the app's current language. */
 export async function scheduleReminders(now = new Date()) {
-  if (Platform.OS === 'web') return 0;
+  if (Platform.OS === 'web' || !Notifications) return 0;
   await cancelReminders();
   if (!getSettings().reminders || !(await permissionGranted())) return 0;
   if (Platform.OS === 'android') {

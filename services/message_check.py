@@ -406,7 +406,7 @@ VERDICTS = {
 # Always our own fixed advice: an AI never writes what the reader is told to do.
 ACTIONS = {
     'danger': ['Don’t tap the links and don’t reply.', 'Never share a password, card number or SMS code.',
-               'Block the sender, delete the message and report it to your operator or usom.gov.tr.'],
+               'Block the sender, delete the message and report it to your operator or siberguvenlik.gov.tr.'],
     'caution': ['Don’t tap the links yet.', 'Check with the company through its official app or phone number, not through the message.',
                 'Never share a password, card number or SMS code.'],
     'safe': ['If something feels wrong, check with the sender another way.'],
@@ -727,7 +727,7 @@ def playbook(tone, signals, opinion):
     fitting = [text for _, keys, kinds, text in PLAYBOOK if set(keys) & set(signals) or set(kinds) & lures][:2]
     if tone == 'danger':
         return fitting + ['Don’t tap the links and don’t reply.',
-                          'Block the sender, delete the message and report it to your operator or usom.gov.tr.']
+                          'Block the sender, delete the message and report it to your operator or siberguvenlik.gov.tr.']
     return ['Don’t tap the links yet.'] + (fitting or ['Check with the company through its official app or phone number, not through the message.'])
 
 

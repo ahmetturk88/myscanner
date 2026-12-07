@@ -19,7 +19,7 @@ from extensions import db
 
 FACTS_MAX_AGE = timedelta(days=1)
 EMAIL = re.compile(r'^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$')
-USOM_URL = 'https://www.usom.gov.tr/'
+USOM_URL = 'https://siberguvenlik.gov.tr/'  # USOM's reporting moved here in 2026
 GOOGLE_URL = 'https://safebrowsing.google.com/safebrowsing/report_phish/?hl={lang}'
 CLOUDFLARE_URL = 'https://abuse.cloudflare.com/'
 

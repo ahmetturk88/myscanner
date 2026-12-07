@@ -573,7 +573,7 @@ export const TR: Record<string, string> = {
   "Call your bank now on the number on your card or in its app, and ask them to block the card and stop the payment.": "Hemen kartının üzerindeki ya da uygulamasındaki numaradan bankanı ara; kartı kapatmalarını ve ödemeyi durdurmalarını iste.",
   "If you shared a code, change that account’s password and turn on two-step verification. For WhatsApp: Settings, Account, Two-step verification.": "Bir kod paylaştıysan o hesabın şifresini değiştir ve iki adımlı doğrulamayı aç. WhatsApp için: Ayarlar, Hesap, İki adımlı doğrulama.",
   "If you installed an app from the message, turn on airplane mode and remove the app, then tell your bank.": "Mesajdan bir uygulama yüklediysen uçak modunu aç, uygulamayı kaldır ve bankana haber ver.",
-  "Report it to usom.gov.tr and keep screenshots; for money lost, file a complaint with the police or the prosecutor’s office.": "usom.gov.tr'ye bildir ve ekran görüntülerini sakla; para kaybettiysen polise ya da savcılığa şikâyette bulun.",
+  "Report it to siberguvenlik.gov.tr and keep screenshots; for money lost, file a complaint with the police or the prosecutor’s office.": "siberguvenlik.gov.tr'ye bildir ve ekran görüntülerini sakla; para kaybettiysen polise ya da savcılığa şikâyette bulun.",
   "Text read from the image (personal data hidden)": "Görselden okunan metin (kişisel veriler gizli)",
   "Every check you made, newest first.": "Yaptığın her kontrol, en yenisi en üstte.",
   "Check anything from Home and its report will appear here.": "Ana sayfadan bir şey kontrol et, raporu burada görünür.",

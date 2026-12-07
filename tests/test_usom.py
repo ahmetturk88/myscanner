@@ -50,7 +50,9 @@ class UsomTests(unittest.TestCase):
         with patch.dict(os.environ, {'MYSCANNER_DISABLED_SOURCES': 'usom'}):
             self.assertEqual(self.status('https://garanti-giris.example/'), 'unavailable')
 
-    def test_refresh_replaces_the_copy_only_with_a_real_list(self):
+    def test_refresh_reads_every_page_of_the_api_and_keeps_a_good_copy(self):
+        import json
+
         class Reply:
             def __init__(self, body): self.body = body
             def __enter__(self): return self
@@ -58,14 +60,38 @@ class UsomTests(unittest.TestCase):
             def raise_for_status(self): pass
             def iter_content(self, size): yield self.body.encode()
 
-        class Session:
-            def __init__(self, body): self.body = body
-            def get(self, *a, **k): return Reply(self.body)
+        def api(entries, per_page, one_based=True):
+            """A fake of the API: pages asked for from 1 (or 0), answered numbered from 0."""
+            pages = -(-len(entries) // per_page)
+            asked = []
+
+            class Session:
+                def get(self, url, params=None, **k):
+                    number = params.get('page')
+                    asked.append(number)
+                    index = 0 if number is None else max(int(number) - (1 if one_based else 0), 0)
+                    chunk = entries[index * per_page:(index + 1) * per_page]
+                    models = [{'id': i, 'url': u, 'type': 'domain', 'desc': 'PH'} for i, u in enumerate(chunk)]
+                    return Reply(json.dumps({'totalCount': len(entries), 'count': len(models), 'models': models,
+                                             'page': index, 'pageCount': pages}))
+            return Session(), asked
+
+        class Html:
+            def get(self, *a, **k): return Reply('<!DOCTYPE html><title>Swagger</title>')
         with self.assertRaises(ValueError):
-            usom.refresh(Session('<html>maintenance</html>'))
+            usom.refresh(Html(), pause=0)
         self.assertIn('garanti-giris.example', self.path.read_text())  # the good copy stays
-        self.assertGreater(usom.refresh(Session(LIST + '\nnew-scam.example')), 100)
-        self.assertEqual(self.status('https://new-scam.example/'), 'matched')
+        entries = LIST.splitlines() + ['new-scam.example', 'http://evil.example/odeme', '203.0.113.9']
+        for one_based in (True, False):
+            session, asked = api(entries, 50, one_based)
+            self.assertGreater(usom.refresh(session, pause=0), 100)
+            self.assertLessEqual(len(asked), 5)
+            self.assertEqual(self.status('https://new-scam.example/'), 'matched')  # on the last page
+            self.assertEqual(self.status('https://garanti-giris.example/'), 'matched')  # on the first page
+            self.assertEqual(self.status('http://evil.example/odeme/x'), 'matched')
+            self.assertEqual(self.status('http://203.0.113.9/'), 'matched')
+            self.path.write_text('x.example', encoding='utf-8')
+            usom._loaded.update(mtime=None)
 
     def test_a_usom_match_is_a_confirmed_threat_in_the_report(self):
         from services.url_assessment import assess_url

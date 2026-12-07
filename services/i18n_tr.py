@@ -33,7 +33,7 @@ TR = {
     'There isn’t enough in the message to tell. When in doubt, don’t tap links.': 'Mesajda karar vermeye yetecek kadar bilgi yok. Emin değilsen bağlantılara dokunma.',
     'Don’t tap the links and don’t reply.': 'Bağlantılara dokunma ve yanıt verme.',
     'Never share a password, card number or SMS code.': 'Şifreni, kart numaranı ya da SMS kodunu asla paylaşma.',
-    'Block the sender, delete the message and report it to your operator or usom.gov.tr.': 'Göndereni engelle, mesajı sil ve operatörüne ya da usom.gov.tr\'ye bildir.',
+    'Block the sender, delete the message and report it to your operator or siberguvenlik.gov.tr.': 'Göndereni engelle, mesajı sil ve operatörüne ya da siberguvenlik.gov.tr\'ye bildir.',
     'Don’t tap the links yet.': 'Bağlantılara henüz dokunma.',
     'Check with the company through its official app or phone number, not through the message.': 'Şirkete mesaj üzerinden değil, resmi uygulaması ya da telefon numarasından ulaşarak kontrol et.',
     'If something feels wrong, check with the sender another way.': 'Bir şey ters geliyorsa göndereni başka bir yoldan kontrol et.',

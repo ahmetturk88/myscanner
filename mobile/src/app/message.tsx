@@ -45,7 +45,7 @@ const HELP = () => [
   t('Call your bank now on the number on your card or in its app, and ask them to block the card and stop the payment.'),
   t('If you shared a code, change that account’s password and turn on two-step verification. For WhatsApp: Settings, Account, Two-step verification.'),
   t('If you installed an app from the message, turn on airplane mode and remove the app, then tell your bank.'),
-  t('Report it to usom.gov.tr and keep screenshots; for money lost, file a complaint with the police or the prosecutor’s office.'),
+  t('Report it to siberguvenlik.gov.tr and keep screenshots; for money lost, file a complaint with the police or the prosecutor’s office.'),
 ];
 function linkNote(note: string) {
   if (note === 'listed as dangerous by a threat list') return t('Listed as dangerous');

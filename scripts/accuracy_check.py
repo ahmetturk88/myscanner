@@ -12,6 +12,11 @@ Run it inside the worker container, which has the scanner's network access:
     dc exec worker python scripts/accuracy_check.py --url https://example.com/ --expect clean
     dc exec -T worker python scripts/accuracy_check.py --file - --expect threat < phishing-links.txt
         # a list of links (one per line) checked against one expected answer
+    dc exec worker python scripts/accuracy_check.py --turkey
+        # Turkish sites people use every day (e-Devlet, PTT, banks, shops, a restaurant's QR menu)
+        # and current entries from USOM's list of harmful addresses
+    dc exec worker python scripts/accuracy_check.py --repeat 2
+        # every case twice: an answer that changes between two scans of the same link is marked UNSTABLE
     dc exec worker python scripts/accuracy_check.py --evasion
         # tricks that hide a link's real destination (an @ sign, coded IPs and names,
         # look-alike letters, decoy addresses, redirects, downloads), and real sites
@@ -51,6 +56,33 @@ CASES = [
     ('threat', 'https://testsafebrowsing.appspot.com/s/malware.html', 'Google Safe Browsing malware test page'),
     ('threat', 'http://malware.wicar.org/data/eicar.com', 'WICAR malware test file'),
 ]
+
+# --turkey: sites people in Türkiye use every day must stay clean; USOM entries (added live) must be caught.
+TURKEY_CASES = [
+    ('clean', 'https://www.turkiye.gov.tr/', 'e-Devlet'),
+    ('clean', 'https://gonderitakip.ptt.gov.tr/', 'PTT parcel tracking'),
+    ('clean', 'https://www.garantibbva.com.tr/', 'Bank'),
+    ('clean', 'https://www.ziraatbank.com.tr/', 'Bank'),
+    ('clean', 'https://www.trendyol.com/', 'Shop'),
+    ('clean', 'https://www.hepsiburada.com/', 'Shop'),
+    ('clean', 'https://www.yurticikargo.com/', 'Courier'),
+    ('clean', 'https://www.sahibinden.com/', 'Classifieds'),
+    ('clean', 'https://cepteqr.com/hallmenu', "A restaurant's QR menu (a small page)"),
+    ('clean', 'https://myscanners.com/messag', 'A cut-off link to a real site (its own 404 page)'),
+]
+
+
+def usom_cases(count):
+    """Current entries from our copy of USOM's list (services/usom.py), scanned as links."""
+    from services.usom import list_path
+    try:
+        entries = [line.strip() for line in list_path().read_text(encoding='utf-8').splitlines() if line.strip()]
+    except OSError:
+        print('! USOM list not downloaded yet (the tip-worker refreshes it every 6 hours)')
+        return []
+    hosts = [e for e in entries if '/' not in e][-count:]  # the newest names sort anywhere; take a spread
+    return [('threat', 'http://' + host + '/', 'USOM: listed') for host in hosts]
+
 
 # --evasion: each technique once, plus real sites that look like the tricks but are fine.
 EVASION_CASES = [
@@ -224,6 +256,8 @@ def main(argv=None):
     parser.add_argument('--file', metavar='PATH', help='scan the links in this file, one per line ("-" reads standard input)')
     parser.add_argument('--evasion', action='store_true', help='run the evasion-technique cases instead of the built-in ones')
     parser.add_argument('--expect', choices=('clean', 'flag', 'threat'), default='flag', help='expected answer for --url (default flag)')
+    parser.add_argument('--turkey', action='store_true', help='Turkish everyday sites, plus 5 current USOM entries')
+    parser.add_argument('--repeat', type=int, default=1, metavar='N', help='scan every case N times and report answers that change')
     args = parser.parse_args(argv)
     if args.blind:
         global BLIND
@@ -243,6 +277,8 @@ def benchmark(args):
         cases = [(args.expect, url, 'given on the command line') for url in args.url]
     elif args.evasion:
         cases = [c for c in evasion_cases() if not args.only or c[0] == args.only]
+    elif args.turkey:
+        cases = [c for c in TURKEY_CASES + usom_cases(5) if not args.only or c[0] == args.only]
     else:
         cases = [c for c in CASES if not args.only or c[0] == args.only]
     if args.live:
@@ -250,9 +286,12 @@ def benchmark(args):
     print(f'Scanning {len(cases)} URLs, {args.workers} at a time. This takes a few minutes.'
           + (' Blind mode: URLhaus and Web Risk are off.' if BLIND else '') + '\n')
 
+    repeat = max(1, args.repeat)
+    seen = {}
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        for row in pool.map(run_case, cases):
+        for row in pool.map(run_case, [case for case in cases for _ in range(repeat)]):
+            seen.setdefault(row['url'], []).append(row)
             results.append(row)
             mark = {'PASS': 'OK  ', 'WARN': 'WARN', 'FAIL': 'FAIL'}[row['grade']]
             score = row.get('score')
@@ -266,8 +305,12 @@ def benchmark(args):
                 for item in (row.get('missing') or [])[:6]:
                     print(f'       missing: {item}')
 
+    unstable = {url: rows for url, rows in seen.items() if len({r['verdict'] for r in rows}) > 1}
+    for url, rows in unstable.items():
+        print(f'UNSTABLE {url[:70]}: ' + ' / '.join(f"{r['verdict']} ({','.join(r.get('reasons') or []) or '-'})" for r in rows))
     counts = {g: sum(r['grade'] == g for r in results) for g in ('PASS', 'WARN', 'FAIL')}
-    print(f"\nPASS {counts['PASS']}  WARN {counts['WARN']}  FAIL {counts['FAIL']}  of {len(results)}")
+    print(f"\nPASS {counts['PASS']}  WARN {counts['WARN']}  FAIL {counts['FAIL']}  of {len(results)}"
+          + (f'  UNSTABLE {len(unstable)}' if repeat > 1 else ''))
     stamp = datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')
     path = f'/tmp/accuracy-{stamp}.json'
     try:

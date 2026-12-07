@@ -515,6 +515,8 @@ TR = {
         'Bu adı kullanan bir web sitesi yok: internetin adres defteri (DNS) bu ad için kayıt içermiyor, bu yüzden hiçbir şey açılmıyor.',
     'NOT FOUND': 'BULUNAMADI',
     'SWITCHED OFF': 'KAPATILMIŞ',
+    'On Türkiye’s official list of harmful sites': "Türkiye'nin resmi zararlı siteler listesinde",
+    'USOM, Türkiye’s national cyber security centre, has confirmed this address as phishing or malware.': "Türkiye'nin ulusal siber güvenlik merkezi USOM, bu adresin oltalama ya da zararlı yazılım olduğunu doğruladı.",
     'This code is switched off': 'Bu kod kapatılmış',
     'Its owner turned this QR code or short link off, so it opens nothing now. If a business put it up, it’s simply out of date.': 'Sahibi bu QR kodu ya da kısa bağlantıyı kapatmış, bu yüzden artık hiçbir şey açmıyor. Bir işletme koyduysa yalnızca güncel değildir.',
     'There is nothing to open: the code leads nowhere now.': 'Açılacak bir şey yok: kod artık hiçbir yere gitmiyor.',

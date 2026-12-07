@@ -341,6 +341,7 @@ REPORTS_TR = {
     'Contains @ symbol (phishing characteristic)': '@ işareti içeriyor (oltalama özelliği)',
     'Long random subdomain': 'Uzun rastgele alt alan adı',
     'Suspicious free TLD': 'Şüpheli ücretsiz alan adı uzantısı',
+    'Türkiye’s national cyber security centre (USOM) lists this address as harmful.': "Türkiye'nin ulusal siber güvenlik merkezi (USOM) bu adresi zararlı olarak listeliyor.",
     'The short-link service has blocked this link after abuse reports.': 'Kısa bağlantı hizmeti, kötüye kullanım bildirimleri üzerine bu bağlantıyı engelledi.',
     'The short-link or QR service says its owner switched this link off; it leads nowhere now.': 'Kısa bağlantı ya da QR hizmeti, sahibinin bu bağlantıyı kapattığını söylüyor; artık hiçbir yere gitmiyor.',
     'The page’s name on a free hosting service looks machine-made, the way phishing kits name their pages.': 'Sayfanın ücretsiz barındırma hizmetindeki adı makine üretimi gibi görünüyor; oltalama kitleri sayfalarını böyle adlandırır.',

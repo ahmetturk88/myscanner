@@ -1,7 +1,7 @@
 """MyScanner İşletme uptime: probe answers, outage/recovery events, counts, alerts, panel and report. No network."""
 import io
 import unittest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import requests
@@ -14,7 +14,8 @@ from services import business_uptime as uptime
 from services.business_monitor import event_line
 from services.business_page import CONTENT
 
-T0 = datetime(2026, 11, 5, 9, 0)
+# Yesterday at 09:00 UTC: the panel and the report read 'the last 30 days' from today's date.
+T0 = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
 
 
 class ProbeTests(unittest.TestCase):

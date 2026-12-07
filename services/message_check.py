@@ -288,10 +288,12 @@ def check_link(link, analyzer):
     try:
         osint = analyzer.check_osint_sources(url)
         web_risk = osint.get('web_risk') or {}
-        if osint.get('urlhaus') or web_risk.get('status') == 'matched' or osint.get('osint_risk_score', 0) >= 30:
+        usom = osint.get('usom') or {}
+        if osint.get('urlhaus') or web_risk.get('status') == 'matched' or usom.get('status') == 'matched' or osint.get('osint_risk_score', 0) >= 30:
             notes.insert(0, 'listed as dangerous by a threat list')
             state = 'bad'
-        answered = web_risk.get('status') in ('matched', 'not_found') or osint.get('urlhaus_status') in ('matched', 'not_found')
+        answered = (web_risk.get('status') in ('matched', 'not_found') or osint.get('urlhaus_status') in ('matched', 'not_found')
+                    or usom.get('status') in ('matched', 'not_found'))
     except Exception:
         pass
     if state == 'ok' and is_official(host):

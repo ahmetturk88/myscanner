@@ -18,6 +18,7 @@ SOURCES = frozenset({
     'phishtank',        # PhishTank feed
     'openphish',        # OpenPhish feed
     'dbip',             # DB-IP Lite IP location database (local file)
+    'usom',             # USOM (TR-CERT) list of harmful addresses (daily copy)
 })
 
 

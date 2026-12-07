@@ -8,7 +8,7 @@ from services.url_scan_coverage import apply_phishing_evidence
 from services.url_tricks import (IMPERSONATED, address_signals, brands_in_text, email_in_link, kit_path, login_path, other_site,
                                  program_in_address, risky_ending)
 
-POLICY_VERSION = 'url-evidence-v18'
+POLICY_VERSION = 'url-evidence-v19'
 PROVIDER_REVIEW = 'A provider reports a threat; confirmation details require review'
 # v10: url.vet's own overall verdict is a threshold over signals we already read
 # one by one (and includes a traffic-rank heuristic that flags small, honest
@@ -369,6 +369,13 @@ def _assess(local, deep):
         reason={'not_configured':'authentication is not configured','authentication_rejected':'authentication was rejected','rate_limited':'provider rate limit reached','configuration_error':'credential configuration could not be read','connection_or_response_error':'connection or response failed','http_error':'provider returned an HTTP error'}.get(osint.get('urlhaus_reason'),'check unavailable or not recorded')
         missing.append('URLhaus: '+reason)
     elif osint.get('urlhaus_status')=='not_found':assessed('reputation')
+    # v19: USOM (Türkiye's national CERT) confirms a threat; an optional source, so its absence is not a gap.
+    usom=mapping(osint.get('usom'))
+    if usom.get('status')=='matched':
+        confirmed=True;signal('reputation','usom_listed',20,'Türkiye’s national cyber security centre (USOM) lists this address as harmful.')
+        sources.append('usom')
+    elif usom.get('status')=='not_found':
+        assessed('reputation');sources.append('usom')
     # v9: a Google Web Risk match confirms a threat. The source is optional, so a missing key
     # or an unavailable lookup is not a coverage gap; URLhaus and URLVet still cover reputation.
     web_risk=mapping(osint.get('web_risk'))

@@ -78,7 +78,7 @@ def usom_cases(count):
     try:
         entries = [line.strip() for line in list_path().read_text(encoding='utf-8').splitlines() if line.strip()]
     except OSError:
-        print('! USOM list not downloaded yet (the tip-worker refreshes it every 6 hours)')
+        print('! USOM list not downloaded yet (the tip-worker refreshes it once a day)')
         return []
     hosts = [e for e in entries if '/' not in e][-count:]  # the newest names sort anywhere; take a spread
     return [('threat', 'http://' + host + '/', 'USOM: listed') for host in hosts]

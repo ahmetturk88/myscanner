@@ -1,12 +1,14 @@
-"""USOM's list of harmful addresses: Türkiye's national cyber incident response centre (TR-CERT) publishes the
-domains and links it has confirmed as phishing or malware (https://www.usom.gov.tr/url-list.txt).
+"""Türkiye's official list of harmful addresses: the Cyber Security Directorate (Siber Güvenlik Başkanlığı, which
+took over USOM, TR-CERT) publishes the domains, links and IP addresses it has confirmed as phishing or malware.
+Since June 2026 the list is only served by its API (https://siberguvenlik.gov.tr/api/); the old url-list.txt is gone.
 
-The tip-worker downloads it once a day into the shared cache volume; every scan reads it from there (no request to
-USOM per scan, so nobody learns what our users check). A match is a confirmed threat, like URLhaus or Google Web Risk.
+The tip-worker downloads the whole list once a day into the shared cache volume; every scan reads it from there (no
+request per scan, so nobody learns what our users check). A match is a confirmed threat, like URLhaus or Google Web Risk.
 
 Matching never reaches past what was listed: an entry for one site on a shared host (someone.github.io) never flags
 the host itself, and an entry with a path flags only that path and below it.
 """
+import json
 import os
 import tempfile
 import threading
@@ -14,10 +16,14 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-SOURCE_URL = 'https://www.usom.gov.tr/url-list.txt'
-MAX_BYTES = 40 * 1024 * 1024
+SOURCE_URL = 'https://siberguvenlik.gov.tr/api/address/index'
+PER_PAGE = 9999           # the most the API gives per page (about 51 pages for today's ~510,000 addresses)
+MAX_PAGES = 250           # never loops forever if the API misbehaves
+MAX_PAGE_BYTES = 16 * 1024 * 1024
+PAUSE = 0.5               # seconds between pages, to go easy on their server
 MAX_AGE_DAYS = 7          # an older copy is not used: a stale list must not stand in for a fresh one
 TIMEOUT = (10, 90)
+HEADERS = {'User-Agent': 'MyScanner threat list', 'Accept': 'application/json'}
 
 _lock = threading.Lock()
 _loaded = {'mtime': None, 'hosts': frozenset(), 'paths': frozenset()}
@@ -62,21 +68,60 @@ def parse(text):
     return hosts, paths
 
 
-def refresh(session=None):
-    """Download the list and replace the cached copy atomically. Returns how many entries it holds."""
-    import requests
-    http = session or requests
-    with http.get(SOURCE_URL, timeout=TIMEOUT, stream=True, headers={'User-Agent': 'MyScanner threat list'}) as response:
+def _page(http, number):
+    """One page of the API as a dict, or ValueError when it is not the list."""
+    params = {'per-page': PER_PAGE}
+    if number is not None:
+        params['page'] = number
+    with http.get(SOURCE_URL, params=params, timeout=TIMEOUT, stream=True, headers=HEADERS) as response:
         response.raise_for_status()
         data = bytearray()
         for chunk in response.iter_content(256 * 1024):
             data.extend(chunk)
-            if len(data) > MAX_BYTES:
-                raise ValueError('USOM list is larger than expected')
-    text = data.decode('utf-8', errors='replace')
-    hosts, paths = parse(text)
+            if len(data) > MAX_PAGE_BYTES:
+                raise ValueError('a page of the list is larger than expected')
+    try:
+        body = json.loads(bytes(data))
+    except ValueError:
+        raise ValueError('the list API did not answer with JSON') from None
+    if not isinstance(body, dict) or not isinstance(body.get('models'), list):
+        raise ValueError('the list API changed format')
+    return body
+
+
+def _addresses(body):
+    return [m['url'] for m in body['models'] if isinstance(m, dict) and isinstance(m.get('url'), str)]
+
+
+def download(session=None, pause=PAUSE):
+    """Every listed address, page by page."""
+    import requests
+    http = session or requests
+    first = _page(http, None)
+    pages = int(first.get('pageCount') or 0)
+    if pages > MAX_PAGES:
+        raise ValueError('the list has more pages than expected')
+    found = _addresses(first)
+    index, offset = 1, 0
+    while index < pages:
+        time.sleep(pause)
+        body = _page(http, index + offset)
+        got = body.get('page')
+        if index == 1 and offset == 0 and got == 0:
+            offset = 1  # the API counts the pages it is asked for from 1 (and the pages it answers with from 0)
+            continue
+        if got != index:
+            raise ValueError('the list API returned pages out of order')
+        found.extend(_addresses(body))
+        index += 1
+    return found
+
+
+def refresh(session=None, pause=PAUSE):
+    """Download the list and replace the cached copy atomically. Returns how many entries it holds."""
+    hosts, paths = parse('\n'.join(download(session, pause)))
     if len(hosts) + len(paths) < 100:
-        raise ValueError('USOM list looks empty or changed format')  # never replace a good copy with a broken one
+        raise ValueError('the list looks empty or changed format')  # never replace a good copy with a broken one
     target = list_path()
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile('w', delete=False, dir=target.parent, prefix='.usom-', encoding='utf-8') as out:

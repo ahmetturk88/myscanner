@@ -19,7 +19,7 @@ VERDICTS = {
     'harmless': ('safe', 'LOOKS SAFE', 'No warning signs found'),
 }
 MALWARE = {'urlhaus_match', 'web_risk_malware', 'web_risk_unwanted_software', 'download_malware', 'page_malware', 'chain_listed', 'carried_listed', 'host_blocked_malware'}
-SCAM = {'verified_phishing', 'web_risk_social_engineering', 'host_blocked_phishing', 'shortener_blocked'}
+SCAM = {'verified_phishing', 'web_risk_social_engineering', 'host_blocked_phishing', 'shortener_blocked', 'usom_listed'}
 LISTED = MALWARE | SCAM
 LOOK_ALIKE = {'typosquatting', 'homoglyph', 'punycode', 'brand_mismatch', 'homograph_name', 'lookalike_name', 'brand_in_subdomain', 'brand_in_name'}
 ADDRESS = {'ip_url', 'shortener', 'url_phishing_patterns', 'domain_randomness', 'risky_tld', 'userinfo_trick', 'encoded_ip', 'encoded_host', 'free_hosting', 'credential_bait', 'server_hostname', 'random_name', 'victim_email', 'scheme_in_name', 'login_path'}
@@ -32,6 +32,7 @@ REASONS = {
     'web_risk_malware': ('bad', 'Google lists it as malware', 'Google Web Risk lists this link as spreading malware.'),
     'web_risk_unwanted_software': ('bad', 'Google lists it as unwanted software', 'Google Web Risk lists this link as spreading unwanted software.'),
     'verified_phishing': ('bad', 'A confirmed scam page', 'A phishing database has a confirmed, reviewed report for this link.'),
+    'usom_listed': ('bad', 'On Türkiye’s official list of harmful sites', 'USOM, Türkiye’s national cyber security centre, has confirmed this address as phishing or malware.'),
     'web_risk_social_engineering': ('bad', 'Google lists it as a scam', 'Google Web Risk lists this link as phishing or a scam page.'),
     'tls_invalid': ('bad', 'Its security certificate is invalid', 'Your browser would show a warning. Others could read or change what you send.'),
     'no_https': ('warn', 'No secure connection', 'The link uses plain HTTP, so what you type could be read by others on the network.'),

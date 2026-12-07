@@ -125,3 +125,27 @@ class FileInputTests(unittest.TestCase):
             handle.write('# phishing\nhttps://a.example/\n\nhttps://b.example/x \nhttps://a.example/\n')
         self.assertEqual(accuracy_check.read_links(handle.name), ['https://a.example/', 'https://b.example/x'])
         os.unlink(handle.name)
+
+
+class RepeatAndTurkeyTests(__import__('unittest').TestCase):
+    def test_an_answer_that_changes_between_two_scans_is_reported(self):
+        import io
+        from contextlib import redirect_stdout
+        from unittest.mock import patch
+        answers = iter(['harmless', 'high_risk'])
+
+        def fake(case):
+            verdict = next(answers)
+            return {'expect': case[0], 'url': case[1], 'note': case[2], 'verdict': verdict, 'score': 90,
+                    'grade': accuracy_check.grade(case[0], verdict), 'reasons': [] if verdict == 'harmless' else ['content_hidden']}
+        out = io.StringIO()
+        with patch.object(accuracy_check, 'run_case', fake), redirect_stdout(out):
+            accuracy_check.main(['--url', 'https://example.com/', '--expect', 'clean', '--repeat', '2', '--workers', '1'])
+        text = out.getvalue()
+        self.assertIn('UNSTABLE https://example.com/: harmless (-) / high_risk (content_hidden)', text)
+        self.assertIn('UNSTABLE 1', text)
+
+    def test_turkish_everyday_sites_are_in_the_clean_set(self):
+        urls = [url for expect, url, note in accuracy_check.TURKEY_CASES if expect == 'clean']
+        self.assertIn('https://www.turkiye.gov.tr/', urls)
+        self.assertIn('https://cepteqr.com/hallmenu', urls)

@@ -121,6 +121,19 @@ def expire_url_scan_jobs():
         return {'expired': expire_url_scans()}
 
 
+@celery.task(name='refresh_usom_list', soft_time_limit=240, time_limit=300)
+def refresh_usom_list():
+    """Download USOM's list of harmful addresses into the shared cache (services/usom.py)."""
+    from services.source_switches import source_enabled
+    if not source_enabled('usom'):
+        return {'skipped': 'disabled_by_operator'}
+    from services.usom import refresh
+    try:
+        return {'entries': refresh()}
+    except Exception as error:
+        return {'error': type(error).__name__}
+
+
 @celery.task(name='prune_url_screenshots')
 def prune_url_screenshots():
     from services.url_screenshot import prune_screenshots

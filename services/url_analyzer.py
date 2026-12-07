@@ -830,6 +830,13 @@ class URLDeepAnalyzer:
         from services.web_risk import check_web_risk
         result["web_risk"] = check_web_risk(url, self.session)
 
+        # USOM (TR-CERT): Türkiye's official list of harmful addresses, read from our daily copy (services/usom.py).
+        try:
+            from services.usom import check as usom_check
+            result["usom"] = usom_check(url)
+        except Exception:
+            result["usom"] = {"status": "unavailable"}
+
         # فحص القائمة المحلية
         if domain in self.PHISHING_DOMAINS:
             result["osint_risk_score"] += 30

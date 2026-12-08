@@ -23,7 +23,7 @@ SCAN_TASKS = ('scan_url_task', 'expire_url_scan_jobs', 'prune_url_screenshots', 
 BULK_TASKS = ('batch_scan_task', 'bulk_email_task', 'business_monitor_due', 'business_check_now',
               'business_weekly_due', 'business_send_digests', 'business_lookalike_due',
               'business_monthly_reports', 'business_uptime_due', 'business_telegram_poll', 'business_test_alert', 'business_admin_notice',
-              'judge_url_scan')
+              'judge_url_scan', 'refresh_urlhaus_feed')
 TIP_TASKS = ('refresh_usom_list', 'fetch_ioc_source_task', 'fetch_all_ioc_sources', 'cleanup_expired_iocs',
              'misp_pull_task', 'misp_push_task', 'initialize_tip_sources')
 
@@ -83,6 +83,8 @@ def celery_settings(environ=None):
             'prune-url-screenshots-daily': {'task': 'prune_url_screenshots', 'schedule': 86400, 'options': {'queue': 'scans'}},
             'fetch-ioc-sources-hourly': {'task': 'fetch_all_ioc_sources', 'schedule': 3600, 'options': {'queue': 'tip'}},
             # Türkiye's official list of harmful addresses (USOM / Siber Güvenlik Başkanlığı API): a fresh copy once a day (services/usom.py).
+            # URLhaus's list of malware links, on the bulk queue (the worker that holds the URLhaus key): every 30 minutes.
+            'refresh-urlhaus-feed': {'task': 'refresh_urlhaus_feed', 'schedule': 1800, 'options': {'queue': 'bulk'}},
             'refresh-usom-list': {'task': 'refresh_usom_list', 'schedule': 86400, 'options': {'queue': 'tip'}},
             'cleanup-expired-iocs-daily': {'task': 'cleanup_expired_iocs', 'schedule': 86400, 'options': {'queue': 'tip'}},
             # MyScanner İşletme: due domains are picked every 15 minutes, so daily checks spread over the day.

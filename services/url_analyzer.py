@@ -768,6 +768,27 @@ class URLDeepAnalyzer:
         if not source_enabled('urlhaus'):
             result['coverage_reason'] = 'disabled_by_operator'
             return result
+        # Our own copy of URLhaus's list first (services/urlhaus_feed.py): a listed link needs no lookup at all.
+        from services import urlhaus_feed
+        try:
+            local = urlhaus_feed.check(url)
+        except Exception:
+            local = {'status': 'unavailable'}
+        if local['status'] == 'matched':
+            result.update(is_malicious=True, coverage_status='matched', coverage_reason=None, threat='malware_download',
+                          details='Malicious URL detected - Type: malware_download')
+            logger.warning('Malicious URL found in the local URLhaus list')
+            self._save_phishing_cache(urlparse(url).netloc)
+            return result
+        checked = self._urlhaus_lookup(url, result)
+        if checked['coverage_status'] == 'unavailable' and local['status'] == 'not_found':
+            # The live lookup did not answer, but a fresh copy of the list did: the source still covered this link.
+            checked.update(coverage_status='not_found', coverage_reason=None,
+                           details='URL not found in URLhaus database (our copy of the list; the live lookup did not answer)')
+        return checked
+
+    def _urlhaus_lookup(self, url, result):
+        """URLhaus's own lookup, which also knows links older than our copy of the list."""
         key = os.environ.get('URLHAUS_AUTH_KEY', '').strip()
         key_file = os.environ.get('URLHAUS_AUTH_KEY_FILE', '')
         if key_file:

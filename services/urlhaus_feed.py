@@ -109,7 +109,7 @@ def parse(zipped):
         archive = zipfile.ZipFile(io.BytesIO(zipped))
     except zipfile.BadZipFile:
         raise FeedError('the URLhaus dump is not a zip file') from None
-    members = [m for m in archive.infolist() if m.filename.lower().endswith('.csv')]
+    members = [m for m in archive.infolist() if not m.is_dir()]  # one CSV file, today named csv.txt
     if len(members) != 1 or members[0].file_size > MAX_CSV_BYTES:
         raise FeedError('the URLhaus dump changed format')
     column = 2  # id, dateadded, url, url_status, last_online, threat, tags, urlhaus_link, reporter

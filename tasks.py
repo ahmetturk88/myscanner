@@ -46,6 +46,8 @@ def scan_url_task(self, url, user_id, scan_id, task_id, tricks=None):
             local['address_tricks'] = tricks
         with app.app_context():
             saved = save_url_scan(scan_id, user_id, url, local, deep)
+            from services.page_memory import observe_safely
+            observe_safely(scan_id, url, local, deep)  # shadow mode: never changes or fails the scan
         queue_url_judge(scan_id)
         return saved
     except Exception as error:
@@ -170,6 +172,8 @@ def prune_url_screenshots():
     from services.saved_reports import prune as prune_reports
     with app.app_context():
         judgements = prune()
+        from services.page_memory import prune as prune_memory
+        judgements += prune_memory()
         reports = prune_reports()
         from services.saved_reports import prune_chosen
         reports += prune_chosen()

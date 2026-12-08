@@ -9,10 +9,11 @@ from .api_token import ApiToken
 from .pro_interest import ProInterest
 from .message_feedback import MessageFeedback
 from .url_judgement import UrlJudgement
+from .page_memory import PageMemory, PageMemoryMatch
 from .saved_report import SavedReport
 from .business import BusinessWorkspace, BusinessDomain, BusinessLead, BusinessSnapshot, BusinessEvent, BusinessLookalike, BusinessMember, BusinessUptimeDay, BusinessChat, BusinessSetting
 from models.vulnerability import VulnerabilityScan, Vulnerability, ScanConfig
 __all__ = [
-    'User', 'Scan', 'LogEntry', 'AsyncScanTask', 'AuthRateLimit', 'VerifiedTarget', 'AIContext', 'ApiToken', 'ProInterest', 'MessageFeedback', 'UrlJudgement', 'SavedReport', 'BusinessWorkspace', 'BusinessDomain', 'BusinessLead', 'BusinessSnapshot', 'BusinessEvent', 'BusinessLookalike', 'BusinessMember', 'BusinessUptimeDay', 'BusinessChat', 'BusinessSetting',
+    'User', 'Scan', 'LogEntry', 'AsyncScanTask', 'AuthRateLimit', 'VerifiedTarget', 'AIContext', 'ApiToken', 'ProInterest', 'MessageFeedback', 'UrlJudgement', 'PageMemory', 'PageMemoryMatch', 'SavedReport', 'BusinessWorkspace', 'BusinessDomain', 'BusinessLead', 'BusinessSnapshot', 'BusinessEvent', 'BusinessLookalike', 'BusinessMember', 'BusinessUptimeDay', 'BusinessChat', 'BusinessSetting',
     'IoCEntry', 'IoCSource', 'IoCMatch', 'TIPFeedLog'
 ]

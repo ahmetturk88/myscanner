@@ -1006,6 +1006,15 @@ class URLDeepAnalyzer:
             if len(result["scripts"]) < 20:
                 result["scripts"].append(script['src'])
 
+        # Fingerprints of the page, for the malicious page memory (services/page_memory.py, shadow mode).
+        try:
+            from services.page_memory import page_print
+            prints = page_print(soup, visible)
+            if prints:
+                result["page_print"] = prints
+        except Exception as e:
+            logger.warning(f"Page fingerprint failed: {type(e).__name__}")
+
         # The page's icon, to recognise a copied bank or cargo page by its look (url-evidence-v20).
         try:
             from services import brand_icons

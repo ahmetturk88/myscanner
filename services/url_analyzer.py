@@ -1220,12 +1220,13 @@ class URLDeepAnalyzer:
     # 12. التحليل الشامل (سريع)
     # ================================================================
 
-    def reputation_only_analysis(self, url: str):
-        """Evidence for an address the scanner never visits (another port): URL heuristics and URLhaus.
+    def reputation_only_analysis(self, url: str, budget=QUICK_BUDGET):
+        """Evidence for an address the scanner never visits (another port, or a domain lookup): URL heuristics and
+        the threat lists.
 
         Returns (local, deep) in the shape of the two full analyses.
         """
-        self.session.set_deadline(time.monotonic() + QUICK_BUDGET)
+        self.session.set_deadline(time.monotonic() + budget)
         parsed = urlparse(url)
         note = {'reputation_only': True, 'not_visited_reason': 'non_standard_port'}
         local = {'url': url, 'domain': parsed.hostname, 'structure': self.analyze_url_structure(url),

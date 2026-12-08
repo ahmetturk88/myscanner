@@ -24,6 +24,7 @@ theirs ("mine"), which stops alerts about it.
 """
 import re
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 
 import dns.exception
@@ -45,6 +46,7 @@ BATCH = 120
 EVERY = timedelta(hours=23)
 FACTS_PER_RUN = 12          # registration lookups per run (new names first, then older names without facts)
 NEW_REGISTRATION = timedelta(days=30)
+RECHECK_QUIET = timedelta(days=3)  # a name checked again by the public tool alerts again after this
 LABEL = re.compile(r'^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$')
 TITLE = re.compile(rb'<title[^>]*>(.*?)</title>', re.I | re.S)
 PASSWORD = re.compile(rb'type\s*=\s*["\']?password', re.I)
@@ -177,8 +179,30 @@ def probe_registration(name):
     return registration(name)
 
 
+def probe_lists(name):
+    """The threat lists that already block a name (['USOM', 'URLhaus', 'Google']), or None when none could answer."""
+    import requests
+    from services import urlhaus_feed, usom
+    from services.web_risk import check_web_risk
+    url = 'https://' + name + '/'
+    found, answered = [], False
+    for list_name, check in (('USOM', lambda: usom.check(url)), ('URLhaus', lambda: urlhaus_feed.check(url)),
+                             ('URLhaus', lambda: urlhaus_feed.check_host(name))):
+        status = (_safe(check) or {}).get('status')
+        answered = answered or status in ('matched', 'not_found')
+        if status == 'matched' and list_name not in found:
+            found.append(list_name)
+    with requests.Session() as session:
+        google = _safe(check_web_risk, 'http://' + name + '/', session) or {}
+    answered = answered or google.get('status') in ('matched', 'not_found')
+    if google.get('status') == 'matched':
+        found.append('Google')
+    return found if answered else None
+
+
 PROBES = {'resolve': probe_resolve, 'ct': probe_ct, 'inspect': probe_inspect, 'records': probe_records,
-          'registration': probe_registration}
+          'registration': probe_registration, 'lists': probe_lists}
+LISTS_PER_RUN = 25  # threat-list checks per run, oldest first: every open name is checked about daily
 
 
 def risk_of(info, new=False):
@@ -298,12 +322,31 @@ def run_lookalikes(domain_row, probes=None, now=None):
                 found.append(('lookalike_live', 'bad', {'name': name, 'risk': row.risk}))
     # Names recorded before facts existed (or whose lookup failed) get them a few at a time.
     _backfill(known.values(), probes, own_records, now, facts_left)
+    found += check_lists(list(known.values()), probes, now)
     for code, severity, params in found:
         db.session.add(BusinessEvent(domain_id=domain_row.id, created_at=now, code=code, severity=severity,
                                      params=json.dumps(params, ensure_ascii=False, sort_keys=True)))
     domain_row.lookalike_cursor = (start + len(batch)) % max(len(pool), 1)
     domain_row.lookalike_at = now
     db.session.commit()
+    return found
+
+
+def check_lists(rows, probes, now, limit=LISTS_PER_RUN):
+    """Which threat lists block each open name; an event when a name lands on a new one (the takedown is working)."""
+    rows = [r for r in rows if r.status == 'open' and r.resolves]
+    rows.sort(key=lambda r: r.lists_checked_at or datetime.min)
+    found = []
+    for row in rows[:limit]:
+        lists = _safe(probes['lists'], row.name)
+        if lists is None:
+            continue
+        before = set((row.listed or '').split(',')) - {''}
+        added = [name for name in lists if name not in before]
+        row.listed = ','.join(lists)[:60] or None
+        row.lists_checked_at = now
+        if added:
+            found.append(('lookalike_listed', 'good', {'name': row.name, 'lists': ', '.join(added)}))
     return found
 
 
@@ -360,3 +403,68 @@ def open_lookalikes(domain_id, limit=20):
     rows = BusinessLookalike.query.filter_by(domain_id=domain_id, status='open', resolves=True).all()
     rows.sort(key=lambda r: (order.get(r.risk, 3), -(r.first_seen.timestamp())))
     return rows[:limit]
+
+
+# ------------------------------------------------------------------ early warning from the public domain tool
+
+@lru_cache(maxsize=512)
+def _candidate_set(domain):
+    return frozenset(candidates(domain))
+
+
+def watchers(name):
+    """Verified domains that a checked name imitates: [(BusinessDomain, the imitating registrable name)]."""
+    from models import BusinessDomain
+    _, registrable, shared = split_host((name or '').lower().rstrip('.'))
+    if shared or not registrable or '.' not in registrable:
+        return []
+    found = []
+    for row in BusinessDomain.query.filter(BusinessDomain.verified_at.isnot(None)).all():
+        label, _ = brand_of(row.domain)
+        own = split_host(row.domain)[1]
+        if registrable == own:
+            continue
+        if registrable in _candidate_set(row.domain) or resembles(registrable, label):
+            found.append((row, registrable))
+    return found
+
+
+def note_public_lookup(name, now=None):
+    """Someone checked a name with the public domain tool and it imitates a watched domain: tell its owner.
+
+    Only the name is recorded, never who checked it. A dismissed or "mine" name stays quiet, and the same name
+    alerts a workspace at most once in RECHECK_QUIET.
+    """
+    import json
+    from models import BusinessEvent, BusinessLookalike
+    now = now or _now()
+    noted = 0
+    for domain_row, registrable in watchers(name):
+        row = BusinessLookalike.query.filter_by(domain_id=domain_row.id, name=registrable).first()
+        if row is not None and row.status != 'open':
+            continue
+        if row is None:
+            row = BusinessLookalike(domain_id=domain_row.id, name=registrable, source='lookup', first_seen=now,
+                                    last_seen=now, resolves=True, live=False, risk='medium')
+            db.session.add(row)
+        recent = BusinessEvent.query.filter(BusinessEvent.domain_id == domain_row.id, BusinessEvent.code == 'lookalike_checked',
+                                            BusinessEvent.created_at >= now - RECHECK_QUIET).all()
+        if any(json.loads(e.params or '{}').get('name') == registrable for e in recent):
+            continue
+        db.session.add(BusinessEvent(domain_id=domain_row.id, created_at=now, code='lookalike_checked', severity='warn',
+                                     params=json.dumps({'name': registrable}, ensure_ascii=False, sort_keys=True)))
+        noted += 1
+    db.session.commit()
+    return noted
+
+
+def note_public_lookup_safely(name):
+    """Called after a public domain lookup: it must never slow down or fail the lookup."""
+    try:
+        return note_public_lookup(name)
+    except Exception:
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        return 0

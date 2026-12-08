@@ -2243,6 +2243,10 @@ def api_domain_lookup():
             return jsonify({'error': result['error']}), 400
         from services.domain_report_view import plain_domain_report
         result['plain'] = plain_domain_report(result)
+        if result.get('domain_status') == 'found' and not result.get('official_brand'):
+            # Early warning for MyScanner İşletme: a checked name that imitates a watched domain (only the name is kept).
+            from services.business_lookalike import note_public_lookup_safely
+            note_public_lookup_safely(result['domain'])
         log_activity(current_user.username, 'domain_lookup', 'Domain metadata lookup completed')
         response = jsonify(result)
         response.headers['Cache-Control'] = 'no-store'

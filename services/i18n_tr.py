@@ -1426,6 +1426,60 @@ TR = {
         'MyScanner şu alan adının kaydında uyarı işareti bulmadı: {domain}. Alan adlarını ücretsiz kontrol et: https://myscanners.com',
     'MyScanner couldn’t fully check the domain {domain}. Check domains free at https://myscanners.com':
         'MyScanner şu alan adını tam olarak kontrol edemedi: {domain}. Alan adlarını ücretsiz kontrol et: https://myscanners.com',
+
+    # ------------------------------------------------------------ domain: threat lists and name (domain-evidence-v3)
+    'Don’t trust this domain': 'Bu alan adına güvenme',
+    'OFFICIAL DOMAIN': 'RESMİ ALAN ADI',
+    'The official domain of {brand}': '{brand} resmi alan adı',
+    'This domain belongs to {brand}. This lookup doesn’t open the website.':
+        'Bu alan adı {brand} kurumuna ait. Bu sorgu web sitesini açmaz.',
+    'It is on our list of {brand}’s own domains.': 'Listemizde {brand} kurumunun kendi alan adları arasında yer alıyor.',
+    'Make sure the address is spelled exactly like this. Fake {brand} sites use names that look almost the same.':
+        'Adresin tam olarak böyle yazıldığından emin ol. Sahte {brand} siteleri neredeyse aynı görünen adlar kullanır.',
+    'To check a specific page, scan its link with the link scanner.': 'Belirli bir sayfayı kontrol etmek için bağlantısını bağlantı tarayıcısıyla tara.',
+    'A threat list has confirmed this domain as harmful.': 'Bir tehdit listesi bu alan adını zararlı olarak doğruladı.',
+    'It was used to spread malware in the past 90 days.': 'Son 90 günde kötü amaçlı yazılım yaymak için kullanıldı.',
+    'Its name copies {brand}, but it doesn’t belong to {brand}, and it shows other scam signs.':
+        'Adı {brand} adını taklit ediyor ama {brand} kurumuna ait değil; başka dolandırıcılık işaretleri de var.',
+    'Its name shows several signs of a throwaway scam site.': 'Adı, kullanıp atılan dolandırıcılık sitelerinin birkaç işaretini taşıyor.',
+    'Its name uses {brand}, but it doesn’t belong to {brand}.': 'Adında {brand} geçiyor ama {brand} kurumuna ait değil.',
+    'Its name shows signs often seen on scam sites.': 'Adı, dolandırıcılık sitelerinde sık görülen işaretler taşıyor.',
+    'Don’t open its website or download anything from it.': 'Web sitesini açma ve oradan hiçbir şey indirme.',
+    'Don’t reply to email from this domain or open its attachments.': 'Bu alan adından gelen e-postalara yanıt verme, eklerini açma.',
+    'Don’t reply to email from this domain.': 'Bu alan adından gelen e-postalara yanıt verme.',
+    'If you entered a password there, change it now.': 'Orada bir şifre girdiysen hemen değiştir.',
+    'Don’t enter passwords or payment details on its website.': 'Web sitesine şifre ya da ödeme bilgisi girme.',
+    'Go to {brand}’s site by typing its address yourself.': '{brand} sitesine adresini kendin yazarak git.',
+    'On Türkiye’s official list of harmful sites': "Türkiye'nin resmi zararlı siteler listesinde",
+    'USOM, Türkiye’s national cyber security centre, has confirmed this domain as phishing or malware.':
+        "Türkiye'nin ulusal siber güvenlik merkezi USOM, bu alan adını oltalama ya da kötü amaçlı yazılım olarak doğruladı.",
+    'URLhaus, a public list run by abuse.ch, lists this site’s home address as a malware source.':
+        "abuse.ch'nin yürüttüğü herkese açık liste URLhaus, bu sitenin ana adresini kötü amaçlı yazılım kaynağı olarak listeliyor.",
+    'Google Web Risk lists this site as spreading malware.': 'Google Web Risk bu siteyi kötü amaçlı yazılım yayan bir site olarak listeliyor.',
+    'Google Web Risk lists this site as spreading unwanted software.': 'Google Web Risk bu siteyi istenmeyen yazılım yayan bir site olarak listeliyor.',
+    'Google Web Risk lists this site as phishing or a scam.': 'Google Web Risk bu siteyi oltalama ya da dolandırıcılık sitesi olarak listeliyor.',
+    'It spread malware recently': 'Yakın zamanda kötü amaçlı yazılım yaydı',
+    'URLhaus, a public list run by abuse.ch, recorded links spreading malware on this site in the past 90 days.':
+        "abuse.ch'nin yürüttüğü herkese açık liste URLhaus, son 90 günde bu sitede kötü amaçlı yazılım yayan bağlantılar kaydetti.",
+    'It uses {brand}’s name': '{brand} adını kullanıyor',
+    'The name contains {brand}, but this domain doesn’t belong to {brand}.': 'Adında {brand} geçiyor ama bu alan adı {brand} kurumuna ait değil.',
+    'It is spelled almost like {brand}': 'Yazılışı neredeyse {brand} ile aynı',
+    'The name is one letter away from {brand}’s. Check the spelling carefully.':
+        'Adı, {brand} adresinden yalnızca bir harf farklı. Yazılışını dikkatle kontrol et.',
+    'USOM, URLhaus and Google Web Risk have no report for it.': 'USOM, URLhaus ve Google Web Risk listelerinde hakkında bir bildirim yok.',
+    'Name': 'Ad',
+    'Official': 'Resmi',
+    'Imitates {brand}': '{brand} taklidi',
+    'Looks unusual': 'Olağan dışı görünüyor',
+    'Partly checked': 'Kısmen kontrol edildi',
+    'Hosting company': 'Barındırma şirketi',
+    'Fake email protection': 'Sahte e-posta koruması',
+    'DNSSEC': 'DNSSEC',
+    'On': 'Açık',
+    'Warning: MyScanner found serious warning signs for the domain {domain}. Check domains free at https://myscanners.com':
+        'Uyarı: MyScanner şu alan adı için ciddi uyarı işaretleri buldu: {domain}. Alan adlarını ücretsiz kontrol et: https://myscanners.com',
+    'MyScanner says {domain} is the official domain of {brand}. Check domains free at https://myscanners.com':
+        "MyScanner'a göre {domain}, {brand} kurumunun resmi alan adı. Alan adlarını ücretsiz kontrol et: https://myscanners.com",
 }
 
 # The file report's "Hidden code" row joins these with ', ' in a fixed order.

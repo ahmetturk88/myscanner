@@ -1,6 +1,18 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from services.domain_analyzer import DomainAnalyzer
+
+CLEAN = ({'url': 'https://example.com/', 'reputation_only': True},
+         {'url': 'https://example.com/', 'osint': {'usom': {'status': 'not_found'}, 'web_risk': {'status': 'not_found'},
+                                                  'urlhaus_status': 'not_found'}, 'reputation_only': True}, 'not_found')
+
+
+def setUpModule():
+    # No test here reaches a threat list or a WHOIS server.
+    for target, value in (('services.domain_reputation.gather', CLEAN), ('services.domain_analyzer.DomainAnalyzer._whois_age', None)):
+        patcher = patch(target, return_value=value)
+        patcher.start()
+        unittest.addModuleCleanup(patcher.stop)
 
 class DomainWorkspaceTests(unittest.TestCase):
     def analyzer(self):

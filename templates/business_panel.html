@@ -92,6 +92,8 @@
   .bzl-reported{color:#a5f3fc !important}
   .bzl-report{text-decoration:none;border-color:rgba(251,113,133,.5);color:#fecdd3}
   .bzl-hint{color:#bbf7d0 !important}
+  .bzl-listed{color:#86efac !important}
+  .bzl-checked{color:#fde68a !important}
   .bzl-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
   .bzl-steps{margin-top:12px;color:var(--soft)}.bzl-steps summary{cursor:pointer;font-weight:600;color:#d7e6f6}.bzl-steps ol{margin:10px 0 0 20px;display:grid;gap:6px}
   .bzs{display:grid;gap:12px;margin-top:16px}
@@ -219,6 +221,8 @@
                 <small>{{ t.look_live if l.live else t.look_dns }}{% if l.title %} · “{{ l.title[:80] }}”{% endif %} · {{ t.look_first }}: {{ l.first_seen.strftime('%d.%m.%Y') }}{% if l.registered %} · {{ t.look_registered }}: {{ l.registered.strftime('%d.%m.%Y') }}{% endif %}{% if l.registrar %} · {{ l.registrar[:60] }}{% endif %}</small>
                 {% if l.id in new_names %}<small class="bzl-new">{{ t.look_new.format(days=(today - l.registered).days) }}</small>{% endif %}
                 {% if l.hint in t.look_hints %}<small class="bzl-hint">{{ t.look_hints[l.hint].format(value=l.hint_value or '') }}</small>{% endif %}
+                {% if l.listed %}<small class="bzl-listed">✓ {{ t.look_listed.format(lists=l.listed.replace(',', ', ')) }}</small>{% endif %}
+                {% if l.source == 'lookup' %}<small class="bzl-checked">{{ t.look_checked }}</small>{% endif %}
                 {% if l.reported_at %}<small class="bzl-reported">{{ t.td_reported_on.format(date=l.reported_at.strftime('%d.%m.%Y')) }}</small>{% endif %}</div>
                 <div class="bzl-actions"><a class="bzp-copy bzl-report" href="{{ url_for('business.takedown', lookalike_id=l.id, lang=lang) }}">{{ t.td_report_button }}</a>
                 {% if role == 'owner' %}

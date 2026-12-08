@@ -9,6 +9,15 @@ from requests.exceptions import Timeout, ConnectionError, HTTPError
 
 KINDS = {1: 'A', 28: 'AAAA', 15: 'MX', 2: 'NS', 16: 'TXT', 5: 'CNAME', 6: 'SOA'}
 
+def nxdomain_answers(evidence):
+    return bool(evidence) and all(v.get('status') == 'not_found' for v in evidence.values())
+
+
+def mapping_status(spf):
+    status = spf.get('status') if isinstance(spf, dict) else None
+    return status if status in ('published', 'multiple_records', 'not_found') else 'unavailable'
+
+
 class DomainAnalyzer:
     def __init__(self):
         self.deadline = time.monotonic() + 30
@@ -125,6 +134,8 @@ class DomainAnalyzer:
                 for suffix in suffixes:
                     if domain == suffix or domain.endswith('.' + suffix):
                         matches.append((len(suffix), endpoints))
+            if not matches:
+                return {'_whois_status': 'unavailable', '_no_rdap': True, 'registration_source': 'RDAP'}
             endpoints = max(matches, key=lambda row: row[0])[1]
             endpoint = next(u for u in endpoints if isinstance(u, str) and u.startswith('https://'))
             data = self._json(endpoint.rstrip('/') + '/domain/' + domain, {})
@@ -166,6 +177,12 @@ class DomainAnalyzer:
             except Exception:
                 return {'error': 'A valid public domain name is required', 'verdict': 'unknown'}
             result = {'schema_version': 2, 'domain': domain, 'registrar': None, 'created': None, 'expires': None, 'ip': None, 'country': None, 'isp': None, 'nameservers': [], 'verdict': 'unknown', 'scope': 'DNS and registration metadata only. No website, malware, mailbox or ownership verification.'}
+            from concurrent.futures import ThreadPoolExecutor
+            from services import domain_reputation
+            pool = ThreadPoolExecutor(max_workers=1)
+            # The threat lists run alongside DNS and registration; none of them opens the website.
+            started = time.monotonic()
+            gathering = pool.submit(domain_reputation.gather, domain)
             result['dns'], dns_status = self._get_dns_records(domain)
             result['dns_evidence'] = self.dns_evidence
             result['spf_observation'] = self.spf_observation(domain, self.dns_evidence)
@@ -174,6 +191,12 @@ class DomainAnalyzer:
                 result['findings'].append({'severity': 'warning', 'code': 'multiple_spf', 'title': 'Multiple SPF records published', 'detail': 'More than one SPF TXT record was observed for this domain. SPF record selection returns PermError; consolidate authorized senders into one policy after reviewing your mail configuration.'})
             result.update(self._get_whois_info(domain))
             registration_status = result.pop('_whois_status')
+            no_rdap = result.pop('_no_rdap', False)
+            if no_rdap and not nxdomain_answers(self.dns_evidence) and self.deadline - time.monotonic() > 8:
+                fallback = self._whois_age(domain)  # registries without RDAP (.tr among them) still answer WHOIS
+                if fallback:
+                    result.update(fallback)
+                    registration_status = 'assessed'
             result['coverage'] = {'dns': dns_status, 'whois': registration_status}
             completed = sum(v['status'] != 'unavailable' for v in self.dns_evidence.values()) + (registration_status in ('assessed', 'not_found'))
             # Every lookup answering NXDOMAIN means the name itself is absent from DNS.
@@ -186,6 +209,18 @@ class DomainAnalyzer:
             result['assessment'] = {'checks_completed': completed, 'checks_total': 8, 'score': round(completed / 8 * 100), 'label': 'Metadata coverage', 'warning': 'Coverage is not a safety score.'}
             result['coverage_status'] = 'completed' if completed == 8 else 'partial'
             result['ip'] = next((r['value'] for r in result['dns'] if r['type'] == 'A'), None)
+            if nxdomain:
+                result['reputation'] = {'status': 'not_applicable'}
+            else:
+                try:
+                    result['reputation'] = domain_reputation.judge(domain, gathering.result(timeout=max(1, started + domain_reputation.BUDGET + 5 - time.monotonic())), result.get('age_days'))
+                except Exception:
+                    result['reputation'] = dict(domain_reputation.UNAVAILABLE)
+                result['official_brand'] = domain_reputation.official_brand(domain)
+                result['hosting'] = domain_reputation.hosting(result['ip'])
+                result['email_protection'] = self._email_protection(domain, result['spf_observation'])
+                result['dnssec'] = any(v.get('dnssec_validated') is True for v in self.dns_evidence.values())
+            pool.shutdown(wait=False)
             result['analyzed_at'] = datetime.now(timezone.utc).isoformat()
             registration_line = {'assessed': 'Registration data is available.', 'not_found': 'The registry returned no registration record for this name.'}.get(registration_status, 'Registration data could not be retrieved; this does not mean the domain is unregistered.')
             if nxdomain:
@@ -195,6 +230,47 @@ class DomainAnalyzer:
             return result
         finally:
             self.session.close()
+
+    def _whois_age(self, domain):
+        """Registration dates from WHOIS, for registries with no RDAP service; None when it doesn't answer."""
+        try:
+            import whois
+            record = whois.whois(domain, timeout=6)
+            created = record.creation_date[0] if isinstance(record.creation_date, list) else record.creation_date
+            expires = record.expiration_date[0] if isinstance(record.expiration_date, list) else record.expiration_date
+            if not isinstance(created, datetime):
+                return None
+            now = datetime.now(timezone.utc)
+            created = created if created.tzinfo else created.replace(tzinfo=timezone.utc)
+            found = {'registration_source': 'WHOIS', 'created': created.isoformat(), 'age_days': max(0, (now - created).days),
+                     'registrar': record.registrar[:120] if isinstance(record.registrar, str) else None}
+            if isinstance(expires, datetime):
+                expires = expires if expires.tzinfo else expires.replace(tzinfo=timezone.utc)
+                found.update(expires=expires.isoformat(), days_until_expiry=(expires - now).days)
+            return found
+        except Exception:
+            return None
+
+    def _email_protection(self, domain, spf):
+        """{'spf', 'dmarc'}: whether others can send email in this domain's name ('reject', 'quarantine', 'none',
+        'missing' or 'unavailable' for DMARC)."""
+        dmarc = 'unavailable'
+        try:
+            data = self._dns_json('_dmarc.' + domain, 'TXT')
+            if type(data.get('Status')) is int and data['Status'] in (0, 3):
+                values = []
+                for answer in data.get('Answer') or []:
+                    raw = answer.get('data', '') if isinstance(answer, dict) and isinstance(answer.get('data'), str) else ''
+                    chunks = re.findall(r'"((?:[^"\\]|\\.)*)"', raw)
+                    values.append(''.join(chunks) if raw.startswith('"') and chunks else raw)
+                records = [v for v in values if v.lower().replace(' ', '').startswith('v=dmarc1')]
+                dmarc = 'missing'
+                if len(records) == 1:
+                    tags = {k.strip().lower(): v.strip().lower() for k, _, v in (p.partition('=') for p in records[0].split(';')) if v}
+                    dmarc = tags.get('p') if tags.get('p') in ('reject', 'quarantine', 'none') else 'missing'
+        except Exception:
+            dmarc = 'unavailable'
+        return {'spf': mapping_status(spf), 'dmarc': dmarc}
 
     def analyze_with_tip(self, domain, user_id=None):
         # Retained compatibility: a metadata lookup does not imply reputation checks.

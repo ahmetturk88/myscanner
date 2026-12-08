@@ -24,6 +24,7 @@
   .td-step textarea{width:100%;min-height:150px;font:13px/1.55 var(--mono);resize:vertical}
   .td-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .td-to{font:14px var(--mono);color:#e3f1ff;overflow-wrap:anywhere}
+  .td-listed{color:#86efac;font-weight:600;margin-top:8px}
   .td-caution{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.07);color:#fde68a}
   @media (max-width:640px){.td-facts{grid-template-columns:1fr}}
 </style>
@@ -64,6 +65,7 @@
       <section class="pg-card td-step">
         <h3><span class="td-n">{{ loop.index }}</span>{{ target[0] }}</h3>
         <p class="bzp-meta">{{ target[1] }}</p>
+        {% if item.listed %}<p class="td-listed">✓ {{ t.td_already }}</p>{% else %}
         {% if item.to %}<p class="td-to">{{ item.to }}</p>{% endif %}
         <div class="td-row">
           {% if item.mailto %}<a class="pg-btn primary" href="{{ item.mailto }}">{{ t.td_open_mail }}</a>{% endif %}
@@ -74,6 +76,7 @@
         <input type="hidden" id="td-subject-{{ loop.index }}" value="{{ item.subject }}">
         <label class="bzp-meta" for="td-body-{{ loop.index }}">{{ t.td_body }}</label>
         <textarea class="pg-input" id="td-body-{{ loop.index }}" readonly>{{ item.body }}</textarea>
+        {% endif %}
       </section>
       {% endfor %}
     </div>

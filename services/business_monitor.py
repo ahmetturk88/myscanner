@@ -8,7 +8,9 @@ only; the page and the alerts render them in the reader's language.
 
 Sources are the site's own checks: the TLS handshake (ssl_analyzer), the registry
 (RDAP via domain_analyzer), DNS, SPF/DMARC (site_posture), the DNS blocklists of
-the email check, Google Web Risk and URLhaus.
+the email check, Google Web Risk, URLhaus and USOM. URLhaus also tells us when links spreading malware were found
+anywhere on the site in the past 90 days (urlhaus_feed.check_host): the usual sign of a hacked site, reported as its
+own urgent change ("malware_links").
 """
 import json
 from datetime import datetime, timedelta, timezone
@@ -96,7 +98,16 @@ def probe_reputation(domain):
         urlhaus = analyzer.check_urlhaus(url)
     finally:
         analyzer.session.close()
-    return {'web_risk': google, 'urlhaus': urlhaus}
+    from services import urlhaus_feed, usom
+    try:
+        usom_result = usom.check(url)
+    except Exception:
+        usom_result = {'status': 'unavailable'}
+    try:
+        malware_links = urlhaus_feed.check_host(domain)
+    except Exception:
+        malware_links = {'status': 'unavailable'}
+    return {'web_risk': google, 'urlhaus': urlhaus, 'usom': usom_result, 'malware_links': malware_links}
 
 
 PROBES = {'ownership': probe_ownership, 'tls': probe_tls, 'registration': probe_registration, 'dns': probe_dns,
@@ -164,14 +175,18 @@ def read_reputation(report):
         return result('na')
     google = report.get('web_risk') or {}
     urlhaus = report.get('urlhaus') or {}
+    usom_result = report.get('usom') or {}
+    hacked = (report.get('malware_links') or {}).get('status') == 'matched'
     listed = []
+    if usom_result.get('status') == 'matched':
+        listed.append('USOM')
     if google.get('status') == 'matched':
         listed.append('Google Web Risk')
-    if urlhaus.get('coverage_status') == 'matched':
+    if urlhaus.get('coverage_status') == 'matched' or hacked:
         listed.append('URLhaus')
     if listed:
-        return result('bad', lists=listed)
-    if google.get('status') == 'not_found' or urlhaus.get('coverage_status') == 'not_found':
+        return result('bad', lists=listed, malware_links=True) if hacked else result('bad', lists=listed)
+    if 'not_found' in (google.get('status'), urlhaus.get('coverage_status'), usom_result.get('status')):
         return result('ok')
     return result('na')
 
@@ -194,13 +209,15 @@ def changes(previous, current):
         for key in CHECKS[1:]:
             state = current.get(key, {}).get('state')
             if state in ('warn', 'bad'):
-                events.append((f'{key}_{state}', state, _params(key, current[key])))
+                events.append((_problem(key, state, current[key]), state, _params(key, current[key])))
         return events
     for key in CHECKS[1:]:
         before, after = previous.get(key, {}), current.get(key, {})
         old, new = before.get('state'), after.get('state')
         if new in ('warn', 'bad') and old != new and not (old == 'bad' and new == 'warn' and key == 'tls'):
-            events.append((f'{key}_{new}', new, _params(key, after)))
+            events.append((_problem(key, new, after), new, _params(key, after)))
+        elif key == 'reputation' and new == 'bad' and after.get('malware_links') and not before.get('malware_links'):
+            events.append(('malware_links', 'bad', _params(key, after)))  # already listed, and now malware found on it too
         elif new == 'ok' and old in ('warn', 'bad'):
             events.append((f'{key}_fixed', 'good', _params(key, after)))
     tls_old, tls_new = previous.get('tls', {}), current.get('tls', {})
@@ -223,6 +240,13 @@ def changes(previous, current):
     if reg_old.get('registrar') and reg_new.get('registrar') and reg_old['registrar'] != reg_new['registrar']:
         events.append(('registrar_changed', 'warn', {'before': reg_old['registrar'], 'after': reg_new['registrar']}))
     return events
+
+
+def _problem(key, state, value):
+    """The event code for a new problem: malware links found on the site get their own, plainer message."""
+    if key == 'reputation' and state == 'bad' and value.get('malware_links'):
+        return 'malware_links'
+    return f'{key}_{state}'
 
 
 def _params(key, value):

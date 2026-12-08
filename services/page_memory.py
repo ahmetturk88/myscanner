@@ -32,7 +32,7 @@ MATCH_DAYS = 90
 MAX_LOADED = 50000
 RELOAD_EVERY = 300
 
-_cache = {'at': 0.0, 'rows': []}
+_cache = {'at': None, 'rows': []}
 
 
 def _signed(value):
@@ -113,7 +113,7 @@ def _now():
 
 def _memories():
     from models import PageMemory
-    if time.monotonic() - _cache['at'] > RELOAD_EVERY:
+    if _cache['at'] is None or time.monotonic() - _cache['at'] > RELOAD_EVERY:
         rows = PageMemory.query.filter(PageMemory.retired.is_(None)).order_by(PageMemory.last_seen.desc()) \
             .with_entities(PageMemory.id, PageMemory.text_print, PageMemory.dom_print, PageMemory.domain).limit(MAX_LOADED).all()
         _cache.update(at=time.monotonic(), rows=[tuple(r) for r in rows])
@@ -121,7 +121,7 @@ def _memories():
 
 
 def forget_cache():
-    _cache.update(at=0.0, rows=[])
+    _cache.update(at=None, rows=[])  # monotonic time can be near 0 on a fresh machine
 
 
 def best_match(found):

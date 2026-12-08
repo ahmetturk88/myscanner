@@ -94,7 +94,9 @@ def _read_upload(params):
 def _file_scan(params, user_id):
     from services.file_threat_intel import get_file_threat_intel
     from services.file_pdf_receipts import issue_file_pdf_receipt
-    result = get_file_threat_intel().comprehensive_file_scan(_read_upload(params), params['filename'])
+    content = _read_upload(params)
+    result = get_file_threat_intel().comprehensive_file_scan(content, params['filename'])
+    _yara_shadow(content, result)
     # Bind PDF export to this server-generated result and its owner.
     try:
         result['_pdf_receipt'] = issue_file_pdf_receipt(result, str(user_id), current_app.config['SECRET_KEY'])
@@ -104,9 +106,18 @@ def _file_scan(params, user_id):
     return result
 
 
+def _yara_shadow(content, result):
+    """YARA Forge rules in shadow mode (services/yara_forge.py): recorded for /admin/yara, the result is never touched."""
+    from services.yara_forge import observe
+    observe(content, result if isinstance(result, dict) else {})
+
+
 def _file_deep(params, user_id):
     from services.file_deep_analyzer import FileDeepAnalyzer
-    return FileDeepAnalyzer(use_exiftool=True).comprehensive_analysis(_read_upload(params), params['filename'])
+    content = _read_upload(params)
+    result = FileDeepAnalyzer(use_exiftool=True).comprehensive_analysis(content, params['filename'])
+    _yara_shadow(content, result)
+    return result
 
 
 RUNNERS = {'site': _site, 'subdomain_discovery': _subdomain_discovery,

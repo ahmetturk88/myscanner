@@ -148,6 +148,20 @@ def learn_brand_icons(force=False):
         return {'error': type(error).__name__}
 
 
+@celery.task(name='refresh_yara_rules', soft_time_limit=300, time_limit=330)
+def refresh_yara_rules(force=False):
+    """YARA Forge's core rules, with only the repositories whose licence allows our use (services/yara_forge.py), weekly."""
+    from services import yara_forge
+    if not force and yara_forge.fresh():
+        return {'skipped': 'up_to_date'}
+    try:
+        return yara_forge.refresh()
+    except yara_forge.RulesError as error:
+        return {'error': 'RulesError', 'detail': str(error)}
+    except Exception as error:
+        return {'error': type(error).__name__}
+
+
 @celery.task(name='refresh_urlhaus_feed', soft_time_limit=300, time_limit=330)
 def refresh_urlhaus_feed():
     """Download URLhaus's list of malware links into the shared cache (services/urlhaus_feed.py)."""
@@ -174,6 +188,8 @@ def prune_url_screenshots():
         judgements = prune()
         from services.page_memory import prune as prune_memory
         judgements += prune_memory()
+        from services.yara_forge import prune as prune_yara
+        judgements += prune_yara()
         reports = prune_reports()
         from services.saved_reports import prune_chosen
         reports += prune_chosen()
@@ -227,8 +243,10 @@ def scan_file_task(self, file_path, filename, user_id):
         
         analyzer = FileDeepAnalyzer(use_exiftool=True)
         result = analyzer.comprehensive_analysis(file_content, filename)
-        
-        
+        from app import app
+        from services.yara_forge import observe
+        with app.app_context():
+            observe(file_content, result)  # shadow mode: recorded for /admin/yara, the result is never touched
         return {
             'status': 'completed',
             'result': result,

@@ -2115,6 +2115,16 @@ def admin_page_memory():
     return render_template('admin_page_memory.html', stats=stats(min(max(request.args.get('days', 30, type=int) or 30, 1), 90)))
 
 
+@app.route('/admin/yara')
+@login_required
+def admin_yara():
+    """YARA Forge rules in shadow mode: which uploaded files they matched, for deciding whether they may ever count."""
+    if not current_user.is_admin:
+        abort(404)
+    from services.yara_forge import stats
+    return render_template('admin_yara.html', stats=stats(min(max(request.args.get('days', 30, type=int) or 30, 1), 90)))
+
+
 @app.route('/terms')
 def terms():
     return render_template('terms_tr.html' if current_language() == 'tr' else 'terms.html')

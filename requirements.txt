@@ -68,6 +68,7 @@ vine==5.1.0
 wcwidth==0.7.0
 Werkzeug==3.1.9
 WTForms==3.2.2
+yara-python==4.5.4
 zxing-cpp==3.1.1
 resend==2.0.0
 sentry-sdk==2.19.2

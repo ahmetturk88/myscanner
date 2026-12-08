@@ -208,7 +208,11 @@ def reports(row, own, company, email, records, lang='tr', now=None):
     items.append({'key': 'usom', 'link': USOM_URL, 'subject': subject_tr, 'body': body_tr})
     items.append({'key': 'google', 'link': GOOGLE_URL.format(lang='tr' if lang == 'tr' else 'en'), 'subject': subject_en,
                   'body': body_en})
-    return items
+    # A list that already blocks the name needs no report: say so, and keep it last.
+    listed = set((getattr(row, 'listed', None) or '').split(','))
+    for item in items:
+        item['listed'] = {'usom': 'USOM', 'google': 'Google'}.get(item['key']) in listed
+    return sorted(items, key=lambda item: item['listed'])
 
 
 def _safe(function, *args):

@@ -54,6 +54,11 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(row['Kara listeler'], 'Listede yok (1/2 liste yanıt verdi)')
         self.assertEqual(monitor.read_reputation({'web_risk': {'status': 'matched'}, 'urlhaus': {}})['lists'], ['Google Web Risk'])
         self.assertEqual(monitor.read_reputation({'web_risk': {'status': 'unavailable'}, 'urlhaus': {}})['state'], 'na')
+        usom = monitor.read_reputation({'web_risk': {'status': 'not_found'}, 'urlhaus': {}, 'usom': {'status': 'matched'}})
+        self.assertEqual((usom['state'], usom['lists']), ('bad', ['USOM']))
+        hacked = monitor.read_reputation({'web_risk': {'status': 'not_found'}, 'urlhaus': {'coverage_status': 'not_found'},
+                                          'usom': {'status': 'not_found'}, 'malware_links': {'status': 'matched'}})
+        self.assertEqual((hacked['state'], hacked['lists'], hacked['malware_links']), ('bad', ['URLhaus'], True))
 
     def test_score_needs_enough_checks(self):
         self.assertIsNone(monitor.score({'tls': {'state': 'ok'}, 'dns': {'state': 'ok'}}))
@@ -126,6 +131,21 @@ class RunTests(unittest.TestCase):
                          ('registrar_changed', 'warn')} <= codes)
         dns_changes = [p for c, _, p in self.events() if c == 'dns_changed']
         self.assertEqual({p['kind'] for p in dns_changes}, {'A', 'NS'})
+
+    def test_malware_links_on_the_site_are_their_own_urgent_change(self):
+        from services.business_alerts import is_urgent
+        monitor.run_domain(self.domain, probes(), now=T0)
+        BusinessEvent.query.delete()
+        hacked = probes(reputation=lambda d: {'web_risk': {'status': 'not_found'}, 'urlhaus': {'coverage_status': 'not_found'},
+                                              'usom': {'status': 'not_found'}, 'malware_links': {'status': 'matched'}})
+        monitor.run_domain(self.domain, hacked, now=T0 + timedelta(days=1))
+        self.assertEqual([(c, s) for c, s, _ in self.events()], [('malware_links', 'bad')])
+        self.assertTrue(is_urgent(BusinessEvent.query.one()))
+        line = monitor.event_line({'code': 'malware_links', 'params': {'lists': 'URLhaus'}}, CONTENT['tr'])
+        self.assertIn('ele geçirildi', line)
+        BusinessEvent.query.delete()
+        monitor.run_domain(self.domain, probes(), now=T0 + timedelta(days=2))
+        self.assertIn(('reputation_fixed', 'good'), [(c, s) for c, s, _ in self.events()])
 
     def test_a_failing_probe_is_not_a_pass(self):
         def broken(*args):

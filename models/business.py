@@ -160,6 +160,9 @@ class BusinessLookalike(db.Model):
     abuse_host      = db.Column(db.String(254), nullable=True)
     abuse_at        = db.Column(db.DateTime, nullable=True)
     reported_at     = db.Column(db.DateTime, nullable=True)
+    # Threat lists that already block it (USOM, URLhaus, Google), checked daily; None when on none.
+    listed           = db.Column(db.String(60), nullable=True)
+    lists_checked_at = db.Column(db.DateTime, nullable=True)
     __table_args__ = (db.UniqueConstraint('domain_id', 'name', name='uq_business_lookalike_domain_name'),)
 
 

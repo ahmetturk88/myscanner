@@ -90,7 +90,7 @@ class WatchTests(unittest.TestCase):
 
     OWN = {'NS': ['ns1.hosting.example', 'ns2.hosting.example'], 'A': ['198.51.100.1'], 'AAAA': [], 'MX': []}
 
-    def probes(self, existing, live=(), ct=(), records=None, registration=None):
+    def probes(self, existing, live=(), ct=(), records=None, registration=None, listed=None):
         def resolve(name):
             return ['203.0.113.9'] if name in existing else []
         def inspect(name, label):
@@ -103,7 +103,8 @@ class WatchTests(unittest.TestCase):
             return (records or {}).get(name, {'NS': ['ns.elsewhere.example'], 'A': ['203.0.113.9'], 'AAAA': [], 'MX': []})
         def rdap(name):
             return (registration or {}).get(name, {'created': '2015-04-01T00:00:00Z', 'registrar': 'Example Registrar'})
-        return {'resolve': resolve, 'inspect': inspect, 'ct': lambda label: set(ct), 'records': dns_records, 'registration': rdap}
+        return {'resolve': resolve, 'inspect': inspect, 'ct': lambda label: set(ct), 'records': dns_records, 'registration': rdap,
+                'lists': lambda name: (listed or {}).get(name, [])}
 
     def test_new_imitations_are_recorded_once_with_their_risk(self):
         found = look.run_lookalikes(self.domain, self.probes({'magazam.com', 'magazam-giris.com', 'magazam-login.xyz'},
@@ -245,6 +246,47 @@ class WatchTests(unittest.TestCase):
         self.assertNotIn('magazam.com ', sent[0][2])
         self.assertNotIn('magazam.com (', sent[0][2])
         self.assertNotIn('magazam.com (', sent[0][3])
+
+
+class ListsAndEarlyWarningTests(WatchTests):
+    def test_a_name_landing_on_a_threat_list_is_reported_once(self):
+        look.run_lookalikes(self.domain, self.probes({'magazam-giris.com'}), now=T0)
+        row = BusinessLookalike.query.filter_by(name='magazam-giris.com').one()
+        self.assertIsNone(row.listed)
+        BusinessEvent.query.delete()
+        found = look.run_lookalikes(self.domain, self.probes({'magazam-giris.com'}, listed={'magazam-giris.com': ['USOM']}),
+                                    now=T0 + timedelta(days=1))
+        self.assertIn(('lookalike_listed', 'good', {'name': 'magazam-giris.com', 'lists': 'USOM'}), found)
+        self.assertEqual(row.listed, 'USOM')
+        again = look.run_lookalikes(self.domain, self.probes({'magazam-giris.com'}, listed={'magazam-giris.com': ['USOM']}),
+                                    now=T0 + timedelta(days=2))
+        self.assertNotIn('lookalike_listed', [code for code, _, _ in again])
+        line = event_line({'code': 'lookalike_listed', 'params': {'name': 'magazam-giris.com', 'lists': 'USOM'}}, CONTENT['tr'])
+        self.assertIn('tehdit listesinde: USOM', line)
+
+    def test_takedown_skips_lists_that_already_block_it(self):
+        from services.business_takedown import reports
+        row = BusinessLookalike(domain_id=self.domain.id, name='magazam-giris.com', listed='USOM', abuse_registrar='abuse@r.example', first_seen=T0)
+        items = reports(row, 'magazam.com.tr', 'Magazam', 'owner@look.invalid', {}, 'tr', now=T0)
+        self.assertEqual([(i['key'], i['listed']) for i in items], [('registrar', False), ('google', False), ('usom', True)])
+
+    def test_a_public_lookup_of_an_imitation_warns_the_owner_without_saying_who(self):
+        from services.business_alerts import is_urgent
+        self.assertEqual(look.note_public_lookup('www.magazam-giris.com', now=T0), 1)
+        row = BusinessLookalike.query.filter_by(name='magazam-giris.com').one()
+        self.assertEqual((row.source, row.status, row.risk), ('lookup', 'open', 'medium'))
+        event = BusinessEvent.query.one()
+        self.assertEqual((event.code, event.params), ('lookalike_checked', '{"name": "magazam-giris.com"}'))
+        self.assertTrue(is_urgent(event))
+        self.assertEqual(look.note_public_lookup('magazam-giris.com', now=T0 + timedelta(days=1)), 0)  # quiet for 3 days
+        self.assertEqual(look.note_public_lookup('magazam-giris.com', now=T0 + timedelta(days=4)), 1)
+        for other in ('magazam.com.tr', 'other-shop.com', 'magazam.github.io'):
+            self.assertEqual(look.note_public_lookup(other, now=T0 + timedelta(days=9)), 0, other)
+        self.assertEqual(look.note_public_lookup('magazarn.com', now=T0 + timedelta(days=9)), 1)  # look-alike letters
+        row.status = 'dismissed'
+        db.session.commit()
+        self.assertEqual(look.note_public_lookup('magazam-giris.com', now=T0 + timedelta(days=20)), 0)
+        self.assertEqual(look.note_public_lookup_safely(None), 0)
 
 
 if __name__ == '__main__':

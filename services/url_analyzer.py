@@ -722,6 +722,33 @@ class URLDeepAnalyzer:
     # 8. فحص OSINT (URLhaus)
     # ================================================================
 
+    URLHAUS_ATTEMPTS = 2
+    URLHAUS_RETRY_PAUSE = 1.0
+
+    def _urlhaus_post(self, url, key):
+        """The API's answer, asked again once after a dropped connection, a timeout or a busy server
+        (429 or 5xx); None when no answer came. A rejected key is never retried."""
+        for attempt in range(self.URLHAUS_ATTEMPTS):
+            if attempt:
+                time.sleep(self.URLHAUS_RETRY_PAUSE)
+            try:
+                resp = self.session.post('https://urlhaus-api.abuse.ch/v1/url/', data={'url': url},
+                                         headers={'Auth-Key': key}, allow_redirects=False, timeout=10)
+            except UnsafeTargetError:
+                raise
+            except Exception:
+                continue
+            if resp.status_code == 429 or resp.status_code >= 500:
+                if attempt + 1 < self.URLHAUS_ATTEMPTS:
+                    continue
+            if resp.status_code == 200:
+                try:
+                    resp.json()
+                except ValueError:
+                    continue  # a cut-off answer
+            return resp
+        return None
+
     def check_urlhaus(self, url: str) -> Dict[str, Any]:
         """فحص الرابط ضد URLhaus API"""
         result = {
@@ -754,15 +781,12 @@ class URLDeepAnalyzer:
             return result
         result['coverage_reason'] = 'provider_unavailable'
         try:
-            resp = self.session.post(
-                'https://urlhaus-api.abuse.ch/v1/url/',
-                data={'url': url},
-                headers={'Auth-Key': key},
-                allow_redirects=False,
-                timeout=10
-            )
-
-            if resp.status_code == 200:
+            resp = self._urlhaus_post(url, key)
+            if resp is None:
+                logger.warning('URLhaus lookup unavailable')
+                result['coverage_reason'] = 'connection_or_response_error'
+                result['details'] = 'URLhaus lookup unavailable'
+            elif resp.status_code == 200:
                 data = resp.json()
                 if data.get('query_status') == 'ok':
                     result['coverage_status'] = 'matched'
@@ -792,7 +816,7 @@ class URLDeepAnalyzer:
                 result['details'] = 'URLhaus lookup unavailable'
         except UnsafeTargetError:
             raise
-        except Exception as e:
+        except Exception:
             logger.warning('URLhaus lookup unavailable')
             result['coverage_reason'] = 'connection_or_response_error'
             result['details'] = 'URLhaus lookup unavailable'

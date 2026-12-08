@@ -24,11 +24,16 @@ def analyze(content, filename, web_risk=NOT_LISTED):
 
 class FakeAppTests(unittest.TestCase):
     def test_brand_named_app_files_ask_for_review(self):
-        for package, filename, brand in (('com.edevlet.giris', 'app.apk', 'e-Devlet'), ('org.example.app', 'e-Devlet.apk', 'e-Devlet'),
-                                         ('com.ptt.kargotakip', 'takip.apk', 'PTT Kargo'), ('tr.com.garanti.cepsubesi', 'g.apk', 'Garanti BBVA')):
+        for package, filename, brand, title in (
+                ('com.edevlet.giris', 'app.apk', 'e-Devlet', 'A fake e-Devlet app'),  # e-Devlet's real package is known
+                ('org.example.app', 'e-Devlet.apk', 'e-Devlet', 'A fake e-Devlet app'),
+                ('com.ptt.kargotakip', 'takip.apk', 'PTT Kargo', 'The app pretends to be PTT Kargo'),  # unknown: not judged
+                ('tr.com.garanti.cepsubesi', 'g.apk', 'Garanti BBVA', 'A fake Garanti BBVA app'),
+                ('com.garanti.cepsubesi', 'Garanti.apk', 'Garanti BBVA', 'It carries the official Garanti BBVA app’s name')):
             result = fi.inspect(file_samples.apk(package, ['android.permission.INTERNET']), filename, {'actual_type': 'zip'})
             self.assertTrue(result['raises_review'], filename)
-            self.assertEqual(result['findings'][0]['title'], 'The app pretends to be ' + brand)
+            self.assertFalse(result['raises_risk'], filename)  # a name alone is not enough for high risk
+            self.assertEqual(result['findings'][0]['title'], title)
             self.assertEqual(result['facts']['brand'], brand)
 
     def test_ordinary_names_are_not_brands(self):
@@ -43,12 +48,14 @@ class FakeAppTests(unittest.TestCase):
     def test_fake_edevlet_app_report(self):
         data = file_samples.apk('com.edevlet.giris', ['android.permission.BIND_ACCESSIBILITY_SERVICE', 'android.permission.INTERNET'])
         report, plain, _ = analyze(data, 'e-Devlet.apk')
-        self.assertEqual(report['verdict'], 'suspicious')
-        self.assertEqual(plain['tone'], 'caution')
-        self.assertEqual(plain['reasons'][0]['title'], 'The app pretends to be e-Devlet')
+        self.assertEqual(report['verdict'], 'high_risk')  # a fake e-Devlet package that asks for accessibility
+        self.assertEqual(plain['tone'], 'danger')
+        self.assertEqual(plain['reasons'][0]['title'], 'A fake e-Devlet app')
+        self.assertIn('banking malware', plain['summary'])
         turkish = translate_plain(plain, 'tr')
-        self.assertEqual(turkish['reasons'][0]['title'], 'Uygulama kendini e-Devlet gibi gösteriyor')
-        self.assertIn("Google Play'de", turkish['reasons'][0]['detail'])
+        self.assertEqual(turkish['reasons'][0]['title'], 'Sahte bir e-Devlet uygulaması')
+        self.assertIn('paket adı farklı', turkish['reasons'][0]['detail'])
+        self.assertIn('bankacılık zararlısına', turkish['summary'])
 
 
 class LinkTests(unittest.TestCase):

@@ -1250,6 +1250,10 @@ class FileDeepAnalyzer:
             for item in inspection.get('findings', []):
                 if item.get('level') == 'warn':
                     recommendations.insert(0, '🔍 ' + item['title'] + ': ' + item['detail'])
+            if inspection.get('raises_risk') is True:
+                # Two independent signs of a banking trojan in an app (file-evidence-v7): still not "malicious",
+                # which only a malware library, an antivirus or a listed address confirms.
+                verdict='high_risk';verdict_icon='🔴';severity='high';security_score=min(security_score,25)
         # Links inside the file: address tricks for all, Google Web Risk for the first few (file-evidence-v6).
         from services.file_links import check_links, file_urls
         urls = file_urls(metadata, inspection)
@@ -1263,7 +1267,8 @@ class FileDeepAnalyzer:
         if link_check['listed']:
             first = link_check['listed'][0]
             verdict='malicious';verdict_icon='💀';severity='critical';security_score=min(security_score,20)
-            recommendations.insert(0, f"🚨 A link inside goes to {first['host']}, which Google Web Risk lists as dangerous. Don't open the link or the file.")
+            lister = {'usom': 'USOM', 'urlhaus': 'URLhaus'}.get(first.get('source'), 'Google Web Risk')
+            recommendations.insert(0, f"🚨 A link inside goes to {first['host']}, which {lister} lists as dangerous. Don't open the link or the file.")
         if antivirus.get('status') == 'found':
             signature = antivirus.get('signature') or 'unnamed signature'
             if antivirus.get('kind') == 'malware':

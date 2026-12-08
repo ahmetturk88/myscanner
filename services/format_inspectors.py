@@ -181,7 +181,7 @@ def inspect_apk(content, filename=''):
         manifest = archive.read(info)
     except (KeyError, zipfile.BadZipFile, ValueError, RuntimeError, OSError):
         return _unavailable('apk', 'Manifest unreadable', 'App permissions')
-    package, permissions, sms_receiver, seen = None, [], False, 0
+    package, permissions, sms_receiver, launcher, seen = None, [], False, False, 0
     try:
         for tag, attributes in _Axml(manifest).elements():
             seen += 1
@@ -193,6 +193,8 @@ def inspect_apk(content, filename=''):
                 permissions.append(attributes['permission'])
             elif tag == 'action' and attributes.get('name') == 'android.provider.Telephony.SMS_RECEIVED':
                 sms_receiver = True
+            elif tag == 'category' and attributes.get('name') == 'android.intent.category.LAUNCHER':
+                launcher = True
     except (ValueError, struct.error, IndexError):
         return _unavailable('apk', 'Manifest unreadable', 'App permissions')
     if not seen:
@@ -201,6 +203,15 @@ def inspect_apk(content, filename=''):
         signer = _apk_signer(archive)
     except Exception:  # certificate parsing is best effort
         signer = None
+    from services import apk_code
+    try:
+        code = apk_code.indicators(apk_code.read(archive), package)
+    except Exception:  # a damaged dex never loses the manifest findings
+        code = apk_code.indicators({}, package)
+    try:
+        cert_days = apk_code.certificate_age(archive)
+    except Exception:
+        cert_days = None
     risky = [RISKY_PERMISSIONS[p] for p in dict.fromkeys(permissions) if p in RISKY_PERMISSIONS]
     if sms_receiver and 'read incoming text messages' not in risky:
         risky.append('read incoming text messages')
@@ -215,20 +226,51 @@ def inspect_apk(content, filename=''):
                   f'It can {serious[0]}, and asks for {len(serious) - 1} more risky permissions. Banking malware uses these to steal one-time codes.')
         findings.insert(0, _finding('warn', 'The app asks for risky permissions', detail))
     brand = apk_brand(package, filename)
-    if brand:
+    real = apk_code.official(brand, package) if brand else None
+    impostor = real is False
+    if brand and real:
+        findings.insert(0, _finding('warn', f'It carries the official {brand} app’s name',
+                                    f'App files outside Google Play can be changed copies of the real app. Install {brand} only from Google Play.'))
+    elif impostor:
+        findings.insert(0, _finding('warn', f'A fake {brand} app',
+                                    f'It uses the name {brand}, but it isn’t {brand}’s real app: the real one has another package name. Fake bank apps steal passwords and one-time codes.'))
+    elif brand:
         # Banks, cargo companies and e-Devlet publish their apps only in the app stores.
         findings.insert(0, _finding('warn', 'The app pretends to be ' + brand,
                                     f'It uses the name {brand}. {brand} publishes its app only on Google Play; an app file with its name is a common scam.'))
+    targets = len(code['targets'])
+    if targets >= 2:
+        findings.insert(0, _finding('warn', 'It watches for bank apps',
+                                    f'Its code names {targets} banking and wallet apps. Banking malware does this to show a fake login screen over them.'))
+    if code['telegram']:
+        findings.insert(0, _finding('warn', 'It sends data to a Telegram bot',
+                                    'Its code contains a Telegram bot address. Fake apps use bots to send stolen messages and codes to the scammer.'))
+    hidden = not launcher and bool(serious)
+    if hidden:
+        findings.append(_finding('warn', 'It hides its icon', 'It has no icon to open it with, so it can keep running unnoticed after it is installed.'))
+    if code['packers']:
+        findings.append(_finding('warn' if serious else 'info', 'Its code is packed',
+                                 'Its real code is hidden with a packing tool, which makes it hard for security tools to see what it does.'))
     debug = bool(signer and 'Android Debug' in signer)
     if debug:
         findings.append(_finding('warn', 'Signed with a test key', 'It was signed with Android’s debug key, which real published apps don’t use.'))
-    return {'format': 'apk', 'status': 'assessed',
-            'facts': {'package': package, 'permissions': sorted(set(permissions))[:60], 'risky_capabilities': risky,
-                      'signer': signer, 'receives_sms': sms_receiver, 'brand': brand},
-            # One takeover permission is enough: many banking trojans ask only for accessibility.
-            'findings': findings, 'raises_review': bool(serious or brand or debug),
-            'row': {'name': 'App permissions', 'state': 'warn' if serious else 'ok',
-                    'result': f'{len(serious)} risky' if serious else 'None risky'}}
+    fresh = cert_days is not None and cert_days <= 30 and (brand or serious)
+    if fresh:
+        findings.append(_finding('info', 'A brand-new signature', 'Its signing certificate was made less than a month ago. Real apps keep the same certificate for years.'))
+    # One takeover permission is enough for review: many banking trojans ask only for accessibility. High risk needs
+    # two independent signs: a takeover permission and a fake brand, a bank-app watch list or a Telegram bot.
+    strong = bool(serious) and (impostor or targets >= 2 or code['telegram']) or (impostor and code['telegram'])
+    facts = {'package': package, 'permissions': sorted(set(permissions))[:60], 'risky_capabilities': risky,
+             'signer': signer, 'receives_sms': sms_receiver, 'brand': brand, 'official_package': real,
+             'has_launcher': launcher, 'certificate_age_days': cert_days, 'watched_apps': code['targets'][:20],
+             'telegram_bot': code['telegram'], 'packers': code['packers'], 'loads_code': code['loads_code'],
+             'controls_screen': code['controls_screen'], 'reads_sms_code': code['reads_sms_code'],
+             'code_read': code['dex_read'], 'servers': len(code['urls'])}
+    return {'format': 'apk', 'status': 'assessed', 'facts': facts, 'urls': code['urls'],
+            'findings': findings, 'raises_review': bool(serious or brand or debug or targets >= 2 or code['telegram']),
+            'raises_risk': strong,
+            'row': {'name': 'App permissions', 'state': 'bad' if strong else 'warn' if serious else 'ok',
+                    'result': 'Banking malware signs' if strong else f'{len(serious)} risky' if serious else 'None risky'}}
 
 
 # ---------------------------------------------------------------- Windows programs
@@ -328,11 +370,15 @@ def inspect_archive(names, apps=None):
         findings = [_finding('warn', 'The archive hides a program',
                              f'“{shown}” is a program. Scammers pack programs in archives to get past email filters. Don’t run it.')]
     facts = {'programs': programs[:MAX_LIST * 2], 'apps': []}
+    urls, risk = [], False
     for app in apps:
         inner = app['inspection']
         facts['apps'].append({'name': str(app.get('name', ''))[:200], **(inner.get('facts') or {})})
         findings += [f for f in inner.get('findings') or [] if f.get('level') == 'warn' and f not in findings]
+        urls += [u for u in inner.get('urls') or [] if u not in urls]
+        risk = risk or inner.get('raises_risk') is True
     return {'format': 'archive', 'status': 'assessed', 'facts': facts, 'findings': findings, 'raises_review': True,
+            'raises_risk': risk, 'urls': urls[:200],
             'row': {'name': 'Programs inside', 'state': 'warn', 'result': 'Android app' if app_names or apps else 'Program'}}
 
 

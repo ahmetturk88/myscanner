@@ -84,7 +84,7 @@ def samples():
     """(file name, bytes, expected verdicts)"""
     accessibility = 'android.permission.BIND_ACCESSIBILITY_SERVICE'
     return [
-        ('e-Devlet.apk', apk('com.edevlet.giris', [accessibility, 'android.permission.INTERNET']), {'suspicious'}),
+        ('e-Devlet.apk', apk('com.edevlet.giris', [accessibility, 'android.permission.INTERNET']), {'high_risk'}),  # fake package + takeover
         ('Kargo Takip.apk', apk('com.ptt.kargotakip', ['android.permission.RECEIVE_SMS']), {'suspicious'}),
         ('notes.apk', apk('org.example.notes', ['android.permission.INTERNET']), {'not_found', 'unknown'}),
         ('Fatura.pdf', pdf_with_link('https://garanti-bbva-giris.xyz/login'), {'suspicious', 'malicious'}),

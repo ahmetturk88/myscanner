@@ -51,8 +51,20 @@ def impersonation(url):
     return None
 
 
+def local_listing(url):
+    """'usom' or 'urlhaus' when our own copy of that list has this address, else None. Never a network call."""
+    from services import urlhaus_feed, usom
+    for name, check in (('usom', usom.check), ('urlhaus', urlhaus_feed.check)):
+        try:
+            if check(url).get('status') == 'matched':
+                return name
+        except Exception as error:
+            logger.warning('Local list lookup failed: %s', type(error).__name__)
+    return None
+
+
 def check_links(urls, lookup=None):
-    """{'status', 'checked', 'listed': [{'host', 'threat_types'}], 'lookalikes': [{'host', 'brand'}]}"""
+    """{'status', 'checked', 'listed': [{'host', 'threat_types', 'source'}], 'lookalikes': [{'host', 'brand'}]}"""
     sites = []
     for url in urls:
         host = _host(url)
@@ -66,6 +78,12 @@ def check_links(urls, lookup=None):
             lookalikes.append({'host': host, 'brand': brand})
     if not sites:
         return {'status': 'no_links', 'checked': 0, 'listed': [], 'lookalikes': []}
+    # Türkiye's USOM list and URLhaus's malware links: our own copies, so every link is checked (file-evidence-v7).
+    listed = []
+    for url in [u for u in urls if _host(u)][:MAX_SITES * 4]:
+        source = local_listing(url)
+        if source and _host(url) not in [item['host'] for item in listed]:
+            listed.append({'host': _host(url), 'threat_types': ['MALWARE' if source == 'urlhaus' else 'LISTED'], 'source': source})
     if lookup is None:
         import requests
         from services.web_risk import check_web_risk
@@ -74,7 +92,7 @@ def check_links(urls, lookup=None):
     # Look-alikes first: they are the links most worth a reputation lookup.
     suspects = {item['host'] for item in lookalikes}
     ordered = sorted(sites, key=lambda site: site[0] not in suspects)[:MAX_LOOKUPS]
-    listed, statuses = [], []
+    statuses = []
     for host, url in ordered:
         try:
             result = lookup(url)
@@ -82,8 +100,8 @@ def check_links(urls, lookup=None):
             logger.warning('Link reputation lookup failed: %s', type(error).__name__)
             result = {'status': 'unavailable', 'threat_types': []}
         statuses.append(result.get('status'))
-        if result.get('status') == 'matched':
-            listed.append({'host': host, 'threat_types': list(result.get('threat_types') or [])})
+        if result.get('status') == 'matched' and host not in [item['host'] for item in listed]:
+            listed.append({'host': host, 'threat_types': list(result.get('threat_types') or []), 'source': 'web_risk'})
     status = ('not_configured' if statuses and all(s == 'not_configured' for s in statuses)
               else 'unavailable' if 'unavailable' in statuses else 'checked')
     return {'status': status, 'checked': len(ordered), 'sites': len(sites), 'listed': listed, 'lookalikes': lookalikes[:8]}

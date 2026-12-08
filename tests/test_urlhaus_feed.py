@@ -18,12 +18,14 @@ LINKS = ['http://evil.example/bin.sh', 'https://drop.example:8443/a/b.exe?x=1', 
          'http://Shared.Host.example/user1/payload.zip'] + [f'http://filler{i}.example/m' for i in range(1200)]
 
 
-def dump(links=LINKS, name='full.csv'):
+def dump(links=LINKS, name='csv.txt', extra=None):
     rows = ''.join(f'"{i}","2026-12-08 09:00:00","{u}","online","","malware_download","elf","https://urlhaus.abuse.ch/url/{i}/","x"\n'
                    for i, u in enumerate(links))
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(name, HEADER + rows)
+        if extra:
+            archive.writestr(extra, 'x')
     return buffer.getvalue()
 
 
@@ -75,7 +77,7 @@ class UrlhausFeedTests(unittest.TestCase):
         urlhaus_feed.refresh(Session(dump()))
         for session in (Session(error=requests.ConnectionError('https://urlhaus-api.abuse.ch/v2/files/exports/k3yS3cret/full.csv.zip')),
                         Session(b'{"status":404}', status=404), Session(b'<html>'), Session(dump(LINKS[:10])),
-                        Session(dump(name='other.txt'))):
+                        Session(dump(extra='readme.txt'))):
             with self.assertRaises(urlhaus_feed.FeedError) as caught:
                 urlhaus_feed.refresh(session)
             self.assertNotIn('k3yS3cret', str(caught.exception))

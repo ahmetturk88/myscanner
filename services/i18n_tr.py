@@ -356,6 +356,14 @@ TR = {
     'It uses a brand name it doesn’t own': 'Kendisine ait olmayan bir marka adını kullanıyor',
     'The address contains a well-known brand’s name, but the site doesn’t belong to that brand.': 'Adreste tanınmış bir markanın adı geçiyor ama site o markaya ait değil.',
     'It uses the {brand} name': '{brand} adını kullanıyor',
+    'It copies a well-known brand’s look': 'Tanınmış bir markanın görünümünü kopyalıyor',
+    'The page uses a well-known brand’s own icon, but the site doesn’t belong to that brand. Scam pages copy a bank’s or a company’s page this way.':
+        'Sayfa tanınmış bir markanın kendi simgesini kullanıyor ama site o markaya ait değil. Dolandırıcılık sayfaları bir bankanın ya da şirketin sayfasını böyle kopyalar.',
+    'It copies {brand}’s look': '{brand} görünümünü kopyalıyor',
+    'The page uses {brand}’s own icon, but it isn’t a {brand} site. Scam pages copy a real page this way.':
+        'Sayfa {brand} markasının kendi simgesini kullanıyor ama bu bir {brand} sitesi değil. Dolandırıcılık sayfaları gerçek bir sayfayı böyle kopyalar.',
+    'The page uses a well-known brand’s own icon, but the site doesn’t belong to that brand.':
+        'Sayfa tanınmış bir markanın kendi simgesini kullanıyor ama site o markaya ait değil.',
     'The address contains “{brand}”, but it isn’t an official {brand} site.': 'Adreste “{brand}” geçiyor ama bu resmi bir {brand} sitesi değil.',
     'On a free hosting service': 'Ücretsiz bir barındırma hizmetinde',
     'Anyone can publish a page there, so the platform’s name says nothing about who made it.': 'Orada herkes sayfa yayınlayabilir; yani platformun adı, sayfayı kimin yaptığını göstermez.',

@@ -898,9 +898,12 @@ class URLDeepAnalyzer:
         """تحليل محتوى الصفحة"""
         status = None
         page_antivirus = None
+        page_url = url
         if html is None:
             try:
                 response = self.session.get(url, timeout=self.timeout)
+                if isinstance(getattr(response, 'url', None), str) and response.url.startswith(('http://', 'https://')):
+                    page_url = response.url  # where redirects ended: its icon is the one a visitor sees
                 download = download_info(response)
                 if download:
                     return {"title": "", "content_risk_score": 0, "status_code": response.status_code,
@@ -1002,6 +1005,21 @@ class URLDeepAnalyzer:
         for script in soup.find_all('script', src=True):
             if len(result["scripts"]) < 20:
                 result["scripts"].append(script['src'])
+
+        # The page's icon, to recognise a copied bank or cargo page by its look (url-evidence-v20).
+        try:
+            from services import brand_icons
+            icon = brand_icons.page_icon(self.session, html, page_url)
+            if icon:
+                result["icon"] = {'sha256': icon['sha256'], 'dhash': icon['dhash'], 'host': icon.get('host', ''),
+                                  'page_host': (urlparse(page_url).hostname or '').lower()}
+                brand = brand_icons.match(icon)
+                if brand:
+                    result["icon"]["brand"] = brand
+        except UnsafeTargetError:
+            pass  # an icon on a private address is simply not read
+        except Exception as e:
+            logger.warning(f"Page icon check failed: {type(e).__name__}")
 
         # A host's own block page (Cloudflare "Suspected Phishing / Malware", url-evidence-v12).
         lowered = html.lower() if isinstance(html, str) else ''

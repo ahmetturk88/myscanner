@@ -83,7 +83,8 @@ def celery_settings(environ=None):
             'prune-url-screenshots-daily': {'task': 'prune_url_screenshots', 'schedule': 86400, 'options': {'queue': 'scans'}},
             'fetch-ioc-sources-hourly': {'task': 'fetch_all_ioc_sources', 'schedule': 3600, 'options': {'queue': 'tip'}},
             # Türkiye's official list of harmful addresses (USOM / Siber Güvenlik Başkanlığı API): a fresh copy once a day (services/usom.py).
-            # URLhaus's list of malware links, on the bulk queue (the worker that holds the URLhaus key): every 30 minutes.
+            # URLhaus's list of malware links, on the bulk queue (the worker that holds the URLhaus key): checked every 30 minutes,
+            # downloaded only when due (the full dump once a day, recent links in between; services/urlhaus_feed.py).
             'refresh-urlhaus-feed': {'task': 'refresh_urlhaus_feed', 'schedule': 1800, 'options': {'queue': 'bulk'}},
             'refresh-usom-list': {'task': 'refresh_usom_list', 'schedule': 86400, 'options': {'queue': 'tip'}},
             'cleanup-expired-iocs-daily': {'task': 'cleanup_expired_iocs', 'schedule': 86400, 'options': {'queue': 'tip'}},

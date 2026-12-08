@@ -24,7 +24,7 @@ BULK_TASKS = ('batch_scan_task', 'bulk_email_task', 'business_monitor_due', 'bus
               'business_weekly_due', 'business_send_digests', 'business_lookalike_due',
               'business_monthly_reports', 'business_uptime_due', 'business_telegram_poll', 'business_test_alert', 'business_admin_notice',
               'judge_url_scan', 'refresh_urlhaus_feed')
-TIP_TASKS = ('refresh_usom_list', 'fetch_ioc_source_task', 'fetch_all_ioc_sources', 'cleanup_expired_iocs',
+TIP_TASKS = ('refresh_usom_list', 'learn_brand_icons', 'fetch_ioc_source_task', 'fetch_all_ioc_sources', 'cleanup_expired_iocs',
              'misp_pull_task', 'misp_push_task', 'initialize_tip_sources')
 
 
@@ -87,6 +87,8 @@ def celery_settings(environ=None):
             'refresh-urlhaus-feed': {'task': 'refresh_urlhaus_feed', 'schedule': 1800, 'options': {'queue': 'bulk'}},
             # Türkiye's official list of harmful addresses (USOM / Siber Güvenlik Başkanlığı API): a fresh copy once a day (services/usom.py).
             'refresh-usom-list': {'task': 'refresh_usom_list', 'schedule': 86400, 'options': {'queue': 'tip'}},
+            # The icons of the brands scam pages copy: checked daily, learned again once a week (services/brand_icons.py).
+            'learn-brand-icons': {'task': 'learn_brand_icons', 'schedule': 86400, 'options': {'queue': 'tip'}},
             'cleanup-expired-iocs-daily': {'task': 'cleanup_expired_iocs', 'schedule': 86400, 'options': {'queue': 'tip'}},
             # MyScanner İşletme: due domains are picked every 15 minutes, so daily checks spread over the day.
             'business-monitor-due': {'task': 'business_monitor_due', 'schedule': 900, 'options': {'queue': 'bulk'}},

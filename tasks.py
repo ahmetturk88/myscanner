@@ -134,6 +134,18 @@ def refresh_usom_list():
         return {'error': type(error).__name__}
 
 
+@celery.task(name='learn_brand_icons', soft_time_limit=900, time_limit=960)
+def learn_brand_icons(force=False):
+    """Fingerprint the icons of the brands scam pages copy (services/brand_icons.py), at most once a week."""
+    from services import brand_icons
+    if not force and brand_icons.fresh():
+        return {'skipped': 'up_to_date'}
+    try:
+        return {'brands': brand_icons.learn()}
+    except Exception as error:
+        return {'error': type(error).__name__}
+
+
 @celery.task(name='refresh_urlhaus_feed', soft_time_limit=300, time_limit=330)
 def refresh_urlhaus_feed():
     """Download URLhaus's list of malware links into the shared cache (services/urlhaus_feed.py)."""

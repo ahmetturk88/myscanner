@@ -5,10 +5,10 @@ from urllib.parse import urlparse
 
 from services.web_risk import MESSAGES as WEB_RISK_MESSAGES
 from services.url_scan_coverage import apply_phishing_evidence
-from services.url_tricks import (IMPERSONATED, address_signals, brands_in_text, email_in_link, kit_path, login_path, other_site,
+from services.url_tricks import (BRANDS, IMPERSONATED, owns, split_host, address_signals, brands_in_text, email_in_link, kit_path, login_path, other_site,
                                  program_in_address, risky_ending)
 
-POLICY_VERSION = 'url-evidence-v19'
+POLICY_VERSION = 'url-evidence-v20'
 PROVIDER_REVIEW = 'A provider reports a threat; confirmation details require review'
 # v10: url.vet's own overall verdict is a threshold over signals we already read
 # one by one (and includes a traffic-rank heuristic that flags small, honest
@@ -102,6 +102,23 @@ def age_days(local, deep, provider):
                   mapping(provider.get('domain_info')).get('age_days')):
         if isinstance(value,int) and not isinstance(value,bool) and value>0:return value
     return None
+
+
+def copied_look(page, url_text):
+    """The brand whose own icon the page shows while its site isn't that brand's (v20), or None."""
+    icon=mapping(page.get('icon'))
+    brand=icon.get('brand')
+    if not isinstance(brand,str) or brand not in BRANDS:
+        return None
+    host=icon.get('page_host') if isinstance(icon.get('page_host'),str) and icon.get('page_host') else None
+    try:
+        host=host or (urlparse(url_text).hostname or '' if isinstance(url_text,str) else '')
+    except ValueError:
+        return None
+    _,registrable,shared=split_host(host.lower().rstrip('.'))
+    if not registrable or '.' not in registrable or (owns(brand,registrable) and not shared):
+        return None
+    return brand
 
 
 def throwaway_signals(local, deep, provider, provider_flag, reasons, signal):
@@ -424,6 +441,11 @@ def _assess(local, deep):
             # A free-host page titled with a brand it doesn't belong to ("WhatsApp Web" on someone.github.io).
             weak.add('brand_in_page')
             signal('content','brand_in_page',6,'The page is titled with a well-known brand’s name, but it is on a free hosting service, not that brand’s site.')
+    look=copied_look(page,url_text) if not established else None
+    if look:
+        # v20: the page wears a brand's own icon on a site that isn't the brand's (a copied bank page).
+        weak.add('brand_look');details.append({'code':'brand_look','brand':look})
+        signal('content','brand_look',15,'The page uses a well-known brand’s own icon, but the site doesn’t belong to that brand.')
     sign_in_link=not established and 'risky_tld' in weak and login_path(url_text)  # a new shop's own /login is normal
     if sign_in_link:
         signal('identity','login_path',6,'The link points to a sign-in or verification page on a site with a cheap ending, the way phishing links are built.')
@@ -491,6 +513,8 @@ def _assess(local, deep):
         elif signs:escalated=escalated or 'suspicious'
     if not confirmed and not escalated and 'redirect_loop' in weak:escalated='suspicious'  # a browser never reaches a page
     if not confirmed and not escalated and 'device_cloaking' in weak:escalated='suspicious'  # computers are shown a decoy
+    if not confirmed and look and escalated!='high_risk':
+        escalated='high_risk' if asks_login or 'collects_details' in weak else escalated or 'suspicious'
     if not confirmed and not escalated and 'brand_in_page' in weak:
         escalated='high_risk' if asks_login or 'collects_details' in weak else 'suspicious'
     if not confirmed and sign_in_link and escalated!='high_risk':escalated='high_risk' if asks_login else escalated or 'suspicious'

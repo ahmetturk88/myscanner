@@ -31,7 +31,7 @@ OFFICIAL_APPS = {
     'Denizbank': {'com.denizbank.mobildeniz'},
     'QNB': {'com.finansbank.mobile.cepsube'},
     'Finansbank': {'com.finansbank.mobile.cepsube'},
-    'Enpara': {'finansbank.enpara'},
+    'Enpara': {'com.enparabank.retail', 'com.enparabank.corporate'},
     'Papara': {'com.mobillium.papara'},
     'e-Devlet': {'tr.gov.turkiye.edevlet.kapisi'},
 }

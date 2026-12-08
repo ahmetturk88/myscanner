@@ -216,7 +216,7 @@ def clear_history(user_id, before=None):
     """Delete a person's finished checks from every tool (all of them, or those older than `before`).
     Scans still running are left alone. Returns how many reports went."""
     from extensions import db
-    from models import AIContext, SavedReport, Scan, UrlJudgement
+    from models import AIContext, PageMemoryMatch, SavedReport, Scan, UrlJudgement
     from services.url_screenshot import remove_screenshot
     query = Scan.query.filter(Scan.user_id == user_id, Scan.status.notin_(('queued', 'running')))
     if before is not None:
@@ -224,6 +224,7 @@ def clear_history(user_id, before=None):
     ids = [row.id for row in query.with_entities(Scan.id)]
     if ids:
         UrlJudgement.query.filter(UrlJudgement.scan_id.in_(ids)).delete(synchronize_session=False)
+        PageMemoryMatch.query.filter(PageMemoryMatch.scan_id.in_(ids)).delete(synchronize_session=False)
         AIContext.query.filter(AIContext.source_report_id.in_(ids)).delete(synchronize_session=False)
         Scan.query.filter(Scan.id.in_(ids)).delete(synchronize_session=False)
     saved = SavedReport.query.filter(SavedReport.user_id == user_id)

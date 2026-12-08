@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Page memory (shadow){% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div style="max-width:980px;margin:40px auto;padding:0 16px">
+  <h1>Malicious page memory (shadow) · last {{ stats.days }} days</h1>
+  <p>Remembered kits: <b>{{ stats.active }}</b> (new: <b>{{ stats.learned }}</b>) · Retired: <b>{{ stats.retired_count }}</b> · Scans that matched one: <b>{{ stats.total }}</b></p>
+  <p style="opacity:.75">Nobody sees these matches; they never change a result. A match is a page whose words and layout are those of a page a threat list confirmed. Open each scan: a real scam the scanner missed counts for turning it on, a normal page against. A fingerprint seen on a long-established site is retired automatically. Matches are deleted after 90 days.</p>
+  <h2>What the scanner said about the matches</h2>
+  <table style="width:100%;border-collapse:collapse">
+    <thead><tr><th style="text-align:left">Scanner verdict</th><th style="text-align:right">Scans</th></tr></thead>
+    <tbody>
+    {% for verdict, count in stats.verdicts %}<tr style="border-top:1px solid rgba(145,188,220,.2)"><td>{{ verdict }}</td><td style="text-align:right">{{ count }}</td></tr>
+    {% else %}<tr><td colspan="2">No matches yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <h2>Latest matches</h2>
+  <table style="width:100%;border-collapse:collapse">
+    <thead><tr><th style="text-align:left">Scan</th><th style="text-align:left">Host</th><th style="text-align:left">Scanner</th><th style="text-align:left">Like</th><th style="text-align:left">How</th><th style="text-align:left">When</th></tr></thead>
+    <tbody>
+    {% for row in stats.matches %}<tr style="border-top:1px solid rgba(145,188,220,.2);vertical-align:top">
+      <td><a href="/result/{{ row.scan_id }}">#{{ row.scan_id }}</a></td><td>{{ row.host }}</td><td>{{ row.scanner }}</td>
+      <td>{{ row.like }}{% if row.source %} · {{ row.source }}{% endif %}{% if row.retired %} · retired (seen on {{ row.retired }}){% endif %}</td>
+      <td>{{ row.how }} · {{ row.distance }} bits</td><td>{{ row.when.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+    {% else %}<tr><td colspan="6">No matches.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <h2>Retired fingerprints</h2>
+  <table style="width:100%;border-collapse:collapse">
+    <thead><tr><th style="text-align:left">Learned from</th><th style="text-align:left">List</th><th style="text-align:left">Also seen on</th></tr></thead>
+    <tbody>
+    {% for row in stats.retired %}<tr style="border-top:1px solid rgba(145,188,220,.2)"><td>{{ row.domain }}</td><td>{{ row.source }}</td><td>{{ row.seen_on }}</td></tr>
+    {% else %}<tr><td colspan="3">None.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p><a href="?days=7">7 days</a> · <a href="?days=30">30 days</a> · <a href="?days=90">90 days</a></p>
+</div>
+{% endblock %}

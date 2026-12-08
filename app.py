@@ -1420,8 +1420,9 @@ def admin_delete_scan(scan_id):
         return jsonify({"error": "Access denied"}), 403
     
     scan = Scan.query.get_or_404(scan_id)
-    from models import UrlJudgement
+    from models import PageMemoryMatch, UrlJudgement
     UrlJudgement.query.filter_by(scan_id=scan_id).delete(synchronize_session=False)
+    PageMemoryMatch.query.filter_by(scan_id=scan_id).delete(synchronize_session=False)
     db.session.delete(scan)
     db.session.commit()
     from services.url_screenshot import remove_screenshot
@@ -2102,6 +2103,16 @@ def admin_url_judge():
         abort(404)
     from services.url_judge import stats
     return render_template('admin_url_judge.html', stats=stats(min(max(request.args.get('days', 30, type=int) or 30, 1), 90)))
+
+
+@app.route('/admin/page-memory')
+@login_required
+def admin_page_memory():
+    """Malicious page memory in shadow mode: which scans matched a known kit, for deciding whether it may ever count."""
+    if not current_user.is_admin:
+        abort(404)
+    from services.page_memory import stats
+    return render_template('admin_page_memory.html', stats=stats(min(max(request.args.get('days', 30, type=int) or 30, 1), 90)))
 
 
 @app.route('/terms')

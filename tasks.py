@@ -140,9 +140,11 @@ def refresh_urlhaus_feed():
     from services.source_switches import source_enabled
     if not source_enabled('urlhaus'):
         return {'skipped': 'disabled_by_operator'}
-    from services.urlhaus_feed import refresh
+    from services.urlhaus_feed import FeedError, refresh
     try:
-        return {'entries': refresh()}
+        return refresh()  # the full dump once a day, the recent export in between; nothing when neither is due
+    except FeedError as error:
+        return {'error': 'FeedError', 'detail': str(error)}  # its message never holds the key
     except Exception as error:
         return {'error': type(error).__name__}
 

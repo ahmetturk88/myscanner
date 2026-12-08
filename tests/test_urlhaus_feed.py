@@ -62,7 +62,7 @@ class UrlhausFeedTests(unittest.TestCase):
         return urlhaus_feed.check(url)['status']
 
     def test_only_the_same_link_matches_whatever_its_scheme(self):
-        self.assertEqual(urlhaus_feed.refresh(Session(dump())), len(LINKS))
+        self.assertEqual(urlhaus_feed.refresh(Session(dump()), 'full'), {'kind': 'full', 'entries': len(LINKS)})
         self.assertEqual(self.status('http://evil.example/bin.sh'), 'matched')
         self.assertEqual(self.status('https://EVIL.example/bin.sh#top'), 'matched')
         self.assertEqual(self.status('http://drop.example:8443/a/b.exe?x=1'), 'matched')
@@ -74,24 +74,24 @@ class UrlhausFeedTests(unittest.TestCase):
 
     def test_the_key_is_never_in_an_error_and_a_bad_download_keeps_the_good_copy(self):
         import requests
-        urlhaus_feed.refresh(Session(dump()))
+        urlhaus_feed.refresh(Session(dump()), 'full')
         for session in (Session(error=requests.ConnectionError('https://urlhaus-api.abuse.ch/v2/files/exports/k3yS3cret/full.csv.zip')),
                         Session(b'{"status":404}', status=404), Session(b'<html>'), Session(dump(LINKS[:10])),
                         Session(dump(extra='readme.txt'))):
             with self.assertRaises(urlhaus_feed.FeedError) as caught:
-                urlhaus_feed.refresh(session)
+                urlhaus_feed.refresh(session, 'full')
             self.assertNotIn('k3yS3cret', str(caught.exception))
             self.assertIsNone(caught.exception.__cause__)
         self.assertEqual(self.status('http://evil.example/bin.sh'), 'matched')  # the good copy stays
         with patch.dict(os.environ, {'URLHAUS_AUTH_KEY': ''}):
             with self.assertRaises(urlhaus_feed.FeedError):
-                urlhaus_feed.refresh(Session(dump()))
+                urlhaus_feed.refresh(Session(dump()), 'full')
 
     def test_a_stale_missing_or_switched_off_copy_is_unavailable(self):
-        urlhaus_feed.refresh(Session(dump()))
+        urlhaus_feed.refresh(Session(dump()), 'full')
         with patch.dict(os.environ, {'MYSCANNER_DISABLED_SOURCES': 'urlhaus'}):
             self.assertEqual(self.status('http://evil.example/bin.sh'), 'unavailable')
-        old = time.time() - 7 * 3600
+        old = time.time() - 31 * 3600
         os.utime(self.path, (old, old))
         self.assertEqual(self.status('http://evil.example/bin.sh'), 'unavailable')
         self.path.unlink()
@@ -100,7 +100,7 @@ class UrlhausFeedTests(unittest.TestCase):
     def test_the_scan_uses_the_copy_first_and_when_the_api_does_not_answer(self):
         import requests
         from services.url_analyzer import URLDeepAnalyzer
-        urlhaus_feed.refresh(Session(dump()))
+        urlhaus_feed.refresh(Session(dump()), 'full')
         analyzer = URLDeepAnalyzer.__new__(URLDeepAnalyzer)
         analyzer.session, analyzer._save_phishing_cache, analyzer.URLHAUS_RETRY_PAUSE = Mock(), Mock(), 0
         listed = analyzer.check_urlhaus('http://evil.example/bin.sh')
@@ -112,6 +112,37 @@ class UrlhausFeedTests(unittest.TestCase):
         self.path.unlink()
         missing = analyzer.check_urlhaus('https://www.turkiye.gov.tr/')
         self.assertEqual((missing['coverage_status'], missing['coverage_reason']), ('unavailable', 'connection_or_response_error'))
+
+
+    def test_one_full_download_a_day_and_recent_links_in_between_never_retried_early(self):
+        full = Session(dump())
+        self.assertEqual(urlhaus_feed.due(), 'full')
+        self.assertEqual(urlhaus_feed.refresh(full)['kind'], 'full')
+        self.assertTrue(full.urls[0].endswith('/full.csv.zip'))
+        self.assertEqual(urlhaus_feed.refresh(full), {'skipped': 'up_to_date'})  # a restart right after does nothing
+        self.assertEqual(len(full.urls), 1)
+        later = time.time() + 7 * 3600
+        self.assertEqual(urlhaus_feed.due(later), 'recent')
+        rows = ''.join(f'"{i}","2026-12-08","http://new{i}.example/x","online","","malware_download","","",""\n' for i in range(150))
+        recent = Session((HEADER + rows).encode())
+        with patch('services.urlhaus_feed.time.time', return_value=later):
+            out = urlhaus_feed.refresh(recent)
+        self.assertEqual(out, {'kind': 'recent', 'entries': len(LINKS) + 150})  # merged into the full dump
+        self.assertTrue(recent.urls[0].endswith('/recent.csv'))
+        self.assertEqual(self.status('http://new3.example/x'), 'matched')
+        self.assertEqual(self.status('http://evil.example/bin.sh'), 'matched')
+        self.assertEqual(urlhaus_feed.due(later + 60), None)
+
+    def test_a_refused_full_download_waits_and_recent_links_fill_in(self):
+        with self.assertRaises(urlhaus_feed.FeedError):
+            urlhaus_feed.refresh(Session(b'{"status":429}', status=429))  # the daily limit
+        self.assertIsNone(urlhaus_feed.due())  # not asked again at once, whatever restarts
+        later = time.time() + 7 * 3600
+        self.assertEqual(urlhaus_feed.due(later), 'full')
+        rows = ''.join(f'"{i}","2026-12-08","http://new{i}.example/x","online","","malware_download","","",""\n' for i in range(150))
+        with patch('services.urlhaus_feed.time.time', return_value=time.time()):
+            self.assertEqual(urlhaus_feed.refresh(Session((HEADER + rows).encode()), 'recent')['entries'], 150)
+        self.assertEqual(self.status('http://new3.example/x'), 'matched')
 
 
 if __name__ == '__main__':

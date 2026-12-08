@@ -974,13 +974,13 @@ TR = {
     'Banking malware signs': 'Bankacılık zararlısı işaretleri',
     'The app talks to a known harmful server': 'Uygulama bilinen zararlı bir sunucuyla iletişim kuruyor',
     'USOM, Türkiye’s national cyber security centre, lists {host}, an address in the app’s code, as harmful.':
-        'Türkiye’nin ulusal siber güvenlik merkezi USOM, uygulamanın kodundaki {host} adresini zararlı olarak listeliyor.',
+        "Türkiye'nin ulusal siber güvenlik merkezi USOM, uygulamanın kodundaki {host} adresini zararlı olarak listeliyor.",
     'URLhaus, a public list of malware sites, lists {host}, an address in the app’s code.':
         'Zararlı yazılım sitelerinin herkese açık listesi URLhaus, uygulamanın kodundaki {host} adresini listeliyor.',
     'Google lists {host}, an address in the app’s code, as dangerous.':
         "Google, uygulamanın kodundaki {host} adresini tehlikeli olarak listeliyor.",
     'USOM, Türkiye’s national cyber security centre, lists {host} as harmful. The file is bait to get you there.':
-        'Türkiye’nin ulusal siber güvenlik merkezi USOM, {host} adresini zararlı olarak listeliyor. Dosya seni oraya götürmek için hazırlanmış bir tuzak.',
+        "Türkiye'nin ulusal siber güvenlik merkezi USOM, {host} adresini zararlı olarak listeliyor. Dosya seni oraya götürmek için hazırlanmış bir tuzak.",
     'URLhaus, a public list of malware sites, lists {host}. The file is bait to get you there.':
         'Zararlı yazılım sitelerinin herkese açık listesi URLhaus, {host} adresini listeliyor. Dosya seni oraya götürmek için hazırlanmış bir tuzak.',
     'The app talks to a server on a list of harmful addresses. Don’t install it.':

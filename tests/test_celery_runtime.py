@@ -44,15 +44,15 @@ class CeleryConfigurationTests(unittest.TestCase):
         for name in SCAN_TASKS:self.assertEqual(c['task_routes'][name]['queue'],'scans')
         for name in TIP_TASKS:self.assertEqual(c['task_routes'][name]['queue'],'tip')
         for name in BULK_TASKS:self.assertEqual(c['task_routes'][name]['queue'],'bulk')
-        self.assertEqual(set(BULK_TASKS),{'batch_scan_task','bulk_email_task','business_monitor_due','business_check_now','business_weekly_due','business_send_digests','business_lookalike_due','business_monthly_reports','business_uptime_due','business_telegram_poll','business_test_alert','business_admin_notice','judge_url_scan'})
+        self.assertEqual(set(BULK_TASKS),{'batch_scan_task','bulk_email_task','business_monitor_due','business_check_now','business_weekly_due','business_send_digests','business_lookalike_due','business_monthly_reports','business_uptime_due','business_telegram_poll','business_test_alert','business_admin_notice','judge_url_scan','refresh_urlhaus_feed'})
     def test_schedule_uses_registered_tip_routes_and_has_no_quota_reset(self):
-        c=celery_settings({});self.assertEqual(len(c["beat_schedule"]),13)
+        c=celery_settings({});self.assertEqual(len(c["beat_schedule"]),14)
         for name,entry in c['beat_schedule'].items():
             if name == 'expire-url-scan-jobs':
                 self.assertEqual(entry['task'],'expire_url_scan_jobs');self.assertEqual(entry['options']['queue'],'scans');self.assertEqual(entry['schedule'],60)
             elif name == 'prune-url-screenshots-daily':
                 self.assertEqual(entry['task'],'prune_url_screenshots');self.assertEqual(entry['options']['queue'],'scans');self.assertEqual(entry['schedule'],86400)
-            elif name.startswith('business-'):
+            elif name.startswith('business-') or name == 'refresh-urlhaus-feed':
                 self.assertIn(entry['task'],BULK_TASKS);self.assertEqual(entry['options']['queue'],'bulk')
             else:self.assertIn(entry['task'],TIP_TASKS);self.assertEqual(entry['options']['queue'],'tip')
         self.assertEqual(c['beat_schedule']['fetch-ioc-sources-hourly']['schedule'],3600)

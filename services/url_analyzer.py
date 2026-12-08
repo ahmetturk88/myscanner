@@ -722,6 +722,33 @@ class URLDeepAnalyzer:
     # 8. فحص OSINT (URLhaus)
     # ================================================================
 
+    URLHAUS_ATTEMPTS = 2
+    URLHAUS_RETRY_PAUSE = 1.0
+
+    def _urlhaus_post(self, url, key):
+        """The API's answer, asked again once after a dropped connection, a timeout or a busy server
+        (429 or 5xx); None when no answer came. A rejected key is never retried."""
+        for attempt in range(self.URLHAUS_ATTEMPTS):
+            if attempt:
+                time.sleep(self.URLHAUS_RETRY_PAUSE)
+            try:
+                resp = self.session.post('https://urlhaus-api.abuse.ch/v1/url/', data={'url': url},
+                                         headers={'Auth-Key': key}, allow_redirects=False, timeout=10)
+            except UnsafeTargetError:
+                raise
+            except Exception:
+                continue
+            if resp.status_code == 429 or resp.status_code >= 500:
+                if attempt + 1 < self.URLHAUS_ATTEMPTS:
+                    continue
+            if resp.status_code == 200:
+                try:
+                    resp.json()
+                except ValueError:
+                    continue  # a cut-off answer
+            return resp
+        return None
+
     def check_urlhaus(self, url: str) -> Dict[str, Any]:
         """فحص الرابط ضد URLhaus API"""
         result = {
@@ -741,6 +768,27 @@ class URLDeepAnalyzer:
         if not source_enabled('urlhaus'):
             result['coverage_reason'] = 'disabled_by_operator'
             return result
+        # Our own copy of URLhaus's list first (services/urlhaus_feed.py): a listed link needs no lookup at all.
+        from services import urlhaus_feed
+        try:
+            local = urlhaus_feed.check(url)
+        except Exception:
+            local = {'status': 'unavailable'}
+        if local['status'] == 'matched':
+            result.update(is_malicious=True, coverage_status='matched', coverage_reason=None, threat='malware_download',
+                          details='Malicious URL detected - Type: malware_download')
+            logger.warning('Malicious URL found in the local URLhaus list')
+            self._save_phishing_cache(urlparse(url).netloc)
+            return result
+        checked = self._urlhaus_lookup(url, result)
+        if checked['coverage_status'] == 'unavailable' and local['status'] == 'not_found':
+            # The live lookup did not answer, but a fresh copy of the list did: the source still covered this link.
+            checked.update(coverage_status='not_found', coverage_reason=None,
+                           details='URL not found in URLhaus database (our copy of the list; the live lookup did not answer)')
+        return checked
+
+    def _urlhaus_lookup(self, url, result):
+        """URLhaus's own lookup, which also knows links older than our copy of the list."""
         key = os.environ.get('URLHAUS_AUTH_KEY', '').strip()
         key_file = os.environ.get('URLHAUS_AUTH_KEY_FILE', '')
         if key_file:
@@ -754,15 +802,12 @@ class URLDeepAnalyzer:
             return result
         result['coverage_reason'] = 'provider_unavailable'
         try:
-            resp = self.session.post(
-                'https://urlhaus-api.abuse.ch/v1/url/',
-                data={'url': url},
-                headers={'Auth-Key': key},
-                allow_redirects=False,
-                timeout=10
-            )
-
-            if resp.status_code == 200:
+            resp = self._urlhaus_post(url, key)
+            if resp is None:
+                logger.warning('URLhaus lookup unavailable')
+                result['coverage_reason'] = 'connection_or_response_error'
+                result['details'] = 'URLhaus lookup unavailable'
+            elif resp.status_code == 200:
                 data = resp.json()
                 if data.get('query_status') == 'ok':
                     result['coverage_status'] = 'matched'
@@ -792,7 +837,7 @@ class URLDeepAnalyzer:
                 result['details'] = 'URLhaus lookup unavailable'
         except UnsafeTargetError:
             raise
-        except Exception as e:
+        except Exception:
             logger.warning('URLhaus lookup unavailable')
             result['coverage_reason'] = 'connection_or_response_error'
             result['details'] = 'URLhaus lookup unavailable'

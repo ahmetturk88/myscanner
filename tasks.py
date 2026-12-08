@@ -134,6 +134,19 @@ def refresh_usom_list():
         return {'error': type(error).__name__}
 
 
+@celery.task(name='refresh_urlhaus_feed', soft_time_limit=300, time_limit=330)
+def refresh_urlhaus_feed():
+    """Download URLhaus's list of malware links into the shared cache (services/urlhaus_feed.py)."""
+    from services.source_switches import source_enabled
+    if not source_enabled('urlhaus'):
+        return {'skipped': 'disabled_by_operator'}
+    from services.urlhaus_feed import refresh
+    try:
+        return {'entries': refresh()}
+    except Exception as error:
+        return {'error': type(error).__name__}
+
+
 @celery.task(name='prune_url_screenshots')
 def prune_url_screenshots():
     from services.url_screenshot import prune_screenshots

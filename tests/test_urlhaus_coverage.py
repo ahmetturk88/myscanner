@@ -5,7 +5,7 @@ from services.url_analyzer import URLDeepAnalyzer
 
 class URLhausCoverageTests(unittest.TestCase):
     def analyzer(self):
-        a=URLDeepAnalyzer.__new__(URLDeepAnalyzer);a.session=Mock();a._save_phishing_cache=Mock();return a
+        a=URLDeepAnalyzer.__new__(URLDeepAnalyzer);a.session=Mock();a._save_phishing_cache=Mock();a.URLHAUS_RETRY_PAUSE=0;return a
     def test_missing_key_skips_network_and_reports_configuration(self):
         a=self.analyzer()
         with patch.dict(os.environ,{'URLHAUS_AUTH_KEY':'','URLHAUS_AUTH_KEY_FILE':''}):r=a.check_urlhaus('https://example.com')
@@ -24,4 +24,19 @@ class URLhausCoverageTests(unittest.TestCase):
         a=self.analyzer();a.session.post.side_effect=RuntimeError('SECRET-key-value')
         with patch.dict(os.environ,{'URLHAUS_AUTH_KEY':'SECRET-key-value','URLHAUS_AUTH_KEY_FILE':''}),self.assertLogs('services.url_analyzer',level='WARNING') as logs:r=a.check_urlhaus('https://example.com')
         self.assertNotIn('SECRET-key-value',str(r)+str(logs.output));self.assertEqual(r['coverage_reason'],'connection_or_response_error')
+    def test_a_dropped_or_busy_answer_is_asked_again_once_and_a_rejected_key_never(self):
+        import requests
+        ok=Mock(status_code=200);ok.json.return_value={'query_status':'no_results'}
+        a=self.analyzer();a.session.post.side_effect=[requests.ConnectionError('reset'),ok]
+        with patch.dict(os.environ,{'URLHAUS_AUTH_KEY':'test-secret','URLHAUS_AUTH_KEY_FILE':''}):r=a.check_urlhaus('https://example.com')
+        self.assertEqual((r['coverage_status'],a.session.post.call_count),('not_found',2))
+        a=self.analyzer();a.session.post.side_effect=[Mock(status_code=503),ok]
+        with patch.dict(os.environ,{'URLHAUS_AUTH_KEY':'test-secret','URLHAUS_AUTH_KEY_FILE':''}):r=a.check_urlhaus('https://example.com')
+        self.assertEqual((r['coverage_status'],a.session.post.call_count),('not_found',2))
+        a=self.analyzer();a.session.post.side_effect=requests.Timeout('slow')
+        with patch.dict(os.environ,{'URLHAUS_AUTH_KEY':'test-secret','URLHAUS_AUTH_KEY_FILE':''}):r=a.check_urlhaus('https://example.com')
+        self.assertEqual((r['coverage_reason'],a.session.post.call_count),('connection_or_response_error',2))
+        a=self.analyzer();a.session.post.return_value.status_code=401
+        with patch.dict(os.environ,{'URLHAUS_AUTH_KEY':'test-secret','URLHAUS_AUTH_KEY_FILE':''}):a.check_urlhaus('https://example.com')
+        self.assertEqual(a.session.post.call_count,1)
 if __name__=='__main__':unittest.main()

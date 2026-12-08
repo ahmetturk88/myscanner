@@ -40,9 +40,9 @@ class NameTests(unittest.TestCase):
 class AppTests(unittest.TestCase):
     def test_app_inside_zip_is_read_like_an_uploaded_app(self):
         report, plain = analyze(zipped([('Fatura/e-Devlet.apk', FAKE_EDEVLET), ('oku.txt', b'hi')]), 'belgeler.zip')
-        self.assertEqual(report['verdict'], 'suspicious')
+        self.assertEqual(report['verdict'], 'high_risk')  # the app inside is a fake e-Devlet asking for accessibility
         titles = [r['title'] for r in plain['reasons']]
-        self.assertEqual(titles[:2], ['The archive hides an Android app', 'The app pretends to be e-Devlet'])
+        self.assertEqual(titles[:2], ['The archive hides an Android app', 'A fake e-Devlet app'])
         self.assertIn(('Programs inside', 'warn', 'Android app'), [(c['name'], c['state'], c['result']) for c in plain['checks']])
         self.assertEqual(plain['actions'][0], 'Install apps only from Google Play, never from a link or a message.')
         turkish = translate_plain(plain, 'tr')

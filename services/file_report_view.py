@@ -91,8 +91,17 @@ def plain_file_report(report):
     elif av_heuristic:
         add('warn', 'Antivirus warning', f'ClamAV flags a risky feature in it ({av_signature}). This is a warning sign, not proof of malware.')
     if listed_links:
-        add('bad', 'A link inside is a known scam site',
-            f'Google lists {listed_links[0]["host"][:80]} as dangerous. The file is bait to get you there.')
+        host, source = listed_links[0]['host'][:80], listed_links[0].get('source')
+        if inspected == 'apk':
+            add('bad', 'The app talks to a known harmful server',
+                f'USOM, Türkiye’s national cyber security centre, lists {host}, an address in the app’s code, as harmful.' if source == 'usom' else
+                f'URLhaus, a public list of malware sites, lists {host}, an address in the app’s code.' if source == 'urlhaus' else
+                f'Google lists {host}, an address in the app’s code, as dangerous.')
+        else:
+            add('bad', 'A link inside is a known scam site',
+                f'USOM, Türkiye’s national cyber security centre, lists {host} as harmful. The file is bait to get you there.' if source == 'usom' else
+                f'URLhaus, a public list of malware sites, lists {host}. The file is bait to get you there.' if source == 'urlhaus' else
+                f'Google lists {host} as dangerous. The file is bait to get you there.')
     elif lookalike_links:
         brand = str(lookalike_links[0].get('brand', ''))[:40]
         add('warn', f'A link pretends to be {brand}', f'{lookalike_links[0]["host"][:80]} isn’t one of {brand}’s sites.')
@@ -145,7 +154,10 @@ def plain_file_report(report):
                    'Didn’t expect this file? Delete it and ask the sender why they sent it.']
     elif tone == 'danger':
         summary = ('It is a known piece of malware. Opening it could infect your device.' if matched or av_malware
-                   else 'It leads to a site Google lists as dangerous. It is bait for a scam.' if listed_links
+                   else 'The app talks to a server on a list of harmful addresses. Don’t install it.' if listed_links and inspected == 'apk'
+                   else 'It leads to a site Google lists as dangerous. It is bait for a scam.' if listed_links and listed_links[0].get('source') in (None, 'web_risk')
+                   else 'It leads to a site on a list of harmful addresses. It is bait for a scam.' if listed_links
+                   else 'It looks like banking malware: a fake or spying app that steals passwords and one-time codes.' if inspection.get('raises_risk') is True
                    else 'It is a program disguised as a document, a common way to spread malware.' if disguise
                    else 'We found strong warning signs. Treat it as dangerous.')
         actions = ['Don’t open or run this file. Delete it.',

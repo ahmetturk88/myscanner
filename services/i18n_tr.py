@@ -949,6 +949,46 @@ TR = {
     'It uses the name {brand}. {brand} publishes its app only on Google Play; an app file with its name is a common scam.':
         "{brand} adını kullanıyor. {brand} uygulamasını yalnızca Google Play'de yayınlar; bu adı taşıyan bir uygulama dosyası yaygın bir dolandırıcılık yöntemidir.",
     'A link inside is a known scam site': 'İçindeki bir bağlantı bilinen bir dolandırıcılık sitesine gidiyor',
+    # What an app's own code shows (file-evidence-v7)
+    'It carries the official {brand} app’s name': 'Resmi {brand} uygulamasının adını taşıyor',
+    'App files outside Google Play can be changed copies of the real app. Install {brand} only from Google Play.':
+        "Google Play dışındaki uygulama dosyaları gerçek uygulamanın değiştirilmiş kopyaları olabilir. {brand} uygulamasını yalnızca Google Play'den yükle.",
+    'A fake {brand} app': 'Sahte bir {brand} uygulaması',
+    'It uses the name {brand}, but it isn’t {brand}’s real app: the real one has another package name. Fake bank apps steal passwords and one-time codes.':
+        '{brand} adını kullanıyor ama gerçek {brand} uygulaması değil: gerçeğinin paket adı farklı. Sahte banka uygulamaları şifreleri ve tek kullanımlık kodları çalar.',
+    'It watches for bank apps': 'Banka uygulamalarını gözlüyor',
+    'Its code names {n} banking and wallet apps. Banking malware does this to show a fake login screen over them.':
+        'Kodunda {n} banka ve cüzdan uygulamasının adı geçiyor. Bankacılık zararlıları bunu, o uygulamaların üzerine sahte bir giriş ekranı açmak için yapar.',
+    'It sends data to a Telegram bot': 'Bir Telegram botuna veri gönderiyor',
+    'Its code contains a Telegram bot address. Fake apps use bots to send stolen messages and codes to the scammer.':
+        'Kodunda bir Telegram bot adresi var. Sahte uygulamalar çalınan mesajları ve kodları dolandırıcıya botlarla gönderir.',
+    'It hides its icon': 'Simgesini gizliyor',
+    'It has no icon to open it with, so it can keep running unnoticed after it is installed.':
+        'Açmak için bir simgesi yok; böylece yüklendikten sonra fark edilmeden çalışmaya devam edebilir.',
+    'Its code is packed': 'Kodu paketlenmiş',
+    'Its real code is hidden with a packing tool, which makes it hard for security tools to see what it does.':
+        'Gerçek kodu bir paketleme aracıyla gizlenmiş; bu, güvenlik araçlarının ne yaptığını görmesini zorlaştırır.',
+    'A brand-new signature': 'Yepyeni bir imza',
+    'Its signing certificate was made less than a month ago. Real apps keep the same certificate for years.':
+        'İmza sertifikası bir aydan kısa süre önce oluşturulmuş. Gerçek uygulamalar aynı sertifikayı yıllarca kullanır.',
+    'Banking malware signs': 'Bankacılık zararlısı işaretleri',
+    'The app talks to a known harmful server': 'Uygulama bilinen zararlı bir sunucuyla iletişim kuruyor',
+    'USOM, Türkiye’s national cyber security centre, lists {host}, an address in the app’s code, as harmful.':
+        'Türkiye’nin ulusal siber güvenlik merkezi USOM, uygulamanın kodundaki {host} adresini zararlı olarak listeliyor.',
+    'URLhaus, a public list of malware sites, lists {host}, an address in the app’s code.':
+        'Zararlı yazılım sitelerinin herkese açık listesi URLhaus, uygulamanın kodundaki {host} adresini listeliyor.',
+    'Google lists {host}, an address in the app’s code, as dangerous.':
+        "Google, uygulamanın kodundaki {host} adresini tehlikeli olarak listeliyor.",
+    'USOM, Türkiye’s national cyber security centre, lists {host} as harmful. The file is bait to get you there.':
+        'Türkiye’nin ulusal siber güvenlik merkezi USOM, {host} adresini zararlı olarak listeliyor. Dosya seni oraya götürmek için hazırlanmış bir tuzak.',
+    'URLhaus, a public list of malware sites, lists {host}. The file is bait to get you there.':
+        'Zararlı yazılım sitelerinin herkese açık listesi URLhaus, {host} adresini listeliyor. Dosya seni oraya götürmek için hazırlanmış bir tuzak.',
+    'The app talks to a server on a list of harmful addresses. Don’t install it.':
+        'Uygulama, zararlı adresler listesindeki bir sunucuyla iletişim kuruyor. Yükleme.',
+    'It leads to a site on a list of harmful addresses. It is bait for a scam.':
+        'Zararlı adresler listesindeki bir siteye götürüyor. Bir dolandırıcılık tuzağı.',
+    'It looks like banking malware: a fake or spying app that steals passwords and one-time codes.':
+        'Bir bankacılık zararlısına benziyor: şifreleri ve tek kullanımlık kodları çalan sahte ya da casus bir uygulama.',
     'Google lists {host} as dangerous. The file is bait to get you there.':
         'Google, {host} adresini tehlikeli olarak listeliyor. Dosya seni oraya götürmek için hazırlanmış bir tuzak.',
     'A link pretends to be {brand}': 'Bir bağlantı kendini {brand} gibi gösteriyor',

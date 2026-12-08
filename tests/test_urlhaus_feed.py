@@ -16,6 +16,7 @@ HEADER = ('################################################################\n'
           '# id,dateadded,url,url_status,last_online,threat,tags,urlhaus_link,reporter\n')
 LINKS = ['http://evil.example/bin.sh', 'https://drop.example:8443/a/b.exe?x=1', 'http://198.51.100.7:50991/i',
          'http://Shared.Host.example/user1/payload.zip'] + [f'http://filler{i}.example/m' for i in range(1200)]
+HOSTS = {u.split('//', 1)[1].split('/', 1)[0].split(':', 1)[0].lower() for u in LINKS}  # each host is kept too
 
 
 def dump(links=LINKS, name='csv.txt', extra=None):
@@ -62,7 +63,7 @@ class UrlhausFeedTests(unittest.TestCase):
         return urlhaus_feed.check(url)['status']
 
     def test_only_the_same_link_matches_whatever_its_scheme(self):
-        self.assertEqual(urlhaus_feed.refresh(Session(dump()), 'full'), {'kind': 'full', 'entries': len(LINKS)})
+        self.assertEqual(urlhaus_feed.refresh(Session(dump()), 'full'), {'kind': 'full', 'entries': len(LINKS) + len(HOSTS)})
         self.assertEqual(self.status('http://evil.example/bin.sh'), 'matched')
         self.assertEqual(self.status('https://EVIL.example/bin.sh#top'), 'matched')
         self.assertEqual(self.status('http://drop.example:8443/a/b.exe?x=1'), 'matched')
@@ -127,11 +128,19 @@ class UrlhausFeedTests(unittest.TestCase):
         recent = Session((HEADER + rows).encode())
         with patch('services.urlhaus_feed.time.time', return_value=later):
             out = urlhaus_feed.refresh(recent)
-        self.assertEqual(out, {'kind': 'recent', 'entries': len(LINKS) + 150})  # merged into the full dump
+        self.assertEqual(out, {'kind': 'recent', 'entries': len(LINKS) + len(HOSTS) + 300})  # merged; each link and its host
         self.assertTrue(recent.urls[0].endswith('/recent.csv'))
         self.assertEqual(self.status('http://new3.example/x'), 'matched')
         self.assertEqual(self.status('http://evil.example/bin.sh'), 'matched')
         self.assertEqual(urlhaus_feed.due(later + 60), None)
+
+    def test_a_host_that_served_malware_links(self):
+        urlhaus_feed.refresh(Session(dump()), 'full')
+        self.assertEqual(urlhaus_feed.check_host('evil.example')['status'], 'matched')
+        self.assertEqual(urlhaus_feed.check_host('EVIL.example.')['status'], 'matched')
+        self.assertEqual(urlhaus_feed.check_host('example')['status'], 'not_found')
+        self.assertEqual(urlhaus_feed.check_host('other.example')['status'], 'not_found')
+        self.assertEqual(self.status('http://evil.example'), 'not_found')  # a host key never matches as a link
 
     def test_a_refused_full_download_waits_and_recent_links_fill_in(self):
         with self.assertRaises(urlhaus_feed.FeedError):
@@ -141,7 +150,7 @@ class UrlhausFeedTests(unittest.TestCase):
         self.assertEqual(urlhaus_feed.due(later), 'full')
         rows = ''.join(f'"{i}","2026-12-08","http://new{i}.example/x","online","","malware_download","","",""\n' for i in range(150))
         with patch('services.urlhaus_feed.time.time', return_value=time.time()):
-            self.assertEqual(urlhaus_feed.refresh(Session((HEADER + rows).encode()), 'recent')['entries'], 150)
+            self.assertEqual(urlhaus_feed.refresh(Session((HEADER + rows).encode()), 'recent')['entries'], 300)
         self.assertEqual(self.status('http://new3.example/x'), 'matched')
 
 

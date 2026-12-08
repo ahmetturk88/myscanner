@@ -8,7 +8,8 @@ partial and failed downloads included, so every attempt is recorded and none is 
 The key is part of the download address, so that address is never logged, never put in an error and never kept.
 
 Only an 8-byte fingerprint of each link is kept (a sorted file of numbers, a few MB), and a link matches only when it
-is the same link: same host, path and query, whatever its scheme. URLhaus's own lookup still runs for each scan, since
+is the same link: same host, path and query, whatever its scheme. Each link's host is kept the same way, so the domain
+lookup can tell that a site served malware links recently (check_host); a host key has no "/", a link key always has. URLhaus's own lookup still runs for each scan, since
 it also knows older links; this copy answers for it when it does not.
 """
 import bisect
@@ -64,6 +65,12 @@ def link_key(url):
         host = f'[{host}]'
     netloc = host if port in (None, 80, 443) else f'{host}:{port}'
     return netloc + (parts.path or '/') + ('?' + parts.query if parts.query else '')
+
+
+def host_key(host):
+    """'host:' + the lower-case host, never confused with a link key (those always carry a '/')."""
+    host = (host or '').lower().rstrip('.') if isinstance(host, str) else ''
+    return 'host:' + host if host and '/' not in host else None
 
 
 def fingerprint(key):
@@ -142,6 +149,9 @@ def parse(data):
             key = link_key(row[column]) if len(row) > column else None
             if key:
                 found.add(fingerprint(key))
+                host = host_key(key.split('/', 1)[0].rsplit(':', 1)[0] if not key.startswith('[') else None)
+                if host:
+                    found.add(fingerprint(host))
     return array('q', sorted(found))
 
 
@@ -257,3 +267,22 @@ def check(url):
     wanted = fingerprint(key)
     at = bisect.bisect_left(hashes, wanted)
     return {'status': 'matched' if at < len(hashes) and hashes[at] == wanted else 'not_found'}
+
+
+def check_host(host):
+    """{'status': 'matched'|'not_found'|'unavailable'}: whether URLhaus listed malware links on this host (or www.)."""
+    from services.source_switches import source_enabled
+    if not source_enabled('urlhaus'):
+        return {'status': 'unavailable', 'reason': 'disabled_by_operator'}
+    hashes = _current()
+    if hashes is None:
+        return {'status': 'unavailable'}
+    host = (host or '').lower().rstrip('.') if isinstance(host, str) else ''
+    for candidate in dict.fromkeys([host, 'www.' + host if host and not host.startswith('www.') else host]):
+        key = host_key(candidate)
+        if key:
+            wanted = fingerprint(key)
+            at = bisect.bisect_left(hashes, wanted)
+            if at < len(hashes) and hashes[at] == wanted:
+                return {'status': 'matched'}
+    return {'status': 'not_found'}

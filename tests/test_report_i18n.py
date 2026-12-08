@@ -23,7 +23,7 @@ from services.url_report_view import REASONS, VERDICTS as URL_VERDICTS, plain_re
 # Values that read the same in both languages: scanned data the fixtures use (brands,
 # hosts, registrars, organisations, places, file types) and numbers, scores and versions.
 NEUTRAL_VALUES = {'PayPal', 'paypal.com', 'Example Registrar', 'Example Hosting', 'Germany', 'PDF', 'ZIP', 'EXE',
-                  'AgentTesla', 'SPF + DMARC', ''}
+                  'AgentTesla', 'SPF + DMARC', 'DNSSEC', ''}
 NEUTRAL = re.compile(r'\d[\d,.]*|\d+/100|TLS ?v?1(\.\d)?|TLSv1')
 
 
@@ -182,6 +182,24 @@ def domain_reports():
                 {'days_until_expiry': 900}, {'days_until_expiry': -3}, {'spf_observation': {'status': 'multiple_records'}},
                 {'coverage': {'whois': 'unavailable'}, 'age_days': None, 'days_until_expiry': None}, {'registrar': ''},
                 {'dns': [{'type': 'A'}]}, {'dns': [{'type': 'MX'}]}, {'dns': []}]
+    clean = {'usom': 'not_found', 'web_risk': 'not_found', 'urlhaus': 'not_found'}
+    def rep(**kw):
+        return {'reputation': {'status': 'assessed', 'verdict': 'unknown', 'codes': [], 'brand': None, 'lists': dict(clean),
+                               'malware_host': 'not_found', 'established': False, **kw}}
+    variants += [rep(), rep(lists={**clean, 'web_risk': 'unavailable'}), rep(lists={k: 'unavailable' for k in clean}),
+                 rep(malware_host='matched'), rep(malware_host='matched', established=True), {'reputation': {'status': 'unavailable'}}]
+    variants += [rep(codes=[code], verdict='malicious') for code in ('usom_listed', 'urlhaus_match', 'web_risk_malware',
+                                                                     'web_risk_unwanted_software', 'web_risk_social_engineering')]
+    from services.domain_report_view import NAME_CODES
+    for code in sorted(NAME_CODES):
+        for verdict in ('suspicious', 'high_risk'):
+            variants += [rep(codes=[code], verdict=verdict), rep(codes=[code, 'risky_tld'], verdict=verdict, brand='Garanti BBVA')]
+    variants += [{**rep(), 'official_brand': 'Akbank'}, {**rep(codes=['usom_listed']), 'official_brand': 'Akbank'},
+                 {**rep(), 'official_brand': 'Akbank', 'age_days': 4},
+                 {**rep(), 'hosting': {'org': 'Example Hosting', 'country': 'Germany'}, 'dnssec': True},
+                 {**rep(), 'dnssec': False}]
+    variants += [{**rep(), 'email_protection': {'dmarc': value}} for value in ('reject', 'quarantine', 'none', 'missing', 'unavailable')]
+    variants += [{**rep(), 'email_protection': {'dmarc': 'none'}, 'dns': []}]
     for change in variants:
         yield plain_domain_report(ip_domain_fixtures.domain(**change))
     yield plain_domain_report({'domain': 'gogle.cm', 'verdict': 'no_domain', 'dns': [], 'coverage': {'whois': 'not_found'}})

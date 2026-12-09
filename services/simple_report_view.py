@@ -438,7 +438,36 @@ def plain_subdomain_report(result):
                 'checks': [check('Domain exists', 'bad', 'No'), check('Subdomains found', 'info', '0')],
                 'tally': f'{checked} names checked' if checked else '', 'share_text': ''}
 
+    # subdomain-evidence-v4: threat lists for each name, takeover evidence, certificate problems.
+    listed = [h for h in result.get('listed') or [] if isinstance(h, str)]
+    takeover = mapping(result.get('takeover'))
+    at_risk = takeover.get('count') if isinstance(takeover.get('count'), int) and not isinstance(takeover.get('count'), bool) else 0
+    risky = [mapping(d) for d in takeover.get('details') or [] if isinstance(d, dict)] if takeover.get('owner') is True else []
+    problems = [mapping(p) for p in result.get('certificate_problems') or [] if isinstance(p, dict) and isinstance(p.get('host'), str)]
+    invalid = [p['host'] for p in problems if p.get('problem') == 'invalid']
+    expiring = [p['host'] for p in problems if p.get('problem') == 'expires_soon']
+    lists = mapping(result.get('lists'))
+    names = lambda hosts: ', '.join(defang(h) for h in hosts[:3]) + (f' (+{len(hosts) - 3})' if len(hosts) > 3 else '')
+
     reasons = []
+    if listed:
+        reasons.append(reason('bad', 'Listed as harmful', f'{names(listed)} ' + ('is' if len(listed) == 1 else 'are')
+                              + ' on a threat list (USOM or URLhaus): likely hacked or used for scams.'))
+    if risky:
+        for item in risky[:3]:
+            host = item.get('host') if isinstance(item.get('host'), str) else ''
+            provider = item.get('provider') if isinstance(item.get('provider'), str) else 'a hosting service'
+            reasons.append(reason('warn', f'{defang(host)} can be taken over',
+                                  f'It points to {provider}, where nothing is set up any more: anyone could claim it there and publish under your name. '
+                                  'Delete the DNS record or set the service up again.'))
+    elif at_risk:
+        reasons.append(reason('warn', 'A subdomain may be open to takeover',
+                              f'{at_risk} name' + (' points' if at_risk == 1 else 's point') + ' to a hosting service where nothing is set up any more. '
+                              'To protect the owner we don’t name it here; the owner sees it here after verifying the domain in İşletme.'))
+    if invalid:
+        reasons.append(reason('warn', 'Broken certificates', f'{names(invalid)}: browsers will show a security warning.'))
+    if expiring:
+        reasons.append(reason('info', 'Certificates expire soon', f'{names(expiring)}: less than 14 days left.'))
     if found:
         reasons.append(reason('info', f'{found} subdomain' + ('' if found == 1 else 's') + ' found',
                               f'{active} answer as websites' + (f', {redirects} redirect elsewhere' if redirects else '') + '.'))
@@ -455,7 +484,22 @@ def plain_subdomain_report(result):
                'If this is your domain, remove subdomains you no longer use: forgotten ones are a common way in for attackers.']
     if wildcard:
         actions.insert(0, 'Treat the list with care: the wildcard makes made-up names look real.')
+    if at_risk and not risky:
+        actions.insert(0, 'If this is your domain, verify it in İşletme to see which name is at risk.')
+    if risky:
+        actions.insert(0, 'Remove the DNS record of each name at risk, or claim it again at the hosting service, today.')
+    if listed:
+        actions.insert(0, 'Don’t open the listed subdomains. If this is your domain, clean the hacked site and ask USOM or URLhaus to remove it.')
     checks = [check('Subdomains found', 'info', str(found)), check('Answer as websites', 'info', str(active))]
+    if 'unavailable' in lists.values():
+        checks.append(check('On threat lists', 'bad', str(len(listed))) if listed else check('On threat lists', 'na', 'Partly checked'))
+    elif lists:
+        checks.append(check('On threat lists', 'bad' if listed else 'ok', str(len(listed)) if listed else 'None'))
+    if 'takeover' in result:
+        checks.append(check('Takeover risk', 'warn' if at_risk else 'ok', str(at_risk) if at_risk else 'None found'))
+    if 'certificate_problems' in result:
+        checks.append(check('Certificate problems', 'warn' if invalid else 'info' if expiring else 'ok',
+                            str(len(invalid) + len(expiring)) if problems else 'None'))
     if redirects:
         checks.append(check('Redirect elsewhere', 'info', str(redirects)))
     if dns_only:
@@ -465,9 +509,19 @@ def plain_subdomain_report(result):
                   else check('Certificate history', 'na', 'Not requested' if ct.get('status') == 'not_requested' else 'Not available'))
     if errors:
         checks.append(check('Lookups that failed', 'na', str(errors)))
-    return {'tone': 'info', 'label': 'DISCOVERY', 'headline': f'{found} subdomain' + ('' if found == 1 else 's') + ' found',
-            'summary': 'This lists names under the domain. It is not a safety check of each one; inspect the ones you don’t recognise.',
+    tone, label, headline = 'info', 'DISCOVERY', f'{found} subdomain' + ('' if found == 1 else 's') + ' found'
+    summary = 'This lists names under the domain. It is not a safety check of each one; inspect the ones you don’t recognise.'
+    if listed:
+        tone, label = 'danger', 'LISTED SUBDOMAIN'
+        headline = f'{len(listed)} subdomain' + (' is' if len(listed) == 1 else 's are') + ' listed as harmful'
+        summary = 'A threat list reports harmful pages under this domain. The main site may be fine, but avoid the listed names.'
+    elif at_risk:
+        tone, label = 'caution', 'TAKEOVER RISK'
+        headline = 'A subdomain can be taken over' if at_risk == 1 else f'{at_risk} subdomains can be taken over'
+        summary = 'A name under this domain points to a hosting service where nothing is set up any more, so someone else could claim it.'
+    return {'tone': tone, 'label': label, 'headline': headline,
+            'summary': summary,
             'url': {'prefix': '', 'host': domain, 'rest': ''},
             'why_title': 'What we found',
-            'reasons': ordered(reasons), 'actions': actions, 'checks': checks, 'tally': f'{checked} names checked' if checked else '',
+            'reasons': ordered(reasons, limit=5), 'actions': actions, 'checks': checks, 'tally': f'{checked} names checked' if checked else '',
             'share_text': ''}

@@ -257,6 +257,26 @@ def accept(token, user):
     return 'accepted'
 
 
+def verified_owner(user_id, domain):
+    """True when this account owns, or is an accepted member of, a workspace with this domain (or its parent) verified."""
+    from models import BusinessDomain, BusinessMember, BusinessWorkspace
+    if not user_id or not isinstance(domain, str) or not domain:
+        return False
+    try:
+        user_id = int(user_id)
+        workspaces = {w.id for w in BusinessWorkspace.query.filter_by(owner_id=user_id).all()}
+        workspaces |= {m.workspace_id for m in BusinessMember.query.filter(BusinessMember.user_id == user_id,
+                                                                           BusinessMember.accepted_at.isnot(None)).all()}
+        if not workspaces:
+            return False
+        domain = domain.lower().rstrip('.')
+        names = [domain] + ['.'.join(domain.split('.')[i:]) for i in range(1, domain.count('.'))]
+        return BusinessDomain.query.filter(BusinessDomain.workspace_id.in_(workspaces), BusinessDomain.domain.in_(names),
+                                           BusinessDomain.verified_at.isnot(None)).first() is not None
+    except Exception:
+        return False  # never show takeover names when ownership can't be confirmed
+
+
 def _owns_domains(user):
     from models import BusinessDomain, BusinessWorkspace
     own = BusinessWorkspace.query.filter_by(owner_id=user.id).first()

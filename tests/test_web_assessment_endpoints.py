@@ -45,7 +45,8 @@ class WebEndpointTests(unittest.TestCase):
             finder.return_value.find_subdomains.return_value={'schema_version':2,'results':[]}
             result=run_evidence_job(kind,params,self.owner)['result']
             self.assertEqual(result.pop('plain')['tone'],'info');self.assertIsInstance(result.pop('ai_receipt'),str)  # signed evidence for the AI
-            self.assertEqual(result,{'schema_version':2,'results':[]})
+            # Takeover names are kept only for the domain's verified owner; this account owns no İşletme domain.
+            self.assertEqual(result,{'schema_version':2,'results':[],'takeover':{'count':0,'owner':False,'details':[]}})
             finder.return_value.find_subdomains.assert_called_once_with('example.com',include_ct=False)
 
     def test_qr_opt_in_is_explicit_and_response_not_cached(self):

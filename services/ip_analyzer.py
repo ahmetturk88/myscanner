@@ -6,6 +6,56 @@ from datetime import datetime, timezone
 from services.safe_http import PublicHTTPSession, _public_address, TargetResolutionError, UnsafeTargetError
 from requests.exceptions import Timeout, ConnectionError
 
+# Big cloud and hosting networks, by words in their network owner's name (DB-IP), for when AbuseIPDB gives no usage type.
+HOSTING_WORDS = ('amazon', 'aws', 'google cloud', 'google llc', 'microsoft', 'azure', 'digitalocean', 'hetzner', 'ovh',
+                 'linode', 'akamai', 'vultr', 'choopa', 'contabo', 'netcup', 'alibaba', 'tencent', 'oracle', 'leaseweb',
+                 'm247', 'cloudflare', 'fastly', 'hostinger', 'scaleway', 'online s.a.s', 'ionos', '1&1', 'godaddy',
+                 'namecheap', 'datacamp', 'cdn77', 'hosting', 'host', 'server', 'cloud', 'data center', 'datacenter',
+                 'colocation', 'vps', 'dedicated', 'radore', 'turhost', 'natro', 'veridyen', 'isimtescil', 'gname')
+PTR_SECONDS = 3
+
+
+def hosting_network(org, usage=None):
+    """True when the address belongs to a hosting or cloud network, None when there is nothing to tell by."""
+    usage = (usage or '').lower()
+    if usage:
+        return 'hosting' in usage or 'data center' in usage or 'content delivery' in usage
+    org = (org or '').lower()
+    if not org:
+        return None
+    return any(word in org for word in HOSTING_WORDS)
+
+
+def reverse_name(ip):
+    """The address's own name (PTR record) from the server's resolver, or None. Bounded: never holds up the lookup."""
+    import socket
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError as Late
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        name = pool.submit(socket.gethostbyaddr, ip).result(timeout=PTR_SECONDS)[0]
+    except (Late, OSError, UnicodeError, ValueError):
+        return None
+    finally:
+        pool.shutdown(wait=False)
+    name = name.rstrip('.').lower() if isinstance(name, str) else ''
+    return name[:253] if name and name != ip and all(c.isalnum() or c in '.-_' for c in name) else None
+
+
+def threat_lists(ip, version):
+    """{'tor', 'drop', 'feodo', 'usom', 'urlhaus'}: each {'status': 'matched'|'not_found'|'unavailable'} from local copies."""
+    from services import ip_lists, urlhaus_feed, usom
+    found = ip_lists.check(ip)
+    try:
+        found['usom'] = usom.check('http://' + (ip if version == 4 else f'[{ip}]') + '/')
+    except Exception:
+        found['usom'] = {'status': 'unavailable'}
+    try:
+        found['urlhaus'] = urlhaus_feed.check_host(ip)
+    except Exception:
+        found['urlhaus'] = {'status': 'unavailable'}
+    return {name: {key: value for key, value in (entry or {}).items() if key in ('status', 'id', 'reason')} for name, entry in found.items()}
+
+
 PRIVATE_ADDRESS = ('This is a private address inside a local network, like a home router or a device on your Wi-Fi. '
                    'Nothing online can look it up. To see what it is, open your router’s list of connected devices.')
 
@@ -99,10 +149,15 @@ class IPAnalyzer:
                 return {'error':(PRIVATE_ADDRESS if address.is_private or address.is_loopback or address.is_link_local
                                  else 'This address is reserved and isn’t used on the public internet, so it can’t be looked up.'),
                         'verdict':'unknown'}
-            result = {'schema_version':2,'ip':ip,'ip_version':address.version,'verdict':'unknown','is_proxy':None,'is_hosting':None,'is_mobile':None,'blacklist_count':None,'blacklist_results':[], 'scope':'Network metadata and AbuseIPDB community reports only; no port scan, target connection, malware execution or safety guarantee.'}
+            result = {'schema_version':2,'ip':ip,'ip_version':address.version,'verdict':'unknown','is_proxy':None,'is_hosting':None,'is_mobile':None,'blacklist_count':None,'blacklist_results':[], 'scope':'Network metadata, local copies of public blocklists and AbuseIPDB community reports; no port scan, target connection, malware execution or safety guarantee.'}
             result.update(self._get_ip_info(ip))
             reputation = self._check_abuseipdb(ip, abuseipdb_api_key) if abuseipdb_api_key else {'status':'not_configured','source':'AbuseIPDB','reason':'api_key_not_configured'}
             result['reputation'] = reputation
+            result['lists'] = threat_lists(ip, address.version)
+            result['ptr'] = reverse_name(ip)
+            result['is_hosting'] = hosting_network(result.get('org'), reputation.get('usage_type'))
+            result['is_tor'] = True if result['lists']['tor']['status'] == 'matched' or reputation.get('is_tor') is True else (
+                False if result['lists']['tor']['status'] == 'not_found' or reputation.get('is_tor') is False else None)
             result['reputation_status'] = reputation['status']
             result['coverage']['reputation'] = reputation['status']
             if reputation['status'] in ('matched','not_found'):

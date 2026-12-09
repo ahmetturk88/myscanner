@@ -136,6 +136,13 @@ def refresh_usom_list():
         return {'error': type(error).__name__}
 
 
+@celery.task(name='refresh_ip_lists', soft_time_limit=300, time_limit=330)
+def refresh_ip_lists():
+    """Download the Tor exit, Spamhaus DROP and Feodo Tracker IP lists into the shared cache (services/ip_lists.py)."""
+    from services.ip_lists import refresh_all
+    return refresh_all()
+
+
 @celery.task(name='learn_brand_icons', soft_time_limit=900, time_limit=960)
 def learn_brand_icons(force=False):
     """Fingerprint the icons of the brands scam pages copy (services/brand_icons.py), at most once a week."""

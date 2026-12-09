@@ -1,8 +1,9 @@
 """Plain-language summary shown at the top of an IP address report.
 
-Built only from AbuseIPDB's community reports and the network metadata the
-lookup returned; the verdict-free lookup gains no new conclusions here. An IP
-is often shared, so reports describe the address, not one person.
+Built from the blocklists checked on our own server (Feodo Tracker, Spamhaus
+DROP, USOM, URLhaus, Tor exits; services/ip_lists.py), AbuseIPDB's community
+reports and the network metadata the lookup returned. An IP is often shared,
+so reports describe the address, not one person.
 """
 from services.url_assessment import mapping
 from services.url_report_view import tally
@@ -14,6 +15,20 @@ def number(value):
 
 def text(value, limit=80):
     return value[:limit] if isinstance(value, str) and value.strip() else ''
+
+
+# The blocklists that make an address dangerous, strongest first: (title, detail, headline, summary).
+LISTS = {
+    'feodo': ('It controls malware', 'abuse.ch’s Feodo Tracker lists it as a server that commands banking malware or botnets right now.',
+              'This address controls malware', 'Security researchers list it as a server that gives orders to malware on infected devices.'),
+    'drop': ('A criminal network', 'Spamhaus lists its network on DROP: networks run by criminals or stolen from their owners.',
+             'This address belongs to a criminal network', 'Spamhaus lists its whole network as run by criminals.'),
+    'usom': ('Listed by USOM', 'Türkiye’s USOM lists this address as harmful (phishing or malware).',
+             'Türkiye’s USOM lists this address as harmful', 'Türkiye’s cyber security authority lists it as harmful.'),
+    'urlhaus': ('It served malware', 'URLhaus recorded malware downloads from this address recently.',
+                'This address served malware', 'Malware was downloaded from this address recently.'),
+}
+LIST_NAMES = {'feodo': 'Feodo Tracker', 'drop': 'Spamhaus DROP', 'usom': 'USOM', 'urlhaus': 'URLhaus'}
 
 
 def plain_ip_report(result):
@@ -31,9 +46,18 @@ def plain_ip_report(result):
     asn = number(result.get('asn'))
     country = text(result.get('country'), 60)
     ip = text(result.get('ip'), 64)
-    hosting = 'hosting' in usage.lower() or 'data center' in usage.lower()
+    hosting = 'hosting' in usage.lower() or 'data center' in usage.lower() or result.get('is_hosting') is True
+    lists = mapping(result.get('lists'))
+    states = {name: mapping(lists.get(name)) for name in LISTS}
+    listed = [name for name in LISTS if states[name].get('status') == 'matched']
+    in_use = [name for name in LISTS if states[name].get('reason') != 'disabled_by_operator']
+    lists_clean = bool(lists) and bool(in_use) and all(states[name].get('status') == 'not_found' for name in in_use)
+    tor = tor or mapping(lists.get('tor')).get('status') == 'matched' or result.get('is_tor') is True
+    ptr = text(result.get('ptr'), 120)
 
-    if not checked:
+    if listed:
+        tone, label, headline = 'danger', 'DANGEROUS', LISTS[listed[0]][2]
+    elif not checked:
         tone, label, headline = 'unknown', 'NOT SURE', 'We couldn’t check this address’s reputation'
     elif status == 'matched' and not discounted and score >= 50:
         tone, label, headline = 'danger', 'BAD REPUTATION', 'This address is often reported for abuse'
@@ -45,6 +69,10 @@ def plain_ip_report(result):
     reasons = []
     def add(kind, title, detail):
         reasons.append({'tone': kind, 'title': title, 'detail': detail})
+    for name in listed:
+        add('bad', LISTS[name][0], LISTS[name][1])
+    if lists_clean:
+        add('ok', 'Not on any blocklist', 'It isn’t on USOM, URLhaus, Feodo Tracker or the other blocklists we check.')
     if not checked:
         add('na', 'Reputation couldn’t be checked', 'The abuse-report service didn’t answer, so we can’t say whether this address is trusted.')
     elif status == 'matched' and not discounted:
@@ -65,7 +93,12 @@ def plain_ip_report(result):
     rank = {'na': 0, 'bad': 1, 'warn': 2, 'ok': 3, 'info': 4}
     reasons = sorted(reasons, key=lambda r: rank[r['tone']])[:4]
 
-    if tone == 'danger':
+    if listed:
+        summary = LISTS[listed[0]][3]
+        actions = ['Block it on your server, firewall or router.',
+                   'Don’t open links or files that come from it.',
+                   'If one of your devices talks to it, scan that device for malware.']
+    elif tone == 'danger':
         summary = 'Many people reported it for attacks, spam or scams in the last 90 days.'
         actions = ['If it is contacting your server or accounts, block it.',
                    'Don’t trust logins, messages or payments coming from it.',
@@ -85,7 +118,15 @@ def plain_ip_report(result):
 
     def check(name, state, value):
         return {'name': name, 'state': state, 'result': value}
-    checks = [
+    if listed:
+        blocklists = check('Blocklists', 'bad', 'Listed: ' + ', '.join(LIST_NAMES[name] for name in listed))
+    elif lists_clean:
+        blocklists = check('Blocklists', 'ok', 'Not listed')
+    elif any(states[name].get('status') == 'not_found' for name in in_use):
+        blocklists = check('Blocklists', 'na', 'Partly checked')
+    else:
+        blocklists = check('Blocklists', 'na', 'Not checked')
+    checks = [blocklists,
         check('Abuse reports', 'na', 'Not checked') if not checked else
         check('Abuse reports', 'ok', 'None') if status == 'not_found' else
         check('Abuse reports', 'info' if discounted else 'bad' if score >= 50 else 'warn', f'{reports} in 90 days'),
@@ -95,12 +136,17 @@ def plain_ip_report(result):
     ]
     if usage:
         checks.append(check('Network type', 'info', usage))
+    elif hosting:
+        checks.append(check('Network type', 'info', 'Hosting or cloud'))
     if owner:
         checks.append(check('Network owner', 'info', owner))
     if country:
         # DB-IP Lite is CC BY 4.0: credit it wherever its location is shown.
         checks.append(check('Approximate location', 'info', country + (' (DB-IP)' if result.get('metadata_source') == 'DB-IP Lite' else '')))
-    share = (f'Warning: MyScanner shows that the IP address {ip} is often reported for abuse.' if tone == 'danger'
+    if ptr:
+        checks.append(check('Reverse name', 'info', ptr))
+    share = (f'Warning: MyScanner found the IP address {ip} on a blocklist of harmful addresses.' if listed
+             else f'Warning: MyScanner shows that the IP address {ip} is often reported for abuse.' if tone == 'danger'
              else f'Careful: MyScanner found warning signs for the IP address {ip}.' if tone == 'caution'
              else f'MyScanner found no abuse reports against the IP address {ip}.' if tone == 'safe'
              else f'MyScanner couldn’t check the reputation of the IP address {ip}.')

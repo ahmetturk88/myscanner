@@ -12,6 +12,7 @@ class IPWorkspaceTests(unittest.TestCase):
     def setUp(self):
         # Location comes from the local DB-IP files; no file is installed in tests.
         patcher=patch.object(ip_location,'lookup',return_value=None);self.lookup=patcher.start();self.addCleanup(patcher.stop)
+        ptr=patch('services.ip_analyzer.reverse_name',return_value=None);ptr.start();self.addCleanup(ptr.stop)
     def analyzer(self):
         a=IPAnalyzer();a.session=Mock();return a
     def test_public_addresses_only_and_close(self):

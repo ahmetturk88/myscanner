@@ -19,7 +19,18 @@ SOURCES = frozenset({
     'openphish',        # OpenPhish feed
     'dbip',             # DB-IP Lite IP location database (local file)
     'usom',             # USOM (TR-CERT) list of harmful addresses (daily copy)
+    'tor_exits',        # the Tor Project's list of exit relays (local copy)
+    'spamhaus_drop',    # Spamhaus DROP list of criminal networks (local copy)
 })
+
+
+# Off until the operator turns them on with MYSCANNER_ENABLED_SOURCES, for example until their terms are read.
+OPT_IN = frozenset({'spamhaus_drop'})
+
+
+def enabled_sources():
+    raw = os.environ.get('MYSCANNER_ENABLED_SOURCES', '')
+    return {name.strip().lower() for name in raw.split(',') if name.strip()}
 
 
 def disabled_sources():
@@ -30,4 +41,6 @@ def disabled_sources():
 def source_enabled(name):
     if name not in SOURCES:
         raise ValueError(f'Unknown data source: {name}')
+    if name in OPT_IN and name not in enabled_sources():
+        return False
     return name not in disabled_sources()

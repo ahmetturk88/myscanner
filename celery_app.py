@@ -24,7 +24,7 @@ BULK_TASKS = ('batch_scan_task', 'bulk_email_task', 'business_monitor_due', 'bus
               'business_weekly_due', 'business_send_digests', 'business_lookalike_due',
               'business_monthly_reports', 'business_uptime_due', 'business_telegram_poll', 'business_test_alert', 'business_admin_notice',
               'judge_url_scan', 'refresh_urlhaus_feed')
-TIP_TASKS = ('refresh_usom_list', 'learn_brand_icons', 'refresh_yara_rules', 'fetch_ioc_source_task', 'fetch_all_ioc_sources', 'cleanup_expired_iocs',
+TIP_TASKS = ('refresh_usom_list', 'refresh_ip_lists', 'learn_brand_icons', 'refresh_yara_rules', 'fetch_ioc_source_task', 'fetch_all_ioc_sources', 'cleanup_expired_iocs',
              'misp_pull_task', 'misp_push_task', 'initialize_tip_sources')
 
 
@@ -87,6 +87,8 @@ def celery_settings(environ=None):
             'refresh-urlhaus-feed': {'task': 'refresh_urlhaus_feed', 'schedule': 1800, 'options': {'queue': 'bulk'}},
             # Türkiye's official list of harmful addresses (USOM / Siber Güvenlik Başkanlığı API): a fresh copy once a day (services/usom.py).
             'refresh-usom-list': {'task': 'refresh_usom_list', 'schedule': 86400, 'options': {'queue': 'tip'}},
+            # Tor exits, Spamhaus DROP and Feodo Tracker IP lists: a fresh copy every 6 hours (services/ip_lists.py).
+            'refresh-ip-lists': {'task': 'refresh_ip_lists', 'schedule': 6 * 3600, 'options': {'queue': 'tip'}},
             # The icons of the brands scam pages copy: checked daily, learned again once a week (services/brand_icons.py).
             'learn-brand-icons': {'task': 'learn_brand_icons', 'schedule': 86400, 'options': {'queue': 'tip'}},
             # YARA Forge's malware rules: checked daily, downloaded again once a week (services/yara_forge.py; shadow mode).

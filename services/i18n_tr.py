@@ -1298,6 +1298,41 @@ TR = {
 
     # ------------------------------------------------------------ IP address (ip_report_view)
     'We couldn’t check this address’s reputation': 'Bu adresin itibarını kontrol edemedik',
+    # blocklists checked on our own server (ip-evidence-v3)
+    'It controls malware': 'Zararlı yazılımları yönetiyor',
+    'abuse.ch’s Feodo Tracker lists it as a server that commands banking malware or botnets right now.':
+        "abuse.ch'nin Feodo Tracker listesi bu adresi şu anda bankacılık zararlılarını ya da botnetleri yöneten bir sunucu olarak gösteriyor.",
+    'This address controls malware': 'Bu adres zararlı yazılımları yönetiyor',
+    'Security researchers list it as a server that gives orders to malware on infected devices.':
+        'Güvenlik araştırmacıları bu adresi, virüslü cihazlardaki zararlı yazılımlara komut veren bir sunucu olarak listeliyor.',
+    'A criminal network': 'Suçlulara ait bir ağ',
+    'Spamhaus lists its network on DROP: networks run by criminals or stolen from their owners.':
+        "Spamhaus bu ağı DROP listesinde gösteriyor: suçluların işlettiği ya da sahiplerinden çalınmış ağlar.",
+    'This address belongs to a criminal network': 'Bu adres suçlulara ait bir ağda',
+    'Spamhaus lists its whole network as run by criminals.': "Spamhaus bu ağın tamamını suçluların işlettiği bir ağ olarak listeliyor.",
+    'Listed by USOM': "USOM'un listesinde",
+    'Türkiye’s USOM lists this address as harmful (phishing or malware).':
+        "USOM bu adresi zararlı olarak listeliyor (oltalama ya da zararlı yazılım).",
+    'Türkiye’s USOM lists this address as harmful': 'USOM bu adresi zararlı olarak listeliyor',
+    'Türkiye’s cyber security authority lists it as harmful.': "Türkiye'nin siber güvenlik kurumu bu adresi zararlı olarak listeliyor.",
+    'It served malware': 'Zararlı yazılım dağıttı',
+    'URLhaus recorded malware downloads from this address recently.': 'URLhaus yakın zamanda bu adresten zararlı yazılım indirildiğini kaydetti.',
+    'This address served malware': 'Bu adres zararlı yazılım dağıttı',
+    'Malware was downloaded from this address recently.': 'Yakın zamanda bu adresten zararlı yazılım indirildi.',
+    'Not on any blocklist': 'Hiçbir kara listede yok',
+    'It isn’t on USOM, URLhaus, Feodo Tracker or the other blocklists we check.':
+        "USOM, URLhaus, Feodo Tracker ve kontrol ettiğimiz diğer kara listelerin hiçbirinde yok.",
+    'Block it on your server, firewall or router.': 'Sunucunda, güvenlik duvarında ya da modeminde engelle.',
+    'Don’t open links or files that come from it.': 'Bu adresten gelen bağlantıları ya da dosyaları açma.',
+    'If one of your devices talks to it, scan that device for malware.': 'Cihazlarından biri bu adresle bağlantı kuruyorsa o cihazı zararlı yazılıma karşı tara.',
+    'Blocklists': 'Kara listeler',
+    'Listed: {listed}': 'Listede: {listed}',
+    'Not listed': 'Listede yok',
+    'Partly checked': 'Kısmen kontrol edildi',
+    'Hosting or cloud': 'Barındırma ya da bulut',
+    'Reverse name': 'Ters ad (PTR)',
+    'Warning: MyScanner found the IP address {ip} on a blocklist of harmful addresses. Check addresses free at https://myscanners.com':
+        "Uyarı: MyScanner şu IP adresini zararlı adresler kara listesinde buldu: {ip}. Adresleri ücretsiz kontrol et: https://myscanners.com",
     'This address is often reported for abuse': 'Bu adres sık sık kötüye kullanım nedeniyle bildiriliyor',
     'Reputation couldn’t be checked': 'İtibar kontrol edilemedi',
     'The abuse-report service didn’t answer, so we can’t say whether this address is trusted.':

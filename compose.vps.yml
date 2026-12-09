@@ -27,6 +27,8 @@ x-app: &app
     MOBILE_MIN_BUILD: ${MOBILE_MIN_BUILD:-0}
     # Comma-separated data sources to stop contacting (services/source_switches.py), e.g. urlhaus,abuseipdb.
     MYSCANNER_DISABLED_SOURCES: ${MYSCANNER_DISABLED_SOURCES:-}
+    # Opt-in data sources to turn on (services/source_switches.py OPT_IN), e.g. spamhaus_drop once its terms are read.
+    MYSCANNER_ENABLED_SOURCES: ${MYSCANNER_ENABLED_SOURCES:-}
     # Local DB-IP Lite files for the IP check; fill with scripts/update_dbip.py.
     DBIP_DIRECTORY: /app/geoip
   extra_hosts: [host.docker.internal:host-gateway]

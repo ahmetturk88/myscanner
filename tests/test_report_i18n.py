@@ -23,7 +23,7 @@ from services.url_report_view import REASONS, VERDICTS as URL_VERDICTS, plain_re
 # Values that read the same in both languages: scanned data the fixtures use (brands,
 # hosts, registrars, organisations, places, file types) and numbers, scores and versions.
 NEUTRAL_VALUES = {'PayPal', 'paypal.com', 'Example Registrar', 'Example Hosting', 'Germany', 'PDF', 'ZIP', 'EXE',
-                  'AgentTesla', 'SPF + DMARC', 'DNSSEC', ''}
+                  'AgentTesla', 'SPF + DMARC', 'DNSSEC', 'dns.example.net', ''}
 NEUTRAL = re.compile(r'\d[\d,.]*|\d+/100|TLS ?v?1(\.\d)?|TLSv1')
 
 
@@ -173,6 +173,18 @@ def ip_reports():
         data = ip_domain_fixtures.ip('matched', 60, 3)
         data.update(owner_fields)
         yield plain_ip_report(data)
+    for listed in ('feodo', 'drop', 'usom', 'urlhaus', 'tor'):
+        for status in ('matched', 'unavailable'):
+            data = ip_domain_fixtures.ip(status, 0, 0)
+            data['lists'] = {name: {'status': 'matched' if name == listed else 'not_found'}
+                             for name in ('tor', 'feodo', 'drop', 'usom', 'urlhaus')}
+            data.update(ptr='dns.example.net', is_hosting=True)
+            yield plain_ip_report(data)
+    data = ip_domain_fixtures.ip()
+    data['lists'] = {'feodo': {'status': 'matched'}, 'usom': {'status': 'matched'}, 'drop': {'status': 'unavailable'}}
+    yield plain_ip_report(data)
+    data['lists'] = {'feodo': {'status': 'not_found'}, 'drop': {'status': 'unavailable'}}
+    yield plain_ip_report(data)
     yield plain_ip_report(None)
 
 

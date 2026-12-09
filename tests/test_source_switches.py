@@ -23,8 +23,14 @@ def off(*names):
 
 class SwitchTests(unittest.TestCase):
     def test_all_on_by_default_and_list_is_case_insensitive(self):
-        with patch.dict(os.environ, {'MYSCANNER_DISABLED_SOURCES': ''}):
-            self.assertTrue(all(source_enabled(name) for name in SOURCES))
+        from services.source_switches import OPT_IN
+        with patch.dict(os.environ, {'MYSCANNER_DISABLED_SOURCES': '', 'MYSCANNER_ENABLED_SOURCES': ''}):
+            self.assertTrue(all(source_enabled(name) for name in SOURCES - OPT_IN))
+            self.assertFalse(source_enabled('spamhaus_drop'))  # off until its terms are read
+        with patch.dict(os.environ, {'MYSCANNER_ENABLED_SOURCES': 'Spamhaus_DROP', 'MYSCANNER_DISABLED_SOURCES': ''}):
+            self.assertTrue(source_enabled('spamhaus_drop'))
+        with patch.dict(os.environ, {'MYSCANNER_ENABLED_SOURCES': 'spamhaus_drop', 'MYSCANNER_DISABLED_SOURCES': 'spamhaus_drop'}):
+            self.assertFalse(source_enabled('spamhaus_drop'))  # off wins
         with off('URLhaus ', 'abuseipdb'):
             self.assertFalse(source_enabled('urlhaus'))
             self.assertFalse(source_enabled('abuseipdb'))

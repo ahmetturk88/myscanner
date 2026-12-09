@@ -2,6 +2,7 @@
 
 Runs the same check and summary as the website's SSL tool, but saves nothing and uses no account or quota.
 Run it inside the web container:
+    dc exec -T web python scripts/ssl_check.py --refresh   # download the intermediate certificate list first
     dc exec -T web python scripts/ssl_check.py
     dc exec -T web python scripts/ssl_check.py --why ptt.gov.tr tls-v1-2.badssl.com:1012   # why a check failed
 
@@ -9,7 +10,8 @@ Run it inside the web container:
    printed by name as a false alarm (or a failed check). Owner-side warnings (old TLS versions still on,
    http not redirected) are counted and printed too, since they are true facts, not alarms.
 2. badssl.com, a public test site built for this, serves deliberately broken certificates. Each one must
-   come out NOT SECURE. revoked.badssl.com is a known gap: revocation isn't checked, so it is only printed.
+   come out NOT SECURE. incomplete-chain.badssl.com must come out SECURE with "Intermediate missing" (browsers
+   complete it too). revoked.badssl.com is a known gap: revocation isn't checked, so it is only printed.
 3. The old-version probe is run against badssl's TLS 1.0 / 1.1 / 1.2-only test ports.
 """
 import os
@@ -26,8 +28,8 @@ EVERYDAY = ['google.com', 'youtube.com', 'microsoft.com', 'apple.com', 'wikipedi
             'hurriyet.com.tr', 'sozcu.com.tr', 'sahibinden.com', 'yemeksepeti.com', 'n11.com', 'thy.com',
             'pegasus.com.tr', 'metu.edu.tr', 'itu.edu.tr', 'ptt.gov.tr', 'e-devlet.gov.tr', 'getir.com',
             'migros.com.tr', 'a101.com.tr', 'arcelik.com.tr']
-BROKEN = ['expired.badssl.com', 'wrong.host.badssl.com', 'self-signed.badssl.com', 'untrusted-root.badssl.com',
-          'incomplete-chain.badssl.com']
+BROKEN = ['expired.badssl.com', 'wrong.host.badssl.com', 'self-signed.badssl.com', 'untrusted-root.badssl.com']
+INCOMPLETE = 'incomplete-chain.badssl.com'
 KNOWN_GAP = ['revoked.badssl.com']
 PROTOCOL_PORTS = [('tls-v1-0.badssl.com', 1010, ['TLSv1']), ('tls-v1-1.badssl.com', 1011, ['TLSv1.1']),
                   ('tls-v1-2.badssl.com', 1012, [])]
@@ -104,6 +106,11 @@ def why(target):
 
 
 def main():
+    from services import intermediate_certs
+    if len(sys.argv) > 1 and sys.argv[1] == '--refresh':
+        print(f'intermediate certificates: {intermediate_certs.refresh()}')
+    if not intermediate_certs.available():
+        print('! intermediate certificate list missing or stale: run with --refresh (otherwise once a day)')
     if len(sys.argv) > 2 and sys.argv[1] == '--why':
         for target in sys.argv[2:]:
             why(target)
@@ -144,6 +151,11 @@ def main():
         print(f'{"  " if ok else "! "}{host}: {label} ({(result or {}).get("reason_code")})')
     print(f'Broken: {caught}/{len(BROKEN)} caught')
     failures += len(BROKEN) - caught
+    result, plain, seconds = run(INCOMPLETE)
+    ok = bool(result) and plain['label'] == 'SECURE CONNECTION' and rows(plain).get('Complete chain') == 'Intermediate missing'
+    failures += not ok
+    print(f'{"  " if ok else "! "}{INCOMPLETE}: {plain["label"] if result else plain}, chain {rows(plain).get("Complete chain") if result else "-"} '
+          '(expected SECURE CONNECTION, Intermediate missing)')
     for host in KNOWN_GAP:
         result, plain, seconds = run(host)
         print(f'  known gap {host}: {plain["label"] if result else plain} (revocation is not checked)')

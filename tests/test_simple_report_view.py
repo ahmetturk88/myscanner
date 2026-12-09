@@ -97,6 +97,47 @@ class SSLTests(unittest.TestCase):
         self.assertEqual(plain['label'], 'OUTDATED')
         self.assertEqual(checks(plain)['Encryption'], ('warn', 'TLS 1'))
 
+    def test_v3_rows_for_a_well_run_site(self):
+        plain = plain_ssl_report(ssl(certificate_profile={'validation': 'organization', 'organization': 'Example A.Ş.', 'key_type': 'EC', 'key_bits': 256,
+                                                          'signature_hash': 'sha256', 'weak_key': False, 'weak_signature': False, 'issued_days_ago': 30},
+                                     protocols={'status': 'completed', 'legacy_accepted': []},
+                                     https_policy={'status': 'completed', 'http_available': True, 'redirects_to_https': True, 'hsts': {'max_age': 31536000}}))
+        self.assertEqual(plain['tone'], 'safe')
+        rows = checks(plain)
+        self.assertEqual((rows['Old versions off'], rows['Forces HTTPS'], rows['Verified owner'], rows['Key']),
+                         (('ok', 'Yes'), ('ok', 'Yes, with HSTS'), ('ok', 'Organization: Example A.Ş.'), ('ok', 'EC, 256 bits')))
+        self.assertIn('The certificate authority checked the organization behind it: Example A.Ş.', [r['detail'] for r in plain['reasons']])
+        self.assertIn('This checks the connection only', [r['title'] for r in plain['reasons']])
+
+    def test_v3_owner_side_weaknesses_warn_but_keep_the_connection_private(self):
+        plain = plain_ssl_report(ssl(certificate_profile={'validation': 'domain', 'key_type': 'RSA', 'key_bits': 2048, 'signature_hash': 'sha256', 'issued_days_ago': 1},
+                                     protocols={'status': 'completed', 'legacy_accepted': ['TLSv1', 'TLSv1.1']},
+                                     https_policy={'status': 'completed', 'http_available': True, 'redirects_to_https': False}))
+        self.assertEqual(plain['tone'], 'safe')
+        rows = checks(plain)
+        self.assertEqual((rows['Old versions off'], rows['Forces HTTPS'], rows['Verified owner']),
+                         (('warn', 'TLS 1.0, TLS 1.1 still on'), ('warn', 'No'), ('info', 'Only the domain')))
+        titles = [r['title'] for r in plain['reasons']]
+        self.assertEqual(titles[:2], ['It still accepts old encryption', 'The http version isn’t redirected'])
+        self.assertIn('This checks the connection only', titles)
+
+    def test_v3_weak_key_is_outdated(self):
+        plain = plain_ssl_report(ssl(certificate_profile={'validation': 'unknown', 'key_type': 'RSA', 'key_bits': 1024, 'signature_hash': 'sha1',
+                                                          'weak_key': True, 'weak_signature': True}))
+        self.assertEqual((plain['tone'], plain['label'], plain['headline']), ('caution', 'OUTDATED', 'The certificate uses a weak key'))
+        self.assertEqual(checks(plain)['Key'], ('warn', 'RSA, 1024 bits'))
+        self.assertNotIn('Verified owner', checks(plain))
+
+    def test_v3_observations_are_ignored_after_a_failed_verification(self):
+        plain = plain_ssl_report(ssl(valid=False, reason_code='expired', certificate_profile={'weak_key': True, 'key_type': 'RSA', 'key_bits': 1024},
+                                     protocols={'status': 'completed', 'legacy_accepted': ['TLSv1']}))
+        self.assertEqual(plain['label'], 'NOT SECURE')
+        self.assertFalse({'Old versions off', 'Forces HTTPS', 'Key'} & set(checks(plain)))
+
+    def test_v3_not_checked_rows(self):
+        plain = plain_ssl_report(ssl(protocols={'status': 'partial'}, https_policy={'status': 'unavailable'}))
+        self.assertEqual((checks(plain)['Old versions off'], checks(plain)['Forces HTTPS']), (('na', 'Not checked'), ('na', 'Not checked')))
+
     def test_no_connection(self):
         plain = plain_ssl_report({'domain': 'nope.example', 'valid': None, 'reason_code': 'dns_unavailable', 'checks': []})
         self.assertEqual(plain['tone'], 'unknown')

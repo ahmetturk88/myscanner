@@ -1,0 +1,128 @@
+"""Measure the SSL tool against sites whose answer is known in advance (ssl-evidence-v3).
+
+Runs the same check and summary as the website's SSL tool, but saves nothing and uses no account or quota.
+Run it inside the web container:
+    dc exec -T web python scripts/ssl_check.py
+
+1. Everyday sites must come out SECURE CONNECTION. NOT SECURE, OUTDATED or NOT SURE on one of them is
+   printed by name as a false alarm (or a failed check). Owner-side warnings (old TLS versions still on,
+   http not redirected) are counted and printed too, since they are true facts, not alarms.
+2. badssl.com, a public test site built for this, serves deliberately broken certificates. Each one must
+   come out NOT SECURE. revoked.badssl.com is a known gap: revocation isn't checked, so it is only printed.
+3. The old-version probe is run against badssl's TLS 1.0 / 1.1 / 1.2-only test ports.
+"""
+import os
+import sys
+import time
+from collections import Counter
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+EVERYDAY = ['google.com', 'youtube.com', 'microsoft.com', 'apple.com', 'wikipedia.org', 'github.com', 'cloudflare.com',
+            'amazon.com', 'mozilla.org', 'whatsapp.com', 'instagram.com', 'linkedin.com', 'netflix.com', 'spotify.com',
+            'trendyol.com', 'hepsiburada.com', 'turkiye.gov.tr', 'akbank.com', 'garantibbva.com.tr', 'isbank.com.tr',
+            'ziraatbank.com.tr', 'yapikredi.com.tr', 'turkcell.com.tr', 'vodafone.com.tr', 'turktelekom.com.tr',
+            'hurriyet.com.tr', 'sozcu.com.tr', 'sahibinden.com', 'yemeksepeti.com', 'n11.com', 'thy.com',
+            'pegasus.com.tr', 'metu.edu.tr', 'itu.edu.tr', 'ptt.gov.tr', 'e-devlet.gov.tr', 'getir.com',
+            'migros.com.tr', 'a101.com.tr', 'arcelik.com.tr']
+BROKEN = ['expired.badssl.com', 'wrong.host.badssl.com', 'self-signed.badssl.com', 'untrusted-root.badssl.com',
+          'incomplete-chain.badssl.com']
+KNOWN_GAP = ['revoked.badssl.com']
+PROTOCOL_PORTS = [('tls-v1-0.badssl.com', 1010, ['TLSv1']), ('tls-v1-1.badssl.com', 1011, ['TLSv1.1']),
+                  ('tls-v1-2.badssl.com', 1012, [])]
+
+
+def run(host):
+    from services.simple_report_view import plain_ssl_report
+    from services.ssl_analyzer import SSLAnalyzer
+    started = time.monotonic()
+    try:
+        result = SSLAnalyzer().analyze_certificate(host)
+    except Exception as error:
+        return None, type(error).__name__, time.monotonic() - started
+    return result, plain_ssl_report(result), time.monotonic() - started
+
+
+def test_port(test_port_number):
+    import socket
+    from services.safe_http import validate_public_url
+
+    def connect(host, port=443, timeout=6):
+        family, socktype, protocol, _, address = validate_public_url(f'https://{host}').addresses[0]
+        connection = socket.socket(family, socktype, protocol)
+        connection.settimeout(timeout)
+        try:
+            connection.connect((address[0], test_port_number) + tuple(address[2:]))
+        except BaseException:
+            connection.close()
+            raise
+        return connection
+    return connect
+
+
+def rows(plain):
+    return {c['name']: c['result'] for c in plain.get('checks') or []}
+
+
+def main():
+    failures = 0
+    print('== Everyday sites (must be SECURE CONNECTION)')
+    labels, warnings, timings = Counter(), Counter(), []
+    for host in EVERYDAY:
+        result, plain, seconds = run(host)
+        timings.append(seconds)
+        if result is None:
+            labels['ERROR'] += 1
+            print(f'! {host}: error {plain}')
+            continue
+        labels[plain['label']] += 1
+        checks = rows(plain)
+        notes = {name: checks[name] for name in ('Old versions off', 'Forces HTTPS') if checks.get(name) not in ('Yes', 'Yes, with HSTS', None)}
+        for name, value in notes.items():
+            warnings[f'{name}: {value}'] += 1
+        if plain['label'] != 'SECURE CONNECTION':
+            print(f'! {host}: {plain["label"]} ({result.get("reason_code") or result.get("tls_version")}) {seconds:.1f}s')
+        elif notes:
+            print(f'  {host}: SECURE, ' + ', '.join(f'{k} = {v}' for k, v in notes.items()))
+    alarms = sum(n for label, n in labels.items() if label in ('NOT SECURE', 'OUTDATED'))
+    print(f'Everyday: {labels["SECURE CONNECTION"]}/{len(EVERYDAY)} secure, {alarms} false alarms, labels {dict(labels)}')
+    print(f'Owner-side notes (true facts, not alarms): {dict(warnings) or "none"}')
+    timings.sort()
+    print(f'Time per check: median {timings[len(timings) // 2]:.1f}s, slowest {timings[-1]:.1f}s')
+    failures += alarms
+
+    print('\n== Broken test certificates (must be NOT SECURE)')
+    caught = 0
+    for host in BROKEN:
+        result, plain, seconds = run(host)
+        label = plain['label'] if result else f'error {plain}'
+        ok = label == 'NOT SECURE'
+        caught += ok
+        print(f'{"  " if ok else "! "}{host}: {label} ({(result or {}).get("reason_code")})')
+    print(f'Broken: {caught}/{len(BROKEN)} caught')
+    failures += len(BROKEN) - caught
+    for host in KNOWN_GAP:
+        result, plain, seconds = run(host)
+        print(f'  known gap {host}: {plain["label"] if result else plain} (revocation is not checked)')
+
+    print('\n== Old-version probe (badssl test ports)')
+    from unittest.mock import patch
+    from services.ssl_analyzer import legacy_protocols
+    for host, port, expected in PROTOCOL_PORTS:
+        try:
+            # The tool itself only connects to port 443; here the same public-address check is made on 443
+            # and the connection goes to that checked address on badssl's test port.
+            with patch('services.ssl_analyzer.public_connection', test_port(port)):
+                found = legacy_protocols(host)
+        except Exception as error:
+            found = {'status': type(error).__name__}
+        ok = found.get('status') == 'completed' and found.get('legacy_accepted') == expected
+        failures += not ok
+        print(f'{"  " if ok else "! "}{host}:{port}: accepted {found.get("legacy_accepted")} (expected {expected}), status {found.get("status")}')
+
+    print('\nRESULT:', 'PASS' if failures == 0 else f'FAIL ({failures})')
+    return 0 if failures == 0 else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

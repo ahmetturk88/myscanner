@@ -78,6 +78,16 @@ def ssl_reports():
                   'Certificate revoked', 'Hostname does not match'):  # the analyzer's own titles, for a code we don't list
         yield plain_ssl_report(simple_fixtures.ssl(valid=False, reason_code='other', findings=[{'severity': 'danger', 'title': title}]))
     yield plain_ssl_report(simple_fixtures.ssl(days_remaining=None))
+    profiles = [{'validation': v, 'organization': o, 'key_type': 'RSA', 'key_bits': b, 'signature_hash': h, 'weak_key': b < 2048,
+                 'weak_signature': h == 'sha1', 'issued_days_ago': d}
+                for v, o, b, h, d in (('domain', None, 2048, 'sha256', 40), ('organization', 'Türkiye İş Bankası A.Ş.', 2048, 'sha256', 1),
+                                      ('extended', 'Example Ltd', 4096, 'sha384', 200), ('extended', None, 2048, 'sha256', 9),
+                                      ('individual', None, 2048, 'sha256', 9), ('unknown', None, 1024, 'sha1', 0))]
+    legacies = [{'status': 'completed', 'legacy_accepted': a} for a in ([], ['TLSv1'], ['TLSv1', 'TLSv1.1'])] + [{'status': 'partial'}]
+    policies = [{'status': 'completed', 'http_available': h, 'redirects_to_https': r, 'hsts': t}
+                for h, r, t in ((True, False, None), (True, True, {'max_age': 31536000}), (True, True, None), (False, None, {'max_age': 0}))] + [{'status': 'unavailable'}]
+    for profile, legacy, policy in itertools.product(profiles, legacies, policies):
+        yield plain_ssl_report(simple_fixtures.ssl(certificate_profile=profile, protocols=legacy, https_policy=policy))
     yield plain_ssl_report(simple_fixtures.ssl(valid=False, days_remaining=None, checks=[{'name': 'Validity period', 'status': 'invalid'}]))
     for code in ('dns_unavailable', 'timeout'):
         yield plain_ssl_report({'domain': 'nope.example', 'valid': None, 'reason_code': code, 'checks': []})

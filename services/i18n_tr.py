@@ -683,6 +683,39 @@ TR = {
     '{n} days left': '{n} gün kaldı',
     '{age} left': '{age} kaldı',
     'Encryption': 'Şifreleme',
+    # ssl-evidence-v3
+    'A weak certificate key': 'Zayıf bir sertifika anahtarı',
+    'Its key is {type} {n}-bit, signed with {signature}. Today’s standard is RSA 2048 or EC 256 with SHA-256.':
+        'Anahtarı {type} {n} bit, {signature} ile imzalanmış. Bugünün standardı SHA-256 ile RSA 2048 ya da EC 256.',
+    'Its key or signature uses an outdated algorithm.': 'Anahtarı ya da imzası eskimiş bir algoritma kullanıyor.',
+    'It still accepts old encryption': 'Hâlâ eski şifrelemeyi kabul ediyor',
+    'The server also accepts {version}. These old versions have known weaknesses. Your browser won’t use them; the site owner should turn them off.':
+        'Sunucu {version} sürümlerini de kabul ediyor. Bu eski sürümlerin bilinen zayıflıkları var. Tarayıcın bunları kullanmaz; site sahibi kapatmalı.',
+    'The http version isn’t redirected': "Sitenin http sürümü https'e yönlendirilmiyor",
+    'Opening the address without https:// shows the site unencrypted instead of moving you to the secure version.':
+        "Adresi https:// olmadan açınca site seni güvenli sürüme taşımak yerine şifresiz gösteriyor.",
+    'A checked organization': 'Doğrulanmış bir kuruluş',
+    'The certificate authority checked the organization behind it: {name}.': 'Sertifika otoritesi sitenin arkasındaki kuruluşu doğruladı: {name}.',
+    'A brand-new certificate': 'Yepyeni bir sertifika',
+    'Issued in the last few days. Sites renew certificates often, so this alone means little.':
+        'Son birkaç gün içinde verilmiş. Siteler sertifikalarını sık yeniler, bu yüzden tek başına pek bir şey ifade etmez.',
+    'The certificate uses a weak key': 'Sertifika zayıf bir anahtar kullanıyor',
+    'The certificate is valid, but its key or signature is weaker than today’s standard.':
+        'Sertifika geçerli ama anahtarı ya da imzası bugünün standardından zayıf.',
+    'If it is your site, reissue the certificate with an RSA 2048 or EC 256 key and SHA-256.':
+        'Site senin ise sertifikayı SHA-256 ile RSA 2048 ya da EC 256 anahtarla yeniden çıkar.',
+    'Old versions off': 'Eski sürümler kapalı',
+    '{version} still on': '{version} hâlâ açık',
+    'Forces HTTPS': "HTTPS'i zorunlu kılıyor",
+    'Yes, with HSTS': 'Evet, HSTS ile',
+    'Yes, without HSTS': 'Evet, HSTS olmadan',
+    'Verified owner': 'Doğrulanan sahip',
+    'Organization: {name}': 'Kuruluş: {name}',
+    'An organization': 'Bir kuruluş',
+    'A person': 'Bir kişi',
+    'Only the domain': 'Yalnızca alan adı',
+    'Key': 'Anahtar',
+    '{type}, {n} bits': '{type}, {n} bit',
     'Careful: MyScanner says the connection to {host} isn’t secure. Check sites free at https://myscanners.com':
         "Dikkat: MyScanner'a göre şu sitenin bağlantısı güvenli değil: {host}. Siteleri ücretsiz kontrol et: https://myscanners.com",
     'MyScanner verified the certificate of {host}. Check sites free at https://myscanners.com':

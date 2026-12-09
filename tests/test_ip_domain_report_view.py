@@ -43,6 +43,17 @@ class IPSummaryTests(unittest.TestCase):
         self.assertEqual(plain['reasons'][0]['title'], 'Reports, but discounted')
         self.assertEqual(checks(plain)['Abuse reports'], ('info', '35 in 90 days'))
 
+    def test_a_few_low_confidence_reports_are_not_a_warning(self):
+        # Measured on the server: Wikipedia and Turkish ISP addresses had 1-11 stray reports.
+        plain = plain_ip_report(ip('matched', 12, 11))
+        self.assertEqual(plain['tone'], 'safe')
+        self.assertEqual(plain['reasons'][0]['title'], 'A few reports, low confidence')
+        self.assertIn('only 12/100', plain['reasons'][0]['detail'])
+        self.assertEqual(checks(plain)['Abuse confidence'], ('info', '12/100'))
+        self.assertEqual(plain_ip_report(ip('matched', 25, 3))['tone'], 'caution')
+        self.assertEqual(plain_ip_report(ip('matched', 49, 3))['label'], 'BE CAREFUL')
+        self.assertEqual(plain_ip_report(ip('matched', 12, 11, is_tor=True))['tone'], 'caution')  # Tor still counts
+
     def test_tor_exit_is_a_caution(self):
         plain = plain_ip_report(ip(is_tor=True))
         self.assertEqual(plain['tone'], 'caution')

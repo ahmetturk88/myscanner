@@ -150,6 +150,8 @@ def plain_ssl_report(result):
         if weak:
             reasons.append(reason('warn', 'A weak certificate key', f'Its key is {key_type} {bits}-bit, signed with {str(profile.get("signature_hash") or "?").upper()}. Today’s standard is RSA 2048 or EC 256 with SHA-256.'
                                   if bits else 'Its key or signature uses an outdated algorithm.'))
+        if result.get('legacy_only') is True:
+            reasons.append(reason('warn', 'Only outdated encryption', 'We could connect only after allowing old encryption that current browsers are removing.'))
         if result.get('chain_completed') is True:
             reasons.append(reason('warn', 'An incomplete certificate chain', 'The server doesn’t send its intermediate certificate. Browsers fill the gap, '
                                   'but some apps and older phones will show an error. The site owner should install it.'))
@@ -177,6 +179,10 @@ def plain_ssl_report(result):
         tone, label, headline = 'caution', 'OUTDATED', 'The connection uses old encryption'
         summary = 'The certificate is valid, but the connection used an outdated protocol.'
         actions = ['If it is your site, turn on TLS 1.2 and 1.3 and turn off older versions.']
+    elif valid is True and result.get('legacy_only') is True:
+        tone, label, headline = 'caution', 'OUTDATED', 'The site only offers outdated encryption'
+        summary = 'The certificate is valid, but the server refused every modern option, so newer browsers may refuse to open it.'
+        actions = ['If it is your site, turn on TLS 1.2 or 1.3 with modern (ECDHE) cipher suites.']
     elif valid is True and weak:
         tone, label, headline = 'caution', 'OUTDATED', 'The certificate uses a weak key'
         summary = 'The certificate is valid, but its key or signature is weaker than today’s standard.'
@@ -206,6 +212,8 @@ def plain_ssl_report(result):
     if version:
         checks.append(check('Encryption', 'ok' if version in ('TLSv1.2', 'TLSv1.3') else 'warn', version.replace('TLSv', 'TLS ')))
     if valid is True:
+        if result.get('legacy_only') is True:
+            checks.append(check('Modern encryption offered', 'warn', 'No'))
         if result.get('chain_completed') is True:
             checks.append(check('Complete chain', 'warn', 'Intermediate missing'))
         tested = legacy.get('status') == 'completed'

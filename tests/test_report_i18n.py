@@ -89,6 +89,7 @@ def ssl_reports():
     for profile, legacy, policy in itertools.product(profiles, legacies, policies):
         yield plain_ssl_report(simple_fixtures.ssl(certificate_profile=profile, protocols=legacy, https_policy=policy))
     yield plain_ssl_report(simple_fixtures.ssl(chain_completed=True))
+    yield plain_ssl_report(simple_fixtures.ssl(legacy_only=True, tls_version='TLSv1.2'))
     yield plain_ssl_report(simple_fixtures.ssl(valid=False, days_remaining=None, checks=[{'name': 'Validity period', 'status': 'invalid'}]))
     for code in ('dns_unavailable', 'timeout'):
         yield plain_ssl_report({'domain': 'nope.example', 'valid': None, 'reason_code': code, 'checks': []})

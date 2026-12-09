@@ -127,6 +127,11 @@ class SSLTests(unittest.TestCase):
         self.assertEqual(checks(plain)['Complete chain'], ('warn', 'Intermediate missing'))
         self.assertEqual(plain['reasons'][0]['title'], 'An incomplete certificate chain')
 
+    def test_v3_server_with_only_old_encryption_is_outdated(self):
+        plain = plain_ssl_report(ssl(legacy_only=True, tls_version='TLSv1.2'))
+        self.assertEqual((plain['tone'], plain['label'], plain['headline']), ('caution', 'OUTDATED', 'The site only offers outdated encryption'))
+        self.assertEqual(checks(plain)['Modern encryption offered'], ('warn', 'No'))
+
     def test_v3_weak_key_is_outdated(self):
         plain = plain_ssl_report(ssl(certificate_profile={'validation': 'unknown', 'key_type': 'RSA', 'key_bits': 1024, 'signature_hash': 'sha1',
                                                           'weak_key': True, 'weak_signature': True}))

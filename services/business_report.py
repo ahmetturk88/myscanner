@@ -27,7 +27,7 @@ ACTIONS = {
     ('dns', 'bad'): '{domain} has no address in DNS: check the DNS settings with your hosting company.',
     ('mail', 'bad'): 'Add SPF and DMARC records for {domain}, so nobody can send email in your name.',
     ('mail', 'warn'): 'Set the DMARC policy of {domain} to quarantine or reject, so fake emails are stopped.',
-    ('blocklist', 'bad'): 'The server of {domain} is on an email blocklist: ask your hosting company to request removal.',
+    ('blocklist', 'bad'): 'The server of {domain} is on a list of malware servers: ask your hosting company to check and clean it.',
     ('reputation', 'bad'): '{domain} is on a threat list: have the site checked for malware and ask your hosting company for help.',
     ('ownership', 'warn'): 'Keep the _myscanner TXT record of {domain}: without it, monitoring pauses.',
 }
@@ -58,8 +58,8 @@ WORDS_TR = {
     'No verified domain yet': 'Henüz doğrulanmış alan adı yok',
     'Add a domain in the workspace and prove ownership; the next report then covers it.':
         'Panelde bir alan adı ekleyip sahipliğini kanıtlayın; sonraki rapor onu da kapsar.',
-    'The status (0–100) starts at 100 and loses fixed points for each warning or problem in the daily checks of the domain: SSL certificate, domain expiry, DNS, email protection, blocklists and threat lists. It is withheld when fewer than three checks answered.':
-        'Durum puanı (0–100) 100\'den başlar ve alan adının günlük kontrollerindeki her uyarı veya sorun için sabit puan kaybeder: SSL sertifikası, alan adı süresi, DNS, e-posta koruması, kara listeler ve tehdit listeleri. Üçten az kontrol yanıt verdiyse puan verilmez.',
+    'The status (0–100) starts at 100 and loses fixed points for each warning or problem in the daily checks of the domain: SSL certificate, domain expiry, DNS, email protection and threat lists. It is withheld when fewer than three checks answered.':
+        'Durum puanı (0–100) 100\'den başlar ve alan adının günlük kontrollerindeki her uyarı veya sorun için sabit puan kaybeder: SSL sertifikası, alan adı süresi, DNS, e-posta koruması ve tehdit listeleri. Üçten az kontrol yanıt verdiyse puan verilmez.',
     'This report is made only from public information collected by the daily checks; no attack test was run. A good status does not prove that a site has no weaknesses.':
         'Bu rapor yalnızca günlük kontrollerin topladığı herkese açık bilgilerden hazırlanır; saldırı testi yapılmadı. İyi bir durum, sitede hiç zayıflık olmadığını kanıtlamaz.',
     '80–100: the checks found no important problem.': '80–100: kontrollerde önemli bir sorun bulunmadı.',
@@ -78,7 +78,7 @@ ACTIONS_TR = {
     ('dns', 'bad'): '{domain} için DNS\'te adres yok: DNS ayarlarını hosting firmanızla kontrol edin.',
     ('mail', 'bad'): '{domain} için SPF ve DMARC kayıtları ekleyin; kimse sizin adınıza e-posta gönderemesin.',
     ('mail', 'warn'): '{domain} DMARC politikasını quarantine veya reject yapın; sahte e-postalar durdurulsun.',
-    ('blocklist', 'bad'): '{domain} sunucusu bir e-posta kara listesinde: hosting firmanızdan listeden çıkarma talebi isteyin.',
+    ('blocklist', 'bad'): '{domain} sunucusu zararlı yazılım sunucuları listesinde: hosting firmanızdan sunucuyu kontrol edip temizlemesini isteyin.',
     ('reputation', 'bad'): '{domain} bir tehdit listesinde: siteyi zararlı yazılım için kontrol ettirin ve hosting firmanızdan yardım isteyin.',
     ('ownership', 'warn'): '{domain} için _myscanner TXT kaydını silmeyin: kayıt olmadan izleme durur.',
 }
@@ -271,7 +271,7 @@ def generate_business_report(workspace, lang='tr', now=None):
               ('caution', 'NEEDS ATTENTION', '50–79: something should be fixed soon.'),
               ('danger', 'AT RISK', 'Below 50: a serious problem needs action now.')]
     story += _closing(len(domains) + 2, t,
-                      'The status (0–100) starts at 100 and loses fixed points for each warning or problem in the daily checks of the domain: SSL certificate, domain expiry, DNS, email protection, blocklists and threat lists. It is withheld when fewer than three checks answered.',
+                      'The status (0–100) starts at 100 and loses fixed points for each warning or problem in the daily checks of the domain: SSL certificate, domain expiry, DNS, email protection and threat lists. It is withheld when fewer than three checks answered.',
                       'This report is made only from public information collected by the daily checks; no attack test was run. A good status does not prove that a site has no weaknesses.',
                       legend, now)
     return _document(ctx, story, f'MyScanner {t("MONTHLY SECURITY REPORT")} {report_id}')

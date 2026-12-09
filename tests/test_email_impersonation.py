@@ -155,7 +155,6 @@ class CheckerTests(unittest.TestCase):
         checker = AdvancedEmailChecker(None)
         dns = {'domain_status': 'found', 'mx': {'status': 'found', 'records': [], 'infrastructure': []}, 'spf': {}, 'dmarc': {}}
         with patch.object(checker, 'check_dns_records', return_value=dns), \
-                patch.object(checker, 'check_blacklists', return_value={}), \
                 patch.object(checker, 'check_domain_info', return_value={'age_days': 9000}), \
                 patch.object(checker, 'check_reputation', side_effect=AssertionError('no lookup for gmail')):
             result = checker.check_all('someone@gmail.com')

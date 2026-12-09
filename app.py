@@ -140,7 +140,7 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 # ================================================================
 # Email Checker Constants & Lists
 # ================================================================
-from constants import DISPOSABLE_DOMAINS, FREE_DOMAINS, BLACKLISTS
+from constants import DISPOSABLE_DOMAINS, FREE_DOMAINS
 # ================================================================
 # Advanced Email Checker Class
 # ================================================================

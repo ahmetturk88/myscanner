@@ -31,13 +31,3 @@ FREE_DOMAINS = {
     'i.ua', 'bigmir.net', 'ex.ua', 'volia.com', 'ua.fm', 'mail.ua'
 }
 
-# قوائم الحظر السوداء للفحص الموسعة
-BLACKLISTS = [
-    "spamhaus.org", "zen.spamhaus.org", "bl.spamcop.net", "dnsbl.sorbs.net",
-    "b.barracudacentral.org", "cbl.abuseat.org", "dnsbl-1.uceprotect.net",
-    "dnsbl-2.uceprotect.net", "dnsbl-3.uceprotect.net", "psbl.surriel.com",
-    "list.dnswl.org", "all.s5h.net", "bl.score.sbl.net", "spamrbl.imp.ch",
-    "ubl.unsubscore.com", "dnsbl.dronebl.org", "ix.dnsbl.manitu.net",
-    "tor.dnsbl.sectoor.de", "rbl.interserver.net", "rbl.megarbl.net",
-    "dnsbl-1.uceprotect.net", "dnsbl-2.uceprotect.net", "dbl.spamhaus.org"
-]

@@ -107,11 +107,11 @@ class AlertTests(unittest.TestCase):
     def test_english_alerts(self):
         self.workspace.alert_lang = 'en'
         db.session.commit()
-        self.event('blocklist_bad', 'bad', {'lists': 'zen.spamhaus.org', 'ip': '203.0.113.10'})
+        self.event('blocklist_bad', 'bad', {'lists': 'Feodo Tracker', 'ip': '203.0.113.10'})
         outbox = Outbox()
         alerts.send_instant(self.domain, sender=outbox, now=T0)
         self.assertIn('a change that needs your attention', outbox.sent[0]['subject'])
-        self.assertIn('is on a blocklist', outbox.sent[0]['text'])
+        self.assertIn('is on a threat list', outbox.sent[0]['text'])
 
     # ------------------------------------------------------------------ digest
 

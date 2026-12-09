@@ -84,11 +84,11 @@ class ThreatListTests(unittest.TestCase):
         checker = AdvancedEmailChecker.__new__(AdvancedEmailChecker)
         checker.redis_client = None
         with patch.object(checker, 'check_dns_records', return_value={'domain_status': 'found', 'mx': {'status': 'found', 'infrastructure': []}}), \
-                patch.object(checker, 'check_blacklists') as dnsbl, patch.object(checker, 'check_threat_lists', return_value=self.lists()), \
+                patch.object(checker, 'check_threat_lists', return_value=self.lists()), \
                 patch.object(checker, 'check_domain_info', return_value={'age_days': 4000}), \
                 patch.object(checker, 'check_reputation', return_value={'status': 'not_found', 'threat_types': []}):
             result = checker.check_all('iletisim@akbank.com')
-        dnsbl.assert_not_called()
+        self.assertFalse(hasattr(checker, 'check_blacklists'))  # the spam DNS blocklists are gone for good
         self.assertEqual(result['official_brand'], 'Akbank')
 
 

@@ -50,7 +50,7 @@ class AssessmentTests(unittest.TestCase):
             self.assertEqual(assess_email(r)['coverage'],'partial')
     def test_smtp_is_opt_in_and_invalid_consent_is_rejected(self):
         c=AdvancedEmailChecker();self.addCleanup(c.executor.shutdown,wait=False)
-        with patch.object(c,'validate_format',return_value=(True,'user@example.org',{})),patch.object(c,'check_dns_records',return_value={}),patch.object(c,'check_blacklists',return_value={}),patch.object(c,'check_domain_info',return_value={}),patch.object(c,'check_smtp',return_value={'valid':True,'coverage_status':'checked'}) as smtp:
+        with patch.object(c,'validate_format',return_value=(True,'user@example.org',{})),patch.object(c,'check_dns_records',return_value={}),patch.object(c,'check_threat_lists',return_value={}),patch.object(c,'check_domain_info',return_value={}),patch.object(c,'check_smtp',return_value={'valid':True,'coverage_status':'checked'}) as smtp:
             self.assertEqual(c.check_all('user@example.org')['smtp']['coverage_status'],'skipped');smtp.assert_not_called()
             c.check_all('user@example.org',verify_smtp=True);smtp.assert_called_once_with('user@example.org')
             with self.assertRaises(ValueError):c.check_all('user@example.org',verify_smtp='true')
@@ -68,7 +68,7 @@ class AssessmentTests(unittest.TestCase):
             r=c.check_dns_records('missing.example')
         self.assertEqual(r['domain_status'],'not_found');resolve.assert_called_once()
         self.assertEqual([r[k]['status'] for k in ('mx','spf','dmarc')],['not_found']*3)
-        with patch.object(c,'validate_format',return_value=(True,'a@missing.example',{})),patch.object(c,'check_dns_records',return_value=r),patch.object(c,'check_blacklists') as bl,patch.object(c,'check_domain_info') as whois,patch.object(c,'check_smtp') as smtp:
+        with patch.object(c,'validate_format',return_value=(True,'a@missing.example',{})),patch.object(c,'check_dns_records',return_value=r),patch.object(c,'check_threat_lists') as bl,patch.object(c,'check_domain_info') as whois,patch.object(c,'check_smtp') as smtp:
             report=c.check_all('a@missing.example',verify_smtp=True)
         bl.assert_not_called();whois.assert_not_called();smtp.assert_not_called()
         self.assertEqual((report['verdict'],report['quality_score']),('no_domain',0))
@@ -82,10 +82,5 @@ class AssessmentTests(unittest.TestCase):
         with patch('services.email_checker.dns.resolver.resolve',side_effect=TimeoutError()):r=c.check_dns_records('example.org')
         self.assertEqual([r[k]['status'] for k in ('mx','spf','dmarc')],['unavailable']*3)
         self.assertIsNone(r['dkim']['exists']);self.assertEqual(r['dkim']['status'],'not_checked')
-    def test_blocklist_error_codes_are_not_malicious_listings(self):
-        c=AdvancedEmailChecker();self.addCleanup(c.executor.shutdown,wait=False)
-        with patch('services.email_checker.BLACKLISTS',['source.example']),patch('services.email_checker.dns.resolver.resolve',return_value=['127.255.255.254']):
-            r=c.check_blacklists('example.org',ip='8.8.8.8')
-        self.assertFalse(r['is_blacklisted']);self.assertEqual(r['coverage_status'],'partial');self.assertEqual(r['unavailable_on'],['source.example'])
 
 if __name__=='__main__':unittest.main()

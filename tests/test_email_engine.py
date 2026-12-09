@@ -21,18 +21,6 @@ class EngineTests(unittest.TestCase):
             data=SimpleNamespace(creation_date=date,expiration_date=datetime(2030,1,1),registrar='Example registrar',name_servers=['ns.example.org'])
             with patch.dict('sys.modules',{'whois':SimpleNamespace(whois=lambda _,**kwargs:data)}):r=self.c.check_domain_info('gmail.com')
             self.assertNotIn('error',r);self.assertGreater(r['age_days'],10000);self.assertEqual(r['registrar'],'Example registrar');self.assertEqual(r['expiration_date'],'2030-01-01')
-    def test_unavailable_control_query_cannot_claim_clean(self):
-        with patch('services.email_checker.dns.resolver.resolve',side_effect=dns.resolver.NXDOMAIN):r=self.c.check_blacklists('example.org',ip='8.8.8.8')
-        self.assertFalse(r['clean_on']);self.assertEqual(r['coverage_status'],'partial')
-    def test_dnsbl_uses_real_zones_and_sampled_mx_addresses(self):
-        queries=[]
-        def resolve(name,*args,**kwargs):
-            queries.append(name)
-            if name.startswith('2.0.0.127.'):return ['127.0.0.2']
-            raise dns.resolver.NXDOMAIN
-        with patch('services.email_checker.dns.resolver.resolve',side_effect=resolve):r=self.c.check_blacklists('example.org',mx_records=[{'addresses':['8.8.8.8','2001:4860:4860::8888']}])
-        self.assertEqual(r['coverage_status'],'completed');self.assertEqual(r['queried_ips'],['8.8.8.8'])
-        self.assertIn('8.8.8.8.zen.spamhaus.org',queries);self.assertIn('8.8.8.8.bl.spamcop.net',queries)
     def test_no_starttls_never_discloses_recipient(self):
         smtp=MagicMock();smtp.ehlo.return_value=(250,b'OK');smtp.has_extn.return_value=False
         mx=SimpleNamespace(preference=5,exchange='mx.example.org.')
@@ -49,7 +37,7 @@ class EngineTests(unittest.TestCase):
         with patch('services.email_checker.dns.resolver.resolve',return_value=[mx]),patch('services.email_checker.PublicSMTP',return_value=smtp):r=self.c.check_smtp('user@example.org')
         self.assertIsNone(r['valid']);self.assertIn('port 25',r['message']);smtp.rcpt.assert_not_called()
     def test_unified_contract_has_no_legacy_safe_or_deliverable_claim(self):
-        with patch.object(self.c,'validate_format',return_value=(True,'u@example.org',{})),patch.object(self.c,'check_dns_records',return_value={}),patch.object(self.c,'check_blacklists',return_value={}),patch.object(self.c,'check_domain_info',return_value={}),patch.object(self.c,'check_smtp',return_value={'valid':True,'coverage_status':'checked'}):r=self.c.check_all('u@example.org',verify_smtp=True)
+        with patch.object(self.c,'validate_format',return_value=(True,'u@example.org',{})),patch.object(self.c,'check_dns_records',return_value={}),patch.object(self.c,'check_threat_lists',return_value={}),patch.object(self.c,'check_domain_info',return_value={}),patch.object(self.c,'check_smtp',return_value={'valid':True,'coverage_status':'checked'}):r=self.c.check_all('u@example.org',verify_smtp=True)
         self.assertEqual(r['quality_score'],r['assessment']['score']);self.assertEqual(r['verdict'],r['assessment']['verdict']);self.assertEqual(r['deliverability'],'PROBE_ACCEPTED');self.assertNotEqual(r['verdict'],'safe')
 
 class PolicyTests(unittest.TestCase):

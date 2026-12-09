@@ -25,7 +25,7 @@ def probes(**over):
                                    'expires': '2027-09-01T00:00:00Z'},
         'dns': lambda d: {'A': ['203.0.113.10'], 'AAAA': [], 'MX': ['10 mx.magazam.com'], 'NS': ['ns1.host.net', 'ns2.host.net']},
         'mail': lambda d: {'status': 'completed', 'spf': 'v=spf1 include:_spf.host.net -all', 'dmarc_policy': 'none', 'protected': False},
-        'blocklist': lambda d, ip: {'queried_ips': [ip], 'blacklisted_on': [], 'coverage_status': 'completed'},
+        'blocklist': lambda d, ip: {'ip': ip, 'lists': {'feodo': 'not_found'}},
         'reputation': lambda d: {'web_risk': {'status': 'not_found'}, 'urlhaus': {'coverage_status': 'not_found'}},
     }
     base.update(over)
@@ -43,15 +43,14 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(monitor.read_mail({'status': 'completed', 'spf': '', 'dmarc_policy': 'missing'})['state'], 'bad')
         self.assertEqual(monitor.read_mail({'status': 'completed', 'spf': 'v=spf1 -all', 'dmarc_policy': 'reject', 'protected': True})['state'], 'ok')
         self.assertEqual(monitor.read_dns({'A': [], 'AAAA': []})['state'], 'bad')
-        self.assertEqual(monitor.read_blocklist({'queried_ips': ['1.2.3.4'], 'blacklisted_on': ['zen.spamhaus.org']})['state'], 'bad')
-        self.assertEqual(monitor.read_blocklist({'queried_ips': ['1.2.3.4'], 'blacklisted_on': [], 'coverage_status': 'partial'})['state'], 'na')
-        # Spamhaus refuses public resolvers: the lists that did answer still count, and the reader sees how many.
-        partial = monitor.read_blocklist({'queried_ips': ['1.2.3.4'], 'blacklisted_on': [], 'coverage_status': 'partial',
-                                          'clean_on': ['bl.spamcop.net'], 'unavailable_on': ['zen.spamhaus.org']})
-        self.assertEqual((partial['state'], partial['clean'], partial['total']), ('ok', 1, 2))
-        from services.business_page import CONTENT
-        row = dict((name, value) for name, _, value in monitor.check_rows({'blocklist': partial}, CONTENT['tr']))
-        self.assertEqual(row['Kara listeler'], 'Listede yok (1/2 liste yanıt verdi)')
+        listed = monitor.read_blocklist({'ip': '1.2.3.4', 'lists': {'feodo': 'matched'}})
+        self.assertEqual((listed['state'], listed['lists'], listed['ip']), ('bad', ['Feodo Tracker'], '1.2.3.4'))
+        self.assertEqual(monitor.read_blocklist({'ip': '1.2.3.4', 'lists': {'feodo': 'not_found'}})['state'], 'ok')
+        # a missing or stale local copy is "not checked", never "not listed"
+        self.assertEqual(monitor.read_blocklist({'ip': '1.2.3.4', 'lists': {'feodo': 'unavailable'}})['state'], 'na')
+        self.assertEqual(monitor.read_blocklist({'queried_ips': ['1.2.3.4'], 'blacklisted_on': ['x']})['state'], 'na')
+        row = dict((name, value) for name, _, value in monitor.check_rows({'blocklist': listed}, CONTENT['tr']))
+        self.assertEqual(row['Sunucu tehdit listesi'], 'Feodo Tracker listesinde')
         self.assertEqual(monitor.read_reputation({'web_risk': {'status': 'matched'}, 'urlhaus': {}})['lists'], ['Google Web Risk'])
         self.assertEqual(monitor.read_reputation({'web_risk': {'status': 'unavailable'}, 'urlhaus': {}})['state'], 'na')
         usom = monitor.read_reputation({'web_risk': {'status': 'not_found'}, 'urlhaus': {}, 'usom': {'status': 'matched'}})
@@ -69,13 +68,31 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(monitor.score(full), 40)
 
     def test_every_event_and_value_renders_in_both_languages(self):
-        params = {'days': 5, 'expires': '2027-01-01', 'issuer': 'X', 'lists': 'zen.spamhaus.org', 'ip': '1.2.3.4',
+        params = {'days': 5, 'expires': '2027-01-01', 'issuer': 'X', 'lists': 'Feodo Tracker', 'ip': '1.2.3.4',
                   'kind': 'A', 'before': 'a', 'after': 'b', 'dmarc': 'none', 'spf': 'v=spf1', 'left': 2, 'reason': 'expired'}
         for lang in ('tr', 'en'):
             for code in CONTENT[lang]['events']:
                 self.assertNotIn('{', monitor.event_line({'code': code, 'params': params}, CONTENT[lang]))
             results = {k: {'state': 'na'} for k in monitor.CHECKS}
             self.assertEqual(len(monitor.check_rows(results, CONTENT[lang])), len(monitor.CHECKS))
+
+
+class ServerListTests(unittest.TestCase):
+    def test_server_address_is_checked_against_local_copies_only(self):
+        from services import ip_lists
+        with patch.object(ip_lists, 'check', return_value={'tor': {'status': 'matched'}, 'drop': {'status': 'matched'},
+                                                         'feodo': {'status': 'not_found'}}) as local, \
+                patch('dns.resolver.resolve', side_effect=AssertionError('no DNS blocklist query')):
+            report = monitor.probe_blocklist('magazam.com', '203.0.113.10')
+        local.assert_called_once_with('203.0.113.10')
+        # only Feodo Tracker counts: a Tor exit is not a problem for a shop, and DROP is never named to users
+        self.assertEqual(report, {'ip': '203.0.113.10', 'lists': {'feodo': 'not_found'}})
+        self.assertEqual(monitor.read_blocklist(report)['state'], 'ok')
+
+    def test_no_spamhaus_name_in_business_texts(self):
+        text = json.dumps(CONTENT, ensure_ascii=False).lower()
+        self.assertNotIn('spamhaus', text)
+        self.assertNotIn('spamcop', text)
 
 
 class RunTests(unittest.TestCase):

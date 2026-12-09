@@ -22,7 +22,7 @@ class SMTPBoundaryTests(unittest.TestCase):
                 result=self.checker.check_smtp('user@example.org')
             self.assertEqual((result['valid'],result['coverage_status']),(valid,'checked'))
     def test_unavailable_smtp_does_not_claim_undeliverable_or_safe(self):
-        with patch.object(self.checker,'validate_format',return_value=(True,'user@example.org',{})),patch.object(self.checker,'check_smtp',return_value={'valid':None,'coverage_status':'unavailable'}),patch.object(self.checker,'check_dns_records',return_value={'spf':{'exists':True},'dmarc':{'exists':True}}),patch.object(self.checker,'check_blacklists',return_value={}),patch.object(self.checker,'check_domain_info',return_value={}):
+        with patch.object(self.checker,'validate_format',return_value=(True,'user@example.org',{})),patch.object(self.checker,'check_smtp',return_value={'valid':None,'coverage_status':'unavailable'}),patch.object(self.checker,'check_dns_records',return_value={'spf':{'exists':True},'dmarc':{'exists':True}}),patch.object(self.checker,'check_threat_lists',return_value={}),patch.object(self.checker,'check_domain_info',return_value={}):
             result=self.checker.check_all('user@example.org')
         self.assertEqual((result['verdict'],result['deliverability']),('unknown','UNKNOWN'))
         self.assertEqual(result['quality_score'],result['assessment']['score']);self.assertLess(result['quality_score'],100)

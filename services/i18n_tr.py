@@ -1284,6 +1284,35 @@ TR = {
     'Contact the company through its official website or app.': 'Şirkete resmi sitesi ya da uygulaması üzerinden ulaş.',
     'Already shared a password or card details? Change the password and call your bank.': 'Şifre ya da kart bilgisi paylaştıysan şifreni değiştir ve bankanı ara.',
     'Copies a brand’s name': 'Bir markanın adını kopyalıyor',
+    # email-evidence-v7: threat lists for the domain, provider typos, official domains
+    'Listed as harmful': 'Zararlı olarak listelenmiş',
+    '{listed} lists this domain as harmful (phishing or malware).': '{listed} bu alan adını zararlı olarak listeliyor (oltalama ya da zararlı yazılım).',
+    'A threat list lists this domain as harmful (phishing or malware).': 'Bir tehdit listesi bu alan adını zararlı olarak listeliyor (oltalama ya da zararlı yazılım).',
+    '{listed} lists this domain as harmful. Treat messages from it as a scam.': '{listed} bu alan adını zararlı olarak listeliyor. Buradan gelen mesajları dolandırıcılık say.',
+    'A threat list lists this domain as harmful. Treat messages from it as a scam.': 'Bir tehdit listesi bu alan adını zararlı olarak listeliyor. Buradan gelen mesajları dolandırıcılık say.',
+    'Not on threat lists': 'Tehdit listelerinde yok',
+    'USOM and URLhaus don’t list this domain.': 'USOM ve URLhaus bu alan adını listelemiyor.',
+    'The domain is set up properly and isn’t on a threat list. This doesn’t prove who is behind the address.':
+        'Alan adı düzgün kurulmuş ve bir tehdit listesinde yok. Bu, adresin arkasında kimin olduğunu kanıtlamaz.',
+    'The domain is one letter off {brand}’s ({domain}), to pass as a real {brand} address.':
+        'Alan adı {brand} adresinden ({domain}) yalnızca bir harf farklı; gerçek bir {brand} adresi gibi görünmek için.',
+    'The domain is one letter off a big email provider’s, to pass as a real address there.':
+        'Alan adı büyük bir e-posta sağlayıcısının adından yalnızca bir harf farklı; oradaki gerçek bir adres gibi görünmek için.',
+    'The official email domain of {brand}': '{brand} resmi e-posta alan adı',
+    'It belongs to {brand}': '{brand} şirketine ait',
+    'This is one of {brand}’s own domains. The sender of an email can still be faked, so judge a message by what it asks you to do.':
+        'Bu, {brand} şirketinin kendi alan adlarından biri. Yine de bir e-postanın göndereni sahte olabilir; mesajı senden ne istediğine göre değerlendir.',
+    'Protected against fake senders': 'Sahte gönderenlere karşı korumalı',
+    'Its DMARC policy tells mail services to block forged mail from this domain.':
+        'DMARC politikası, e-posta servislerine bu alan adından gelen sahte postaları engellemelerini söylüyor.',
+    'This is {brand}’s real domain, and it blocks forged mail. A message can still trick you in other ways.':
+        'Bu, {brand} şirketinin gerçek alan adı ve sahte postaları engelliyor. Bir mesaj yine de seni başka yollarla kandırabilir.',
+    'This is {brand}’s real domain, but its email protection doesn’t block fakes, so scammers can send mail that shows this address.':
+        'Bu, {brand} şirketinin gerçek alan adı ama e-posta koruması sahteleri engellemiyor; dolandırıcılar bu adresi gösteren e-postalar gönderebilir.',
+    'Even from a real address, don’t share passwords or card details by email.': 'Gerçek bir adresten gelse bile şifre ya da kart bilgisini e-postayla paylaşma.',
+    'For payments or account changes, use {brand}’s official app or website.': 'Ödemeler ya da hesap değişiklikleri için {brand} resmi uygulamasını ya da sitesini kullan.',
+    'MyScanner found that the email address {email} is on the official domain of {brand}. Check addresses free at https://myscanners.com':
+        "MyScanner'a göre şu e-posta adresi {brand} resmi alan adında: {email}. Adresleri ücretsiz kontrol et: https://myscanners.com",
     'Google Web Risk': 'Google Web Risk',
     'Warning: MyScanner says the email address {email} is likely used for scams. Check addresses free at https://myscanners.com':
         "Uyarı: MyScanner'a göre şu e-posta adresi büyük olasılıkla dolandırıcılıkta kullanılıyor: {email}. Adresleri ücretsiz kontrol et: https://myscanners.com",

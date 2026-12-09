@@ -149,12 +149,23 @@ def email_reports():
               {'blacklist': {'is_blacklisted': True}}, {'blacklist': {}}, {'is_disposable': True}, {'is_free': True},
               {'domain_info': {'age_days': 1}}, {'domain_info': {'age_days': 10}}, {'domain_info': {'age_days': 300}},
               {'domain_info': {'error': 'x'}}, {'smtp': {'coverage_status': 'checked', 'valid': False}},
-              {'smtp': {'coverage_status': 'checked', 'valid': True}}, {'domain': None, 'email': 'x@'}]
+              {'smtp': {'coverage_status': 'checked', 'valid': True}}, {'domain': None, 'email': 'x@'},
+              # email-evidence-v7: threat lists for the domain, a provider typo, an official domain
+              {'blacklist': {'kind': 'threat_lists', 'is_blacklisted': True, 'blacklisted_on': ['USOM']}},
+              {'blacklist': {'kind': 'threat_lists', 'is_blacklisted': True}},
+              {'blacklist': {'kind': 'threat_lists', 'is_blacklisted': False, 'coverage_status': 'completed', 'clean_on': ['USOM', 'URLhaus']}},
+              {'name_signals': [{'code': 'provider_typo', 'strong': True, 'brand': 'gmail', 'brand_name': 'Gmail', 'real': 'gmail.com'}]},
+              {'official_brand': 'PayPal'}]
     for verdict, dns_change, other, missing in itertools.product(EMAIL_VERDICTS, dns_variants, others, ([], ['a'], ['a', 'b'])):
         data = copy.deepcopy(base)
         data['dns'].update(copy.deepcopy(dns_change))
         data.update(copy.deepcopy(other))
-        data['assessment'] = {'verdict': verdict, 'missing_checks': missing}
+        data['assessment'] = {'verdict': verdict, 'missing_checks': missing, 'copies_brand': True}
+        yield plain_email_report(data)
+    for policy in ('reject', 'quarantine', 'none'):
+        data = copy.deepcopy(base)
+        data['dns']['dmarc'] = {'status': 'found', 'policy': policy}
+        data.update(official_brand='PayPal', assessment={'verdict': 'no_indicators', 'missing_checks': []})
         yield plain_email_report(data)
     yield plain_email_report(None)
 

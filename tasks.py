@@ -143,6 +143,16 @@ def refresh_ip_lists():
     return refresh_all()
 
 
+@celery.task(name='refresh_disposable_domains', soft_time_limit=120, time_limit=150)
+def refresh_disposable_domains():
+    """Download the open list of throwaway email domains into the shared cache (services/disposable_domains.py)."""
+    from services.disposable_domains import refresh
+    try:
+        return {'entries': refresh()}
+    except Exception as error:
+        return {'error': type(error).__name__}
+
+
 @celery.task(name='learn_brand_icons', soft_time_limit=900, time_limit=960)
 def learn_brand_icons(force=False):
     """Fingerprint the icons of the brands scam pages copy (services/brand_icons.py), at most once a week."""

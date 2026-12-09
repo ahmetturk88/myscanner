@@ -33,6 +33,7 @@ def plain_email_report(report):
     spf_missing, dmarc_missing = spf.get('status') == 'not_found', dmarc.get('status') == 'not_found'
     broken = [name for name, value in (('SPF', spf), ('DMARC', dmarc)) if mapping(value.get('audit')).get('configuration_valid') is False]
     monitoring = dmarc.get('status') == 'found' and dmarc.get('policy') == 'none'
+    threat_lists = lists.get('kind') == 'threat_lists'  # USOM and URLhaus for the domain (email-evidence-v7)
     listed = lists.get('is_blacklisted') is True
     listed_on = ', '.join(s for s in lists.get('blacklisted_on') or [] if isinstance(s, str))[:120]
     lists_answered = lists.get('coverage_status') == 'completed' or bool(lists.get('clean_on')) or listed
@@ -42,7 +43,7 @@ def plain_email_report(report):
     accepted = smtp.get('coverage_status') == 'checked' and smtp.get('valid') is True
     missing = [m for m in assessment.get('missing_checks') or [] if isinstance(m, str)]
     names = [n for n in report.get('name_signals') or [] if isinstance(n, dict)]
-    copied = next((n for n in names if n.get('code') in ('homograph_name', 'lookalike_name', 'brand_in_subdomain', 'scheme_in_name', 'brand_in_name')), None)
+    copied = next((n for n in names if n.get('code') in ('provider_typo', 'homograph_name', 'lookalike_name', 'brand_in_subdomain', 'scheme_in_name', 'brand_in_name')), None)
     brand = (copied or {}).get('brand_name') or ''
     copy_found = bool(copied) and assessment.get('copies_brand') is True
     local_brand = assessment.get('local_brand') if isinstance(assessment.get('local_brand'), str) else ''
@@ -60,7 +61,8 @@ def plain_email_report(report):
     if copy_found:
         code = copied.get('code')
         add('bad' if verdict == 'dangerous' else 'warn', 'It copies a well-known name',
-            'The domain uses look-alike letters from another alphabet to copy a well-known name.' if code == 'homograph_name'
+            f'The domain is one letter off {brand}’s ({copied.get("real")}), to pass as a real {brand} address.' if code == 'provider_typo' and brand and isinstance(copied.get('real'), str)
+            else 'The domain uses look-alike letters from another alphabet to copy a well-known name.' if code == 'homograph_name'
             else f'The domain copies {brand}’s name with swapped letters or numbers.' if code == 'lookalike_name' and copied.get('strong') and brand
             else f'The domain is one letter away from {brand}’s name.' if code == 'lookalike_name' and brand
             else f'The domain starts with {brand}’s address to look official, but it is a different domain.' if code == 'brand_in_subdomain' and brand
@@ -82,7 +84,9 @@ def plain_email_report(report):
         add('warn', 'Its mail server points to a private address', 'A normal mail server is reachable on the internet. This setup is unusual.')
     if disposable:
         add('warn', 'A throwaway address', 'The domain hands out temporary inboxes that disappear after a while. Spammers and fake accounts use them.')
-    if listed:
+    if listed and threat_lists:
+        add('bad', 'Listed as harmful', f'{listed_on or "A threat list"} lists this domain as harmful (phishing or malware).')
+    elif listed:
         add('warn', 'Its mail server is on a spam blocklist', (f'{listed_on} lists' if listed_on else 'A blocklist lists') + ' a server this domain uses. That is about the server, not proof this person is a scammer.')
     # A domain that doesn't exist can't be spoofed or misconfigured: "not a real address" says it all.
     if (spf_missing or dmarc_missing) and not no_domain:
@@ -98,7 +102,8 @@ def plain_email_report(report):
         if mx.get('status') == 'found' and not null_mx:
             add('ok', 'Set up to receive email', 'The domain has working mail servers.')
         if listed is False and lists_answered:
-            add('ok', 'Not on spam blocklists', 'None of the blocklists that answered list its mail servers.')
+            add('ok', 'Not on threat lists', 'USOM and URLhaus don’t list this domain.') if threat_lists else \
+                add('ok', 'Not on spam blocklists', 'None of the blocklists that answered list its mail servers.')
         if age is not None and age >= 730:
             add('ok', 'An established domain', f'It was registered {age_text(age)} ago.')
     if free and not no_domain:
@@ -118,6 +123,7 @@ def plain_email_report(report):
                    'Don’t trust a message that claims to come from it.']
     elif verdict == 'dangerous':
         summary = ('Google Web Risk flags this domain’s website. This does not verify the sender or every message from this address.' if google_listed
+                   else f'{listed_on or "A threat list"} lists this domain as harmful. Treat messages from it as a scam.' if listed and threat_lists
                    else f'The domain was registered recently and is made to look like {young_disguise}’s. Treat messages from it as a scam.' if young_disguise
                    else 'The saved report marked this address as dangerous. Review its recorded evidence before acting.')
         if young_disguise and not google_listed:
@@ -127,7 +133,7 @@ def plain_email_report(report):
                    'Already shared a password or card details? Change the password and call your bank.']
     elif tone == 'caution':
         summary = ('It is a throwaway address, often used for spam and fake sign-ups.' if disposable
-                   else 'Its mail server is on a spam blocklist.' if listed
+                   else 'Its mail server is on a spam blocklist.' if listed and not threat_lists
                    else 'Email from this domain can be faked easily.' if spoofable and not (null_mx or rejected)
                    else 'We found warning signs about this address.')
         actions = ['Don’t send money, passwords or documents until you’ve confirmed who is behind it.',
@@ -138,9 +144,25 @@ def plain_email_report(report):
         summary = 'Some checks couldn’t run, so we can’t say it’s fine.'
         actions = ['Confirm who is behind it through a channel you already trust.', 'Try checking it again in a few minutes.']
     else:
-        summary = 'The domain is set up properly and isn’t on a blocklist. This doesn’t prove who is behind the address.'
+        summary = ('The domain is set up properly and isn’t on a threat list. This doesn’t prove who is behind the address.' if threat_lists
+                   else 'The domain is set up properly and isn’t on a blocklist. This doesn’t prove who is behind the address.')
         actions = ['The address looks properly set up.',
                    'Unexpected request for money or data? Confirm it another way, even from a real address.']
+
+    # A known brand's own domain (email-evidence-v7): the address is real, but a sender can still be faked.
+    official = report.get('official_brand') if isinstance(report.get('official_brand'), str) and 0 < len(report['official_brand']) <= 40 else ''
+    if official and verdict not in ('dangerous', 'no_domain'):
+        tone, label, headline = 'safe', 'OFFICIAL DOMAIN', f'The official email domain of {official}'
+        enforced = dmarc.get('status') == 'found' and dmarc.get('policy') in ('reject', 'quarantine') and not broken
+        extra = [{'tone': 'ok', 'title': f'It belongs to {official}',
+                  'detail': f'This is one of {official}’s own domains. The sender of an email can still be faked, so judge a message by what it asks you to do.'}]
+        if enforced:
+            extra.append({'tone': 'ok', 'title': 'Protected against fake senders', 'detail': 'Its DMARC policy tells mail services to block forged mail from this domain.'})
+        reasons = (extra + reasons)[:4]
+        summary = (f'This is {official}’s real domain, and it blocks forged mail. A message can still trick you in other ways.' if enforced
+                   else f'This is {official}’s real domain, but its email protection doesn’t block fakes, so scammers can send mail that shows this address.')
+        actions = ['Even from a real address, don’t share passwords or card details by email.',
+                   f'For payments or account changes, use {official}’s official app or website.']
 
     def check(name, state, result):
         return {'name': name, 'state': state, 'result': result}
@@ -155,6 +177,8 @@ def plain_email_report(report):
             else check('Fake-mail protection', 'info', 'Monitoring only') if monitoring
             else check('Fake-mail protection', 'ok', 'SPF + DMARC') if spf.get('status') == 'found' and dmarc.get('status') == 'found'
             else check('Fake-mail protection', 'na', 'Not checked'),
+            (check('Threat lists', 'bad', 'Listed') if listed else check('Threat lists', 'ok', 'Not listed') if lists_answered else check('Threat lists', 'na', 'Not checked'))
+            if threat_lists else
             check('Spam blocklists', 'warn', 'Listed') if listed else check('Spam blocklists', 'ok', 'Not listed') if lists_answered else check('Spam blocklists', 'na', 'Not checked'),
             check('Throwaway address', 'warn', 'Yes') if disposable else check('Throwaway address', 'ok', 'No'),
             check('Copies a brand’s name', 'bad' if verdict == 'dangerous' else 'warn', 'Yes') if copy_found or local_brand
@@ -165,7 +189,8 @@ def plain_email_report(report):
         if rejected or accepted:
             checks.append(check('Mailbox', 'warn', 'Rejected') if rejected else check('Mailbox', 'ok', 'Accepts mail'))
     local, _, host = email.partition('@')
-    share = (f'MyScanner says the email address {email} can’t receive mail: its domain doesn’t exist.' if no_domain
+    share = (f'MyScanner found that the email address {email} is on the official domain of {official}.' if label == 'OFFICIAL DOMAIN'
+             else f'MyScanner says the email address {email} can’t receive mail: its domain doesn’t exist.' if no_domain
              else f'Warning: MyScanner says the email address {email} is likely used for scams.' if verdict == 'dangerous'
              else f'Careful: MyScanner found warning signs for the email address {email}.' if tone == 'caution'
              else f'MyScanner found no warning signs for the email address {email}.' if tone == 'safe'

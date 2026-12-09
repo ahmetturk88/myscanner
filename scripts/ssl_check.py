@@ -70,6 +70,32 @@ def rows(plain):
     return {c['name']: c['result'] for c in plain.get('checks') or []}
 
 
+def chain(host):
+    """Show how the intermediate list would complete this chain, and why the retry fails if it does."""
+    import ssl
+    from cryptography import x509
+    from cryptography.hazmat.primitives import serialization
+    from services import intermediate_certs
+    from services.ssl_analyzer import SSLAnalyzer
+    analyzer = SSLAnalyzer()
+    leaf = x509.load_der_x509_certificate(analyzer._handshake(host, analyzer._context(verify=False))[1])
+    print(f'{host}: leaf issuer {leaf.issuer.rfc4514_string()[:100]}')
+    pems = intermediate_certs.issuers_for(leaf.public_bytes(serialization.Encoding.DER))
+    found = [x509.load_pem_x509_certificate(('-----BEGIN' + block).encode()) for block in pems.split('-----BEGIN')[1:]]
+    print(f'{host}: list gives {len(found)} certificate(s)' + ''.join(
+        f'\n    {c.subject.rfc4514_string()[:70]}  <- issued by {c.issuer.rfc4514_string()[:70]}' for c in found))
+    if not found:
+        return
+    context = analyzer._context()
+    context.verify_flags &= ~getattr(ssl, 'VERIFY_X509_PARTIAL_CHAIN', 0)
+    context.load_verify_locations(cadata=pems)
+    try:
+        analyzer._handshake(host, context)
+        print(f'{host}: completed chain verifies')
+    except ssl.SSLCertVerificationError as error:
+        print(f'{host}: completed chain still fails, code {error.verify_code}: {error.verify_message}')
+
+
 def why(target):
     """Print why one handshake failed: the error, and what the untrusted certificate says about its issuer."""
     import socket
@@ -86,6 +112,8 @@ def why(target):
                 return
     except ssl.SSLCertVerificationError as error:
         print(f'{target}: verification failed, code {error.verify_code}: {error.verify_message}')
+        if error.verify_code in (20, 21) and port == 443:
+            chain(host)
     except (ssl.SSLError, OSError) as error:
         print(f'{target}: {type(error).__name__} {getattr(error, "reason", "")} {str(error)[:160]}')
         if not isinstance(error, ssl.SSLError):

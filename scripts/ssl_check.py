@@ -3,6 +3,7 @@
 Runs the same check and summary as the website's SSL tool, but saves nothing and uses no account or quota.
 Run it inside the web container:
     dc exec -T web python scripts/ssl_check.py
+    dc exec -T web python scripts/ssl_check.py --why ptt.gov.tr tls-v1-2.badssl.com:1012   # why a check failed
 
 1. Everyday sites must come out SECURE CONNECTION. NOT SECURE, OUTDATED or NOT SURE on one of them is
    printed by name as a false alarm (or a failed check). Owner-side warnings (old TLS versions still on,
@@ -64,7 +65,49 @@ def rows(plain):
     return {c['name']: c['result'] for c in plain.get('checks') or []}
 
 
+def why(target):
+    """Print why one handshake failed: the error, and what the untrusted certificate says about its issuer."""
+    import socket
+    import ssl
+    from services.ssl_analyzer import public_connection
+    host, _, port = target.partition(':')
+    port = int(port or 443)
+    connect = test_port(port) if port != 443 else public_connection
+    try:
+        with connect(host, timeout=8) as connection:
+            print(f'{target}: TCP connect ok')
+            with ssl.create_default_context().wrap_socket(connection, server_hostname=host) as tls:
+                print(f'{target}: verified handshake ok, {tls.version()}')
+                return
+    except ssl.SSLCertVerificationError as error:
+        print(f'{target}: verification failed, code {error.verify_code}: {error.verify_message}')
+    except (ssl.SSLError, OSError) as error:
+        print(f'{target}: {type(error).__name__} {getattr(error, "reason", "")} {str(error)[:160]}')
+        if not isinstance(error, ssl.SSLError):
+            return
+    context = ssl.create_default_context()
+    context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
+    context.set_ciphers('DEFAULT:@SECLEVEL=0')
+    try:
+        with connect(host, timeout=8) as connection, context.wrap_socket(connection, server_hostname=host) as tls:
+            from cryptography import x509
+            cert = x509.load_der_x509_certificate(tls.getpeercert(binary_form=True))
+            try:
+                aia = cert.extensions.get_extension_for_class(x509.AuthorityInformationAccess).value
+                issuers = [d.access_location.value for d in aia if d.access_method.dotted_string == '1.3.6.1.5.5.7.48.2']
+            except x509.ExtensionNotFound:
+                issuers = []
+            print(f'{target}: untrusted handshake {tls.version()} {tls.cipher()[0]}; issuer {cert.issuer.rfc4514_string()[:120]}; '
+                  f'valid until {cert.not_valid_after_utc.date()}; issuer download address given: {"yes" if issuers else "no"}')
+    except (ssl.SSLError, OSError) as error:
+        print(f'{target}: untrusted handshake also failed: {type(error).__name__} {str(error)[:160]}')
+
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == '--why':
+        for target in sys.argv[2:]:
+            why(target)
+        return 0
     failures = 0
     print('== Everyday sites (must be SECURE CONNECTION)')
     labels, warnings, timings = Counter(), Counter(), []

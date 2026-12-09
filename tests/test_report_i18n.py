@@ -84,7 +84,7 @@ def ssl_reports():
                                       ('extended', 'Example Ltd', 4096, 'sha384', 200), ('extended', None, 2048, 'sha256', 9),
                                       ('individual', None, 2048, 'sha256', 9), ('unknown', None, 1024, 'sha1', 0))]
     legacies = [{'status': 'completed', 'legacy_accepted': a} for a in ([], ['TLSv1'], ['TLSv1', 'TLSv1.1'])] + [{'status': 'partial'}]
-    policies = [{'status': 'completed', 'http_available': h, 'redirects_to_https': r, 'hsts': t}
+    policies = [{'status': 'completed', 'http_available': h, 'redirects_to_https': r, 'served_over_http': r is False, 'hsts': t}
                 for h, r, t in ((True, False, None), (True, True, {'max_age': 31536000}), (True, True, None), (False, None, {'max_age': 0}))] + [{'status': 'unavailable'}]
     for profile, legacy, policy in itertools.product(profiles, legacies, policies):
         yield plain_ssl_report(simple_fixtures.ssl(certificate_profile=profile, protocols=legacy, https_policy=policy))

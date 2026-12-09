@@ -10,8 +10,9 @@ Run it inside the web container:
    printed by name as a false alarm (or a failed check). Owner-side warnings (old TLS versions still on,
    http not redirected) are counted and printed too, since they are true facts, not alarms.
 2. badssl.com, a public test site built for this, serves deliberately broken certificates. Each one must
-   come out NOT SECURE. incomplete-chain.badssl.com must come out SECURE with "Intermediate missing" (browsers
-   complete it too). e-devlet.gov.tr only offers old encryption and must come out OUTDATED.
+   come out NOT SECURE. ptt.gov.tr leaves out its intermediate certificate and must come out SECURE with
+   "Intermediate missing" (browsers complete it too). incomplete-chain.badssl.com is a known gap: its
+   intermediate (Let's Encrypt YR2, 2026) isn't in the public CCADB list yet; the daily copy picks it up when it is. e-devlet.gov.tr only offers old encryption and must come out OUTDATED.
    revoked.badssl.com is a known gap: revocation isn't checked, so it is only printed.
 3. The old-version probe is run against badssl's TLS 1.0 / 1.1 / 1.2-only test ports.
 """
@@ -30,8 +31,9 @@ EVERYDAY = ['google.com', 'youtube.com', 'microsoft.com', 'apple.com', 'wikipedi
             'pegasus.com.tr', 'metu.edu.tr', 'itu.edu.tr', 'ptt.gov.tr', 'bbc.com', 'getir.com',
             'migros.com.tr', 'a101.com.tr', 'arcelik.com.tr']
 BROKEN = ['expired.badssl.com', 'wrong.host.badssl.com', 'self-signed.badssl.com', 'untrusted-root.badssl.com']
-INCOMPLETE = 'incomplete-chain.badssl.com'
-KNOWN_GAP = ['revoked.badssl.com']
+INCOMPLETE = 'ptt.gov.tr'
+KNOWN_GAP = [('revoked.badssl.com', 'revocation is not checked'),
+             ('incomplete-chain.badssl.com', 'its new Let\'s Encrypt intermediate is not in the public list yet')]
 # Real sites with a known weakness: (host, expected label, expected check row or None).
 KNOWN_WEAK = [('e-devlet.gov.tr', 'OUTDATED', ('Modern encryption offered', 'No'))]
 PROTOCOL_PORTS = [('tls-v1-0.badssl.com', 1010, ['TLSv1']), ('tls-v1-1.badssl.com', 1011, ['TLSv1.1']),
@@ -187,9 +189,9 @@ def main():
     failures += not ok
     print(f'{"  " if ok else "! "}{INCOMPLETE}: {plain["label"] if result else plain}, chain {rows(plain).get("Complete chain") if result else "-"} '
           '(expected SECURE CONNECTION, Intermediate missing)')
-    for host in KNOWN_GAP:
+    for host, why_not in KNOWN_GAP:
         result, plain, seconds = run(host)
-        print(f'  known gap {host}: {plain["label"] if result else plain} (revocation is not checked)')
+        print(f'  known gap {host}: {plain["label"] if result else plain} ({why_not})')
 
     print('\n== Sites with a known weakness')
     for host, label, row in KNOWN_WEAK:

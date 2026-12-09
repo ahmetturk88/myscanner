@@ -11,7 +11,8 @@ Run it inside the web container:
    http not redirected) are counted and printed too, since they are true facts, not alarms.
 2. badssl.com, a public test site built for this, serves deliberately broken certificates. Each one must
    come out NOT SECURE. incomplete-chain.badssl.com must come out SECURE with "Intermediate missing" (browsers
-   complete it too). revoked.badssl.com is a known gap: revocation isn't checked, so it is only printed.
+   complete it too). e-devlet.gov.tr only offers old encryption and must come out OUTDATED.
+   revoked.badssl.com is a known gap: revocation isn't checked, so it is only printed.
 3. The old-version probe is run against badssl's TLS 1.0 / 1.1 / 1.2-only test ports.
 """
 import os
@@ -26,11 +27,13 @@ EVERYDAY = ['google.com', 'youtube.com', 'microsoft.com', 'apple.com', 'wikipedi
             'trendyol.com', 'hepsiburada.com', 'turkiye.gov.tr', 'akbank.com', 'garantibbva.com.tr', 'isbank.com.tr',
             'ziraatbank.com.tr', 'yapikredi.com.tr', 'turkcell.com.tr', 'vodafone.com.tr', 'turktelekom.com.tr',
             'hurriyet.com.tr', 'sozcu.com.tr', 'sahibinden.com', 'yemeksepeti.com', 'n11.com', 'thy.com',
-            'pegasus.com.tr', 'metu.edu.tr', 'itu.edu.tr', 'ptt.gov.tr', 'e-devlet.gov.tr', 'getir.com',
+            'pegasus.com.tr', 'metu.edu.tr', 'itu.edu.tr', 'ptt.gov.tr', 'bbc.com', 'getir.com',
             'migros.com.tr', 'a101.com.tr', 'arcelik.com.tr']
 BROKEN = ['expired.badssl.com', 'wrong.host.badssl.com', 'self-signed.badssl.com', 'untrusted-root.badssl.com']
 INCOMPLETE = 'incomplete-chain.badssl.com'
 KNOWN_GAP = ['revoked.badssl.com']
+# Real sites with a known weakness: (host, expected label, expected check row or None).
+KNOWN_WEAK = [('e-devlet.gov.tr', 'OUTDATED', ('Modern encryption offered', 'No'))]
 PROTOCOL_PORTS = [('tls-v1-0.badssl.com', 1010, ['TLSv1']), ('tls-v1-1.badssl.com', 1011, ['TLSv1.1']),
                   ('tls-v1-2.badssl.com', 1012, [])]
 
@@ -160,7 +163,15 @@ def main():
         result, plain, seconds = run(host)
         print(f'  known gap {host}: {plain["label"] if result else plain} (revocation is not checked)')
 
+    print('\n== Sites with a known weakness')
+    for host, label, row in KNOWN_WEAK:
+        result, plain, seconds = run(host)
+        ok = bool(result) and plain['label'] == label and (row is None or rows(plain).get(row[0]) == row[1])
+        failures += not ok
+        print(f'{"  " if ok else "! "}{host}: {plain["label"] if result else plain} (expected {label}{", " + row[0] + " = " + row[1] if row else ""})')
+
     print('\n== Old-version probe (badssl test ports)')
+    unreachable = 0
     from unittest.mock import patch
     from services.ssl_analyzer import legacy_protocols
     for host, port, expected in PROTOCOL_PORTS:
@@ -171,9 +182,15 @@ def main():
                 found = legacy_protocols(host)
         except Exception as error:
             found = {'status': type(error).__name__}
+        if found.get('status') == 'unavailable':
+            unreachable += 1
+            print(f'  {host}:{port}: unreachable from this server')
+            continue
         ok = found.get('status') == 'completed' and found.get('legacy_accepted') == expected
         failures += not ok
         print(f'{"  " if ok else "! "}{host}:{port}: accepted {found.get("legacy_accepted")} (expected {expected}), status {found.get("status")}')
+    if unreachable == len(PROTOCOL_PORTS):
+        print('  (the test ports are blocked or down; the probe is covered by the local server tests instead)')
 
     print('\nRESULT:', 'PASS' if failures == 0 else f'FAIL ({failures})')
     return 0 if failures == 0 else 1

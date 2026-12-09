@@ -709,6 +709,14 @@ TR = {
     'The server doesn’t send its intermediate certificate. Browsers fill the gap, but some apps and older phones will show an error. The site owner should install it.':
         'Sunucu ara sertifikasını göndermiyor. Tarayıcılar bu boşluğu doldurur ama bazı uygulamalar ve eski telefonlar hata gösterir. Site sahibi bu sertifikayı kurmalı.',
     'Complete chain': 'Tam zincir',
+    'The site only offers outdated encryption': 'Site yalnızca eskimiş şifreleme sunuyor',
+    'The certificate is valid, but the server refused every modern option, so newer browsers may refuse to open it.':
+        'Sertifika geçerli ama sunucu tüm modern seçenekleri reddetti, bu yüzden yeni tarayıcılar siteyi açmayı reddedebilir.',
+    'If it is your site, turn on TLS 1.2 or 1.3 with modern (ECDHE) cipher suites.': "Site senin ise modern (ECDHE) şifre paketleriyle TLS 1.2 ya da 1.3'ü aç.",
+    'Only outdated encryption': 'Yalnızca eskimiş şifreleme',
+    'We could connect only after allowing old encryption that current browsers are removing.':
+        'Ancak güncel tarayıcıların kaldırdığı eski şifrelemeye izin verince bağlanabildik.',
+    'Modern encryption offered': 'Modern şifreleme sunuluyor',
     'Intermediate missing': 'Ara sertifika eksik',
     '{version} still on': '{version} hâlâ açık',
     'Forces HTTPS': "HTTPS'i zorunlu kılıyor",

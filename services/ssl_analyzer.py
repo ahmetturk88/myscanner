@@ -34,6 +34,9 @@ VERIFY_REASONS = {
 PROBE_TIMEOUT = 6
 # OpenSSL: unable to get the issuer certificate locally / unable to verify the first certificate.
 INCOMPLETE_CHAIN_CODES = (20, 21)
+# The server refused our modern offer outright (no shared protocol or cipher), not a network failure.
+LEGACY_ONLY_REASONS = ('SSLV3_ALERT_HANDSHAKE_FAILURE', 'TLSV1_ALERT_PROTOCOL_VERSION', 'NO_SHARED_CIPHER',
+                       'UNSUPPORTED_PROTOCOL', 'TLSV1_ALERT_INSUFFICIENT_SECURITY')
 # Some sites answer scripts differently (or not at all); ask the way a browser does.
 BROWSER = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'}
 LEGACY_VERSIONS = (('TLSv1', ssl.TLSVersion.TLSv1), ('TLSv1.1', ssl.TLSVersion.TLSv1_1))
@@ -205,12 +208,28 @@ class SSLAnalyzer:
             policy = pool.submit(_bounded, https_policy, host)
             return legacy.result(), policy.result()
 
-    def _handshake(self, host, context):
-        with public_connection(host, timeout=8) as connection:
-            with context.wrap_socket(connection, server_hostname=host) as tls:
-                return tls.getpeercert(), tls.getpeercert(binary_form=True), tls.version(), tls.cipher()
+    def _context(self, legacy=False, verify=True):
+        context = ssl.create_default_context()
+        if not verify:
+            context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
+        if legacy or not verify:
+            context.set_ciphers('DEFAULT:@SECLEVEL=0')
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore', DeprecationWarning)
+                context.minimum_version = ssl.TLSVersion.TLSv1
+        return context
 
-    def _complete_chain(self, host, error):
+    def _handshake(self, host, context):
+        for attempt in (1, 2):
+            try:
+                with public_connection(host, timeout=8) as connection:
+                    with context.wrap_socket(connection, server_hostname=host) as tls:
+                        return tls.getpeercert(), tls.getpeercert(binary_form=True), tls.version(), tls.cipher()
+            except (ConnectionResetError, ssl.SSLEOFError):
+                if attempt == 2:  # one retry: some servers drop a connection now and then
+                    raise
+
+    def _complete_chain(self, host, error, legacy=False):
         """Retry a chain that lacks its intermediate with the public intermediate list, as browsers do.
 
         The retry keeps hostname checking and must still end at a root in our own trust store.
@@ -219,15 +238,11 @@ class SSLAnalyzer:
         if getattr(error, 'verify_code', None) not in INCOMPLETE_CHAIN_CODES or not intermediate_certs.available():
             return None
         try:
-            context = ssl.create_default_context()
-            context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
-            with public_connection(host, timeout=8) as connection:
-                with context.wrap_socket(connection, server_hostname=host) as tls:
-                    leaf = tls.getpeercert(binary_form=True)
+            leaf = self._handshake(host, self._context(verify=False))[1]
             pems = intermediate_certs.issuers_for(leaf)
             if not pems:
                 return None
-            context = ssl.create_default_context()
+            context = self._context(legacy=legacy)
             context.verify_flags &= ~getattr(ssl, 'VERIFY_X509_PARTIAL_CHAIN', 0)  # an intermediate is never an anchor
             context.load_verify_locations(cadata=pems)
             return self._handshake(host, context)
@@ -240,9 +255,7 @@ class SSLAnalyzer:
         """Read the presented certificate without trusting it, to explain a failed verification."""
         from cryptography import x509
         from cryptography.x509.oid import NameOID
-        context = ssl.create_default_context()
-        context.check_hostname = False
-        context.verify_mode = ssl.CERT_NONE
+        context = self._context(verify=False)
         with public_connection(host, timeout=8) as connection:
             with context.wrap_socket(connection, server_hostname=host) as tls:
                 binary = tls.getpeercert(binary_form=True)
@@ -286,10 +299,22 @@ class SSLAnalyzer:
         try:
             target=validate_public_url(normalized)
             checks[0]['status']='completed'
+            legacy=False
             try:
-                cert,binary,version,cipher=self._handshake(host,ssl.create_default_context())
+                try:
+                    cert,binary,version,cipher=self._handshake(host,self._context())
+                except ssl.SSLCertVerificationError:
+                    raise
+                except ssl.SSLError as error:
+                    # The server refused every modern option: try again, still fully verified, allowing old ones.
+                    if getattr(error,'reason',None) not in LEGACY_ONLY_REASONS:raise
+                    legacy=True
+                    cert,binary,version,cipher=self._handshake(host,self._context(legacy=True))
+                    report['legacy_only']=True
+                    report['findings'].append({'severity':'warning','title':'Only outdated encryption accepted',
+                        'detail':'The server refused every modern TLS option; the connection worked only with old protocols or cipher suites that current browsers are removing.'})
             except ssl.SSLCertVerificationError as error:
-                completed=self._complete_chain(host,error)
+                completed=self._complete_chain(host,error,legacy)
                 if not completed:raise
                 cert,binary,version,cipher=completed
                 report['chain_completed']=True

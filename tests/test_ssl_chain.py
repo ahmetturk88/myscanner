@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import NameOID
 
 from services import intermediate_certs
@@ -25,8 +25,8 @@ from services.ssl_analyzer import SSLAnalyzer
 NOW = datetime.now(timezone.utc)
 
 
-def issue(name, issuer=None, ca=True, san=None):
-    key = ec.generate_private_key(ec.SECP256R1())
+def issue(name, issuer=None, ca=True, san=None, rsa_key=False):
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048) if rsa_key else ec.generate_private_key(ec.SECP256R1())
     subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)])
     builder = (x509.CertificateBuilder().subject_name(subject).issuer_name(issuer[0].subject if issuer else subject)
                .public_key(key.public_key()).serial_number(x509.random_serial_number())
@@ -94,13 +94,16 @@ class IncompleteChainTests(unittest.TestCase):
             self.addCleanup(p.stop)
         intermediate_certs._loaded.update(mtime=None, index={})
 
-    def serve_leaf(self, leaf):
+    def serve_leaf(self, leaf, chain=(), ciphers=None):
         with open(os.path.join(self.folder, 'leaf.pem'), 'w') as out:
-            out.write(pem(leaf[0]))
+            out.write(pem(leaf[0]) + ''.join(pem(c[0]) for c in chain))
         with open(os.path.join(self.folder, 'key.pem'), 'wb') as out:
             out.write(leaf[1].private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
         server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         server.load_cert_chain(os.path.join(self.folder, 'leaf.pem'), os.path.join(self.folder, 'key.pem'))  # leaf only
+        if ciphers:  # an old server: TLS 1.2 at most, one cipher suite without forward secrecy
+            server.maximum_version = ssl.TLSVersion.TLSv1_2
+            server.set_ciphers(ciphers)
         self.server = server
 
     def write_list(self, *certs):
@@ -125,6 +128,22 @@ class IncompleteChainTests(unittest.TestCase):
         r = SSLAnalyzer().analyze_certificate('localhost')
         self.assertEqual(r['valid'], False)
         self.assertNotIn('chain_completed', r)
+
+
+class LegacyOnlyServerTests(IncompleteChainTests):
+    # AES128-SHA: RSA key exchange, no forward secrecy (what e-devlet.gov.tr offered), so an RSA leaf.
+    def test_a_server_with_only_old_ciphers_is_still_verified_and_flagged(self):
+        leaf = issue('localhost', self.intermediate, ca=False, san='localhost', rsa_key=True)
+        self.serve_leaf(leaf, chain=[self.intermediate], ciphers='AES128-SHA:@SECLEVEL=0')
+        r = SSLAnalyzer().analyze_certificate('localhost')
+        self.assertEqual((r['valid'], r.get('legacy_only'), r['cipher']['name']), (True, True, 'AES128-SHA'))
+        self.assertIn('Only outdated encryption accepted', [f['title'] for f in r['findings']])
+
+    def test_old_ciphers_never_skip_verification(self):
+        leaf = issue('localhost', self.other_intermediate, ca=False, san='localhost', rsa_key=True)
+        self.serve_leaf(leaf, chain=[self.other_intermediate], ciphers='AES128-SHA:@SECLEVEL=0')
+        r = SSLAnalyzer().analyze_certificate('localhost')
+        self.assertEqual(r['valid'], False)
 
 
 class ParseTests(unittest.TestCase):

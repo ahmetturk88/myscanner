@@ -29,6 +29,8 @@ LISTS = {
     'urlhaus': ('It served malware', 'URLhaus recorded malware downloads from this address recently.',
                 'This address served malware', 'Malware was downloaded from this address recently.'),
 }
+# AbuseIPDB's own confidence below this is noise: busy shared addresses (big sites, ISPs) collect stray reports.
+LOW_CONFIDENCE = 25
 LIST_NAMES = {'feodo': 'Feodo Tracker', 'drop': 'Criminal networks', 'usom': 'USOM', 'urlhaus': 'URLhaus'}
 
 
@@ -41,6 +43,8 @@ def plain_ip_report(result):
     reporters = number(reputation.get('distinct_reporters'))
     whitelisted = reputation.get('is_whitelisted') is True
     discounted = status == 'matched' and (whitelisted or score == 0)
+    low = status == 'matched' and not discounted and (score or 0) < LOW_CONFIDENCE
+    counts = status == 'matched' and not discounted and not low  # reports that count against the address
     tor = reputation.get('is_tor') is True
     usage = text(reputation.get('usage_type'))
     owner = text(result.get('org')) or text(result.get('isp'))
@@ -60,9 +64,9 @@ def plain_ip_report(result):
         tone, label, headline = 'danger', 'DANGEROUS', LISTS[listed[0]][2]
     elif not checked:
         tone, label, headline = 'unknown', 'NOT SURE', 'We couldn’t check this address’s reputation'
-    elif status == 'matched' and not discounted and score >= 50:
+    elif counts and score >= 50:
         tone, label, headline = 'danger', 'BAD REPUTATION', 'This address is often reported for abuse'
-    elif (status == 'matched' and not discounted) or tor:
+    elif counts or tor:
         tone, label, headline = 'caution', 'BE CAREFUL', 'Be careful with this address'
     else:
         tone, label, headline = 'safe', 'NO WARNING SIGNS', 'No warning signs found'
@@ -76,7 +80,10 @@ def plain_ip_report(result):
         add('ok', 'Not on any blocklist', 'It isn’t on USOM, URLhaus, Feodo Tracker or the other blocklists we check.')
     if not checked:
         add('na', 'Reputation couldn’t be checked', 'The abuse-report service didn’t answer, so we can’t say whether this address is trusted.')
-    elif status == 'matched' and not discounted:
+    elif low:
+        add('info', 'A few reports, low confidence', f'It has {reports} report' + ('' if reports == 1 else 's')
+            + f' in 90 days, but AbuseIPDB’s confidence that it is abusive is only {score}/100. Busy shared addresses collect stray reports.')
+    elif counts:
         add('bad' if score >= 50 else 'warn', f'Reported for abuse {reports} time' + ('' if reports == 1 else 's'),
             'AbuseIPDB users reported it in the last 90 days' + (f', from {reporters} different reporters' if reporters else '')
             + f'. Their confidence that it is abusive: {score}/100.')
@@ -105,7 +112,7 @@ def plain_ip_report(result):
                    'Don’t trust logins, messages or payments coming from it.',
                    'Addresses can be shared or reassigned. Check your own logs before blaming one person.']
     elif tone == 'caution':
-        summary = ('It belongs to the Tor network, which hides who is behind a connection.' if tor and not (status == 'matched' and not discounted)
+        summary = ('It belongs to the Tor network, which hides who is behind a connection.' if tor and not counts
                    else 'It has some abuse reports in the last 90 days.')
         actions = ['Watch activity from this address and block it if it misbehaves.',
                    'Don’t trust it with logins or payments without another check.']
@@ -131,9 +138,9 @@ def plain_ip_report(result):
     checks = [blocklists,
         check('Abuse reports', 'na', 'Not checked') if not checked else
         check('Abuse reports', 'ok', 'None') if status == 'not_found' else
-        check('Abuse reports', 'info' if discounted else 'bad' if score >= 50 else 'warn', f'{reports} in 90 days'),
+        check('Abuse reports', 'info' if discounted or low else 'bad' if score >= 50 else 'warn', f'{reports} in 90 days'),
         check('Abuse confidence', 'na', 'Not checked') if not checked else
-        check('Abuse confidence', 'ok' if discounted or score == 0 else 'bad' if score >= 50 else 'warn', f'{score}/100'),
+        check('Abuse confidence', 'ok' if discounted or score == 0 else 'info' if low else 'bad' if score >= 50 else 'warn', f'{score}/100'),
         check('Tor network', 'warn', 'Yes') if tor else check('Tor network', 'ok', 'No') if reputation.get('is_tor') is False else check('Tor network', 'na', 'Unknown'),
     ]
     if usage:

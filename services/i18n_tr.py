@@ -1345,6 +1345,11 @@ TR = {
     'AbuseIPDB users reported it in the last 90 days, from {r} different reporters. Their confidence that it is abusive: {score}/100.':
         'AbuseIPDB kullanıcıları son 90 günde bu adresi bildirdi ({r} farklı kişi). Kötü niyetli olduğundan emin olma dereceleri: {score}/100.',
     'Reports, but discounted': 'Bildirimler var ama dikkate alınmıyor',
+    'A few reports, low confidence': 'Birkaç bildirim, düşük güven',
+    'It has {n} report in 90 days, but AbuseIPDB’s confidence that it is abusive is only {score}/100. Busy shared addresses collect stray reports.':
+        "Son 90 günde {n} bildirimi var ama AbuseIPDB'nin kötü niyetli olduğundan emin olma derecesi yalnızca {score}/100. Yoğun kullanılan ortak adresler rastgele bildirimler toplar.",
+    'It has {n} reports in 90 days, but AbuseIPDB’s confidence that it is abusive is only {score}/100. Busy shared addresses collect stray reports.':
+        "Son 90 günde {n} bildirimi var ama AbuseIPDB'nin kötü niyetli olduğundan emin olma derecesi yalnızca {score}/100. Yoğun kullanılan ortak adresler rastgele bildirimler toplar.",
     'It has {n} report in 90 days, but AbuseIPDB treats them as noise. That is typical for big shared services such as public DNS.':
         'Son 90 günde {n} bildirimi var ama AbuseIPDB bunları gürültü sayıyor. Bu, herkese açık DNS gibi büyük ortak servislerde olağandır.',
     'It has {n} reports in 90 days, but AbuseIPDB treats them as noise. That is typical for big shared services such as public DNS.':

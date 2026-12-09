@@ -1306,10 +1306,11 @@ TR = {
     'Security researchers list it as a server that gives orders to malware on infected devices.':
         'Güvenlik araştırmacıları bu adresi, virüslü cihazlardaki zararlı yazılımlara komut veren bir sunucu olarak listeliyor.',
     'A criminal network': 'Suçlulara ait bir ağ',
-    'Spamhaus lists its network on DROP: networks run by criminals or stolen from their owners.':
-        "Spamhaus bu ağı DROP listesinde gösteriyor: suçluların işlettiği ya da sahiplerinden çalınmış ağlar.",
+    'Its network is on a public list of networks run by criminals or stolen from their owners.':
+        'Ağı, suçluların işlettiği ya da sahiplerinden çalınmış ağların herkese açık listesinde.',
     'This address belongs to a criminal network': 'Bu adres suçlulara ait bir ağda',
-    'Spamhaus lists its whole network as run by criminals.': "Spamhaus bu ağın tamamını suçluların işlettiği bir ağ olarak listeliyor.",
+    'Its whole network is listed as run by criminals.': 'Ağının tamamı suçluların işlettiği bir ağ olarak listelenmiş.',
+    'Listed: Criminal networks': 'Listede: Suç ağları',
     'Listed by USOM': "USOM'un listesinde",
     'Türkiye’s USOM lists this address as harmful (phishing or malware).':
         "USOM bu adresi zararlı olarak listeliyor (oltalama ya da zararlı yazılım).",

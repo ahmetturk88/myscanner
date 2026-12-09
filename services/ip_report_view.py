@@ -1,7 +1,7 @@
 """Plain-language summary shown at the top of an IP address report.
 
-Built from the blocklists checked on our own server (Feodo Tracker, Spamhaus
-DROP, USOM, URLhaus, Tor exits; services/ip_lists.py), AbuseIPDB's community
+Built from the blocklists checked on our own server (Feodo Tracker, a list of
+criminal networks, USOM, URLhaus, Tor exits; services/ip_lists.py), AbuseIPDB's community
 reports and the network metadata the lookup returned. An IP is often shared,
 so reports describe the address, not one person.
 """
@@ -21,14 +21,15 @@ def text(value, limit=80):
 LISTS = {
     'feodo': ('It controls malware', 'abuse.ch’s Feodo Tracker lists it as a server that commands banking malware or botnets right now.',
               'This address controls malware', 'Security researchers list it as a server that gives orders to malware on infected devices.'),
-    'drop': ('A criminal network', 'Spamhaus lists its network on DROP: networks run by criminals or stolen from their owners.',
-             'This address belongs to a criminal network', 'Spamhaus lists its whole network as run by criminals.'),
+    # Spamhaus's terms forbid its name in any commercial material, so the report never names it.
+    'drop': ('A criminal network', 'Its network is on a public list of networks run by criminals or stolen from their owners.',
+             'This address belongs to a criminal network', 'Its whole network is listed as run by criminals.'),
     'usom': ('Listed by USOM', 'Türkiye’s USOM lists this address as harmful (phishing or malware).',
              'Türkiye’s USOM lists this address as harmful', 'Türkiye’s cyber security authority lists it as harmful.'),
     'urlhaus': ('It served malware', 'URLhaus recorded malware downloads from this address recently.',
                 'This address served malware', 'Malware was downloaded from this address recently.'),
 }
-LIST_NAMES = {'feodo': 'Feodo Tracker', 'drop': 'Spamhaus DROP', 'usom': 'USOM', 'urlhaus': 'URLhaus'}
+LIST_NAMES = {'feodo': 'Feodo Tracker', 'drop': 'Criminal networks', 'usom': 'USOM', 'urlhaus': 'URLhaus'}
 
 
 def plain_ip_report(result):
@@ -119,7 +120,8 @@ def plain_ip_report(result):
     def check(name, state, value):
         return {'name': name, 'state': state, 'result': value}
     if listed:
-        blocklists = check('Blocklists', 'bad', 'Listed: ' + ', '.join(LIST_NAMES[name] for name in listed))
+        named = [name for name in listed if name != 'drop'] or listed  # the criminal-networks reason says the rest
+        blocklists = check('Blocklists', 'bad', 'Listed: ' + ', '.join(LIST_NAMES[name] for name in named))
     elif lists_clean:
         blocklists = check('Blocklists', 'ok', 'Not listed')
     elif any(states[name].get('status') == 'not_found' for name in in_use):

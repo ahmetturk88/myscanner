@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 from services.ssl_analyzer import SSLAnalyzer
 from services.safe_http import UnsafeTargetError,TargetResolutionError
 ROOT=Path(__file__).resolve().parents[1]
+PROFILE={'validation':'domain','organization':None,'key_type':'EC','key_bits':256,'signature_hash':'sha256','weak_key':False,'weak_signature':False,'issued_days_ago':1}
 
 class TLSObservationTests(unittest.TestCase):
     def setUp(self):
@@ -27,6 +28,9 @@ class TLSObservationTests(unittest.TestCase):
                    'subjectAltName':(('DNS','example.com'),),'serialNumber':'123'}
         self.tls.getpeercert.side_effect=lambda binary_form=False:b'certbytes' if binary_form else self.cert
         self.tls.version.return_value='TLSv1.3';self.tls.cipher.return_value=('TLS_AES_256_GCM_SHA384','TLSv1.3',256)
+        self.profile=patch('services.ssl_analyzer.certificate_profile',return_value=PROFILE).start()
+        self.extras=patch.object(SSLAnalyzer,'extra_observations',return_value=({'status':'completed','tested':['TLSv1','TLSv1.1'],'legacy_accepted':[]},
+            {'status':'completed','http_available':True,'redirects_to_https':True,'hsts':{'max_age':31536000,'include_subdomains':False,'preload':False}})).start()
         self.addCleanup(patch.stopall)
     def test_verified_handshake_preserves_sni_and_reports_actual_evidence(self):
         r=SSLAnalyzer().analyze_certificate('example.com')
@@ -95,6 +99,64 @@ class TLSObservationTests(unittest.TestCase):
         with patch('services.ssl_analyzer.validate_public_url', wraps=__import__('services.safe_http',fromlist=['validate_public_url']).validate_public_url),patch('services.safe_http.socket.getaddrinfo',return_value=[(socket.AF_INET,socket.SOCK_STREAM,6,'',('8.8.8.8',443)),(socket.AF_INET,socket.SOCK_STREAM,6,'',('10.0.0.1',443))]):
             with self.assertRaises(UnsafeTargetError):SSLAnalyzer().analyze_certificate('example.com')
         self.context.wrap_socket.assert_not_called()
+
+class V3ObservationTests(unittest.TestCase):
+    def certificate(self,policy=None,org=None,key='ec',days_ago=30):
+        from cryptography import x509
+        from cryptography.x509.oid import NameOID
+        from cryptography.hazmat.primitives import hashes,serialization
+        from cryptography.hazmat.primitives.asymmetric import ec,rsa
+        private=ec.generate_private_key(ec.SECP256R1()) if key=='ec' else rsa.generate_private_key(public_exponent=65537,key_size=1024)
+        attrs=[x509.NameAttribute(NameOID.COMMON_NAME,'example.com')]+([x509.NameAttribute(NameOID.ORGANIZATION_NAME,org)] if org else [])
+        now=datetime.now(timezone.utc)
+        builder=(x509.CertificateBuilder().subject_name(x509.Name(attrs)).issuer_name(x509.Name(attrs)).public_key(private.public_key())
+                 .serial_number(7).not_valid_before(now-timedelta(days=days_ago)).not_valid_after(now+timedelta(days=60)))
+        if policy:builder=builder.add_extension(x509.CertificatePolicies([x509.PolicyInformation(x509.ObjectIdentifier(policy),None)]),critical=False)
+        return builder.sign(private,hashes.SHA256()).public_bytes(serialization.Encoding.DER)
+    def test_profile_reads_validation_type_key_and_age(self):
+        from services.ssl_analyzer import certificate_profile
+        p=certificate_profile(self.certificate('2.23.140.1.2.2','Example A.Ş.'))
+        self.assertEqual((p['validation'],p['organization'],p['key_type'],p['key_bits'],p['weak_key'],p['issued_days_ago']),('organization','Example A.Ş.','EC',256,False,30))
+        p=certificate_profile(self.certificate('2.23.140.1.2.1','Ignored',days_ago=0))
+        self.assertEqual((p['validation'],p['organization'],p['issued_days_ago']),('domain',None,0))
+        p=certificate_profile(self.certificate(key='rsa'))  # this OpenSSL refuses to sign with SHA-1, so only the key is weak here
+        self.assertEqual((p['validation'],p['key_type'],p['key_bits'],p['weak_key'],p['weak_signature']),('unknown','RSA',1024,True,False))
+    def test_hsts_parsing(self):
+        from services.ssl_analyzer import parse_hsts
+        self.assertEqual(parse_hsts('max-age=31536000; includeSubDomains; preload'),{'max_age':31536000,'include_subdomains':True,'preload':True})
+        for value in (None,'','includeSubDomains','max-age=abc'):self.assertIsNone(parse_hsts(value))
+    def session(self,steps,direct=None,error=None):
+        http=Mock()
+        def get(url,**kwargs):
+            if url.startswith('http://'):
+                if error:raise error
+                *history,last=[SimpleNamespace(url=u,headers=h,close=Mock()) for u,h in steps];last.history=history;return last
+            return SimpleNamespace(url=url,headers=direct or {},close=Mock())
+        http.get.side_effect=get;return http
+    def test_https_policy_follows_redirect_and_reads_hsts_from_this_host(self):
+        from services.ssl_analyzer import https_policy
+        http=self.session([('http://example.com/',{}),('https://example.com/',{'Strict-Transport-Security':'max-age=600'}),('https://www.example.com/',{})])
+        r=https_policy('example.com',session=http)
+        self.assertEqual((r['status'],r['redirects_to_https'],r['hsts']['max_age']),('completed',True,600));self.assertEqual(http.get.call_count,1)
+        http=self.session([('http://example.com/',{})],direct={'Strict-Transport-Security':'max-age=0'})
+        r=https_policy('example.com',session=http)
+        self.assertEqual((r['redirects_to_https'],r['hsts']['max_age']),(False,0));self.assertFalse(http.get.call_args.kwargs['allow_redirects'])
+    def test_https_policy_without_plain_http_and_private_redirects(self):
+        import requests
+        from services.ssl_analyzer import https_policy,SSLAnalyzer as A
+        r=https_policy('example.com',session=self.session([],direct={},error=requests.exceptions.ConnectionError()))
+        self.assertEqual((r['status'],r['http_available'],r['hsts']),('completed',False,None))
+        with patch('services.ssl_analyzer.https_policy',side_effect=UnsafeTargetError('private')),patch('services.ssl_analyzer.legacy_protocols',return_value={'status':'completed'}):
+            legacy,policy=A().extra_observations('example.com')
+        self.assertEqual(policy,{'status':'unavailable'})
+    def test_legacy_findings_reach_the_report(self):
+        t=TLSObservationTests('test_verified_handshake_preserves_sni_and_reports_actual_evidence');t.setUp()
+        t.extras.return_value=({'status':'completed','tested':['TLSv1','TLSv1.1'],'legacy_accepted':['TLSv1']},
+                               {'status':'completed','http_available':True,'redirects_to_https':False,'hsts':None})
+        r=SSLAnalyzer().analyze_certificate('example.com')
+        self.assertEqual([f['title'] for f in r['findings']],['Old TLS versions accepted','Plain http does not redirect'])
+        self.assertEqual((r['policy_version'],r['assessment']['score'],r['certificate_profile']['validation']),('ssl-evidence-v3',100,'domain'))
+        t.doCleanups()
 
 class EndpointTests(unittest.TestCase):
     def setUp(self):

@@ -117,6 +117,20 @@ def plain_ssl_report(result):
     issuer = result.get('issuer') if isinstance(result.get('issuer'), str) else ''
     code = result.get('reason_code')
     failures = [f for f in result.get('findings') or [] if isinstance(f, dict) and f.get('severity') == 'danger']
+    # ssl-evidence-v3: observations made only after a verified handshake.
+    profile, legacy, policy = (mapping(result.get(k)) for k in ('certificate_profile', 'protocols', 'https_policy'))
+    profile = profile if valid is True else {}
+    names = {'TLSv1': 'TLS 1.0', 'TLSv1.1': 'TLS 1.1'}
+    old = [names[v] for v in legacy.get('legacy_accepted') or [] if v in names] if valid is True else []
+    weak = bool(profile.get('weak_key') or profile.get('weak_signature'))
+    bits = profile.get('key_bits') if isinstance(profile.get('key_bits'), int) else None
+    key_type = profile.get('key_type') if isinstance(profile.get('key_type'), str) else ''
+    organization = profile.get('organization') if isinstance(profile.get('organization'), str) else ''
+    validation = profile.get('validation')
+    hsts = mapping(policy.get('hsts'))
+    enforced = valid is True and policy.get('status') == 'completed'
+    no_redirect = enforced and policy.get('http_available') is True and policy.get('redirects_to_https') is False
+    issued = profile.get('issued_days_ago') if isinstance(profile.get('issued_days_ago'), int) else None
 
     reasons = []
     if valid is False:
@@ -133,11 +147,22 @@ def plain_ssl_report(result):
             reasons.append(reason('warn', 'An old encryption version', f'The connection used {version}. Modern sites use TLS 1.2 or 1.3.'))
         elif version:
             reasons.append(reason('ok', 'Modern encryption', f'The connection used {version.replace("TLSv", "TLS ")}.'))
+        if weak:
+            reasons.append(reason('warn', 'A weak certificate key', f'Its key is {key_type} {bits}-bit, signed with {str(profile.get("signature_hash") or "?").upper()}. Today’s standard is RSA 2048 or EC 256 with SHA-256.'
+                                  if bits else 'Its key or signature uses an outdated algorithm.'))
+        if old:
+            reasons.append(reason('warn', 'It still accepts old encryption', f'The server also accepts {", ".join(old)}. These old versions have known weaknesses. Your browser won’t use them; the site owner should turn them off.'))
+        if no_redirect:
+            reasons.append(reason('warn', 'The http version isn’t redirected', 'Opening the address without https:// shows the site unencrypted instead of moving you to the secure version.'))
+        if validation in ('organization', 'extended') and organization:
+            reasons.append(reason('ok', 'A checked organization', f'The certificate authority checked the organization behind it: {organization.rstrip(".")}.'))
     else:
         reasons.append(reason('na', 'Couldn’t connect securely', 'The site didn’t answer on HTTPS, so we couldn’t see its certificate.'
                               if code != 'dns_unavailable' else 'The name doesn’t resolve, so there was nothing to connect to.'))
     if valid is True:
         reasons.append(reason('info', 'This checks the connection only', 'A valid certificate means the connection is private. It doesn’t mean the site is honest: scam sites have them too.'))
+        if issued is not None and issued < 3:
+            reasons.append(reason('info', 'A brand-new certificate', 'Issued in the last few days. Sites renew certificates often, so this alone means little.'))
 
     if valid is False:
         # Browsers block the page behind a full-screen warning, so this is red (v10).
@@ -149,6 +174,10 @@ def plain_ssl_report(result):
         tone, label, headline = 'caution', 'OUTDATED', 'The connection uses old encryption'
         summary = 'The certificate is valid, but the connection used an outdated protocol.'
         actions = ['If it is your site, turn on TLS 1.2 and 1.3 and turn off older versions.']
+    elif valid is True and weak:
+        tone, label, headline = 'caution', 'OUTDATED', 'The certificate uses a weak key'
+        summary = 'The certificate is valid, but its key or signature is weaker than today’s standard.'
+        actions = ['If it is your site, reissue the certificate with an RSA 2048 or EC 256 key and SHA-256.']
     elif valid is True:
         tone, label, headline = 'safe', 'SECURE CONNECTION', 'The connection is private'
         summary = 'The certificate is valid. This says nothing about whether the site itself is honest.'
@@ -173,12 +202,32 @@ def plain_ssl_report(result):
         checks.append(state('Validity period', ('Valid until', 'In date'), 'Expired or not yet valid'))
     if version:
         checks.append(check('Encryption', 'ok' if version in ('TLSv1.2', 'TLSv1.3') else 'warn', version.replace('TLSv', 'TLS ')))
+    if valid is True:
+        tested = legacy.get('status') == 'completed'
+        checks.append(check('Old versions off', 'warn', f'{", ".join(old)} still on') if old
+                      else check('Old versions off', 'ok', 'Yes') if tested else check('Old versions off', 'na', 'Not checked'))
+        if not enforced:
+            checks.append(check('Forces HTTPS', 'na', 'Not checked'))
+        elif no_redirect:
+            checks.append(check('Forces HTTPS', 'warn', 'No'))
+        elif isinstance(hsts.get('max_age'), int) and hsts['max_age'] > 0:
+            checks.append(check('Forces HTTPS', 'ok', 'Yes, with HSTS'))
+        else:
+            checks.append(check('Forces HTTPS', 'info', 'Yes, without HSTS'))
+        if validation in ('organization', 'extended'):
+            checks.append(check('Verified owner', 'ok', f'Organization: {organization[:60]}' if organization else 'An organization'))
+        elif validation == 'individual':
+            checks.append(check('Verified owner', 'ok', 'A person'))
+        elif validation == 'domain':
+            checks.append(check('Verified owner', 'info', 'Only the domain'))
+        if bits and key_type:
+            checks.append(check('Key', 'warn' if weak else 'ok', f'{key_type}, {bits} bits'))
     share = (f'Careful: MyScanner says the connection to {defang(host)} isn’t secure.' if tone in ('caution', 'danger')
              else f'MyScanner verified the certificate of {defang(host)}.' if tone == 'safe'
              else f'MyScanner couldn’t check the certificate of {defang(host)}.')
     return {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
             'url': {'prefix': 'https://', 'host': host, 'rest': ''},
-            'reasons': ordered(reasons), 'actions': actions, 'checks': checks, 'tally': tally(checks),
+            'reasons': ordered(reasons, limit=5), 'actions': actions, 'checks': checks, 'tally': tally(checks),
             'share_text': share + ' Check sites free at https://myscanners.com'}
 
 

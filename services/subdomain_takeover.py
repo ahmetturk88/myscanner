@@ -7,6 +7,10 @@ of evidence count, both strong and both documented by the providers themselves:
 - the provider's own "nothing here" page answers on the subdomain (GitHub Pages, Heroku, S3, Bitbucket, ...).
 A CNAME to a provider alone is never a finding.
 
+GitHub Pages is only 'possible': an organisation that verified its domain at GitHub blocks anyone else from
+claiming it, and that can't be seen from outside (github.com itself showed the unclaimed page in our
+measurement). Possible findings never change the verdict and go only to the verified owner, as advice.
+
 Who may see which name is decided elsewhere: a public discovery only learns how many names are at risk;
 the verified owner of the domain (İşletme) gets the names and the evidence.
 """
@@ -26,6 +30,8 @@ PROVIDERS = (
     ('Surge.sh', ('.surge.sh',), 'project not found'),
     ('Pantheon', ('.pantheonsite.io',), 'the gods are wise'),
 )
+# Providers where the owner can verify the domain to stop others claiming it.
+VERIFIABLE = {'GitHub Pages'}
 MAX_CHECKS = 10
 BODY_LIMIT = 64 * 1024
 
@@ -88,7 +94,8 @@ def check(rows, deadline):
             found = False
         if found:
             row['takeover'] = {'provider': name, 'target': target[:253],
-                               'evidence': 'cname_target_missing' if evidence == 'nxdomain' else 'provider_unclaimed_page'}
+                               'evidence': 'cname_target_missing' if evidence == 'nxdomain' else 'provider_unclaimed_page',
+                               'confidence': 'possible' if name in VERIFIABLE else 'strong'}
     return checked
 
 
@@ -124,10 +131,11 @@ def threat_lists(rows):
 def for_viewer(result, owner):
     """Keep takeover names only for the domain's verified owner; everyone else learns the count."""
     rows = [r for r in result.get('results') or [] if isinstance(r, dict)]
-    at_risk = [r for r in rows if r.get('takeover')]
-    details = [{'host': r['full_domain'], **r['takeover']} for r in at_risk]
+    found = [r for r in rows if r.get('takeover')]
+    details = [{'host': r['full_domain'], **r['takeover']} for r in found]
+    strong = sum(d.get('confidence') != 'possible' for d in details)
     if not owner:
         for row in rows:
             row.pop('takeover', None)
-    result['takeover'] = {'count': len(at_risk), 'owner': bool(owner), 'details': details if owner else []}
+    result['takeover'] = {'count': strong, 'owner': bool(owner), 'details': details if owner else []}
     return result

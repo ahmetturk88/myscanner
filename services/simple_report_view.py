@@ -442,7 +442,9 @@ def plain_subdomain_report(result):
     listed = [h for h in result.get('listed') or [] if isinstance(h, str)]
     takeover = mapping(result.get('takeover'))
     at_risk = takeover.get('count') if isinstance(takeover.get('count'), int) and not isinstance(takeover.get('count'), bool) else 0
-    risky = [mapping(d) for d in takeover.get('details') or [] if isinstance(d, dict)] if takeover.get('owner') is True else []
+    details = [mapping(d) for d in takeover.get('details') or [] if isinstance(d, dict)] if takeover.get('owner') is True else []
+    risky = [d for d in details if d.get('confidence') != 'possible']
+    possible = [d for d in details if d.get('confidence') == 'possible' and isinstance(d.get('host'), str)]
     problems = [mapping(p) for p in result.get('certificate_problems') or [] if isinstance(p, dict) and isinstance(p.get('host'), str)]
     invalid = [p['host'] for p in problems if p.get('problem') == 'invalid']
     expiring = [p['host'] for p in problems if p.get('problem') == 'expires_soon']
@@ -460,12 +462,15 @@ def plain_subdomain_report(result):
             reasons.append(reason('warn', f'{defang(host)} can be taken over',
                                   f'It points to {provider}, where nothing is set up any more: anyone could claim it there and publish under your name. '
                                   'Delete the DNS record or set the service up again.'))
-    elif at_risk:
+    for item in possible[:2]:
+        reasons.append(reason('info', f'{defang(item["host"])} points to an unused GitHub Pages address',
+                              'Unless the domain is verified in your GitHub organisation, anyone could publish there. Verify it at GitHub or delete the DNS record.'))
+    if at_risk and not risky:
         reasons.append(reason('warn', 'A subdomain may be open to takeover',
                               f'{at_risk} name' + (' points' if at_risk == 1 else 's point') + ' to a hosting service where nothing is set up any more. '
                               'To protect the owner we don’t name it here; the owner sees it here after verifying the domain in İşletme.'))
     if invalid:
-        reasons.append(reason('warn', 'Broken certificates', f'{names(invalid)}: browsers will show a security warning.'))
+        reasons.append(reason('info', 'Certificates that don’t verify', f'{names(invalid)}: fine if these aren’t websites (mail, VPN); if people open them in a browser, they get a security warning.'))
     if expiring:
         reasons.append(reason('info', 'Certificates expire soon', f'{names(expiring)}: less than 14 days left.'))
     if found:
@@ -498,7 +503,7 @@ def plain_subdomain_report(result):
     if 'takeover' in result:
         checks.append(check('Takeover risk', 'warn' if at_risk else 'ok', str(at_risk) if at_risk else 'None found'))
     if 'certificate_problems' in result:
-        checks.append(check('Certificate problems', 'warn' if invalid else 'info' if expiring else 'ok',
+        checks.append(check('Certificate problems', 'info' if problems else 'ok',
                             str(len(invalid) + len(expiring)) if problems else 'None'))
     if redirects:
         checks.append(check('Redirect elsewhere', 'info', str(redirects)))

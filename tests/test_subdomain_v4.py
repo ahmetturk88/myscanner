@@ -37,7 +37,8 @@ class ProviderTests(unittest.TestCase):
         with patch('services.web_assessment.dns_records', side_effect=lambda name, kinds, deadline: {
                 k: {'status': records[name], 'values': []} for k in kinds}):
             self.assertEqual(takeover.check(rows, FAR), 2)
-        self.assertEqual(rows[0]['takeover'], {'provider': 'Microsoft Azure', 'target': 'gone.azurewebsites.net', 'evidence': 'cname_target_missing'})
+        self.assertEqual(rows[0]['takeover'], {'provider': 'Microsoft Azure', 'target': 'gone.azurewebsites.net', 'evidence': 'cname_target_missing',
+                                               'confidence': 'strong'})
         self.assertNotIn('takeover', rows[1])
         self.assertNotIn('takeover', rows[2])
 
@@ -66,7 +67,7 @@ class ProviderTests(unittest.TestCase):
         rows = [row('docs.example.com', 'acme.github.io'), row('blog.example.com', 'acme-blog.github.io')]
         with patch('services.safe_http.PublicHTTPSession', Session):
             takeover.check(rows, FAR)
-        self.assertEqual(rows[0]['takeover']['evidence'], 'provider_unclaimed_page')
+        self.assertEqual((rows[0]['takeover']['evidence'], rows[0]['takeover']['confidence']), ('provider_unclaimed_page', 'possible'))
         self.assertNotIn('takeover', rows[1])
 
     def test_checks_are_bounded(self):
@@ -119,6 +120,26 @@ class ViewerTests(unittest.TestCase):
         self.assertIn('Microsoft Azure', str(plain['reasons']))
 
 
+class GitHubPagesTests(unittest.TestCase):
+    # github.com itself showed GitHub's unclaimed page in our measurement: a verified domain can't be claimed.
+    def result(self):
+        rows = [dict(row('brandguide.example.com', 'example.github.io'),
+                     takeover={'provider': 'GitHub Pages', 'target': 'example.github.io', 'evidence': 'provider_unclaimed_page', 'confidence': 'possible'})]
+        return {'domain': 'example.com', 'results': rows, 'total_found': 1, 'total_checked': 10, 'assessment_status': 'completed'}
+
+    def test_possible_findings_never_change_the_verdict_or_reach_strangers(self):
+        public = takeover.for_viewer(self.result(), owner=False)
+        self.assertEqual(public['takeover'], {'count': 0, 'owner': False, 'details': []})
+        plain = plain_subdomain_report(public)
+        self.assertEqual(plain['label'], 'DISCOVERY')
+        self.assertNotIn('GitHub', str(plain))
+
+    def test_the_owner_gets_advice(self):
+        plain = plain_subdomain_report(takeover.for_viewer(self.result(), owner=True))
+        self.assertEqual(plain['label'], 'DISCOVERY')
+        self.assertIn('brandguide[.]example[.]com points to an unused GitHub Pages address', [r['title'] for r in plain['reasons']])
+
+
 class PlainReportTests(unittest.TestCase):
     def base(self, **changes):
         data = {'domain': 'example.com', 'total_found': 5, 'active_count': 3, 'total_checked': 120, 'assessment_status': 'completed',
@@ -144,8 +165,9 @@ class PlainReportTests(unittest.TestCase):
         plain = self.base(certificate_problems=[{'host': 'old.example.com', 'problem': 'invalid'},
                                                 {'host': 'shop.example.com', 'problem': 'expires_soon', 'days': 3}])
         self.assertEqual(plain['tone'], 'info')
-        self.assertEqual(checks(plain)['Certificate problems'], ('warn', '2'))
-        self.assertIn('Broken certificates', [r['title'] for r in plain['reasons']])
+        # Mail and VPN names often don't serve a matching certificate: a fact, not an alarm.
+        self.assertEqual(checks(plain)['Certificate problems'], ('info', '2'))
+        self.assertIn('Certificates that don’t verify', [r['title'] for r in plain['reasons']])
 
     def test_missing_lists_are_partly_checked(self):
         self.assertEqual(checks(self.base(lists={'usom': 'unavailable', 'urlhaus': 'not_found'}))['On threat lists'], ('na', 'Partly checked'))

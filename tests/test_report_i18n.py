@@ -119,7 +119,8 @@ def subdomain_reports():
     hosts = ['shop.example.com', 'old.example.com', 'dev.example.com', 'test.example.com']
     for listed, takeover, problems, lists in itertools.product(
             ([], hosts[:1], hosts), ({}, {'count': 1, 'owner': False}, {'count': 2, 'owner': False},
-                                    {'count': 2, 'owner': True, 'details': [{'host': h, 'provider': 'GitHub Pages'} for h in hosts[:2]]}),
+                                    {'count': 2, 'owner': True, 'details': [{'host': h, 'provider': 'Heroku'} for h in hosts[:2]]},
+                                    {'count': 0, 'owner': True, 'details': [{'host': h, 'provider': 'GitHub Pages', 'confidence': 'possible'} for h in hosts[:2]]}),
             ([], [{'host': h, 'problem': 'invalid'} for h in hosts], [{'host': hosts[0], 'problem': 'expires_soon', 'days': 5}]),
             ({'usom': 'not_found', 'urlhaus': 'not_found'}, {'usom': 'unavailable', 'urlhaus': 'not_found'})):
         report = {'domain': 'example.com', 'total_found': 4, 'active_count': 2, 'total_checked': 120, 'assessment_status': 'completed',

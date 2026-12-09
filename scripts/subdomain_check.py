@@ -51,9 +51,11 @@ def main():
             for host in result.get('listed') or []:
                 print(f'    listed: {host}')
             for item in risky:
-                print(f'    takeover: {item["host"]} -> {item["target"]} ({item["provider"]}, {item["evidence"]})')
+                print(f'    takeover: {item["host"]} -> {item["target"]} ({item["provider"]}, {item["evidence"]}, {item["confidence"]})')
         else:
             print('  ' + line)
+            for item in risky:  # 'possible' (GitHub Pages): advice for the owner, never an alarm
+                print(f'    possible: {item["host"]} -> {item["target"]} ({item["provider"]})')
         for problem in problems[:5]:
             print(f'    certificate: {problem["host"]} {problem["problem"]} {problem.get("days", "")}')
     print(f'\nWell-known domains: {labels.get("DISCOVERY", 0)}/{len(DOMAINS)} plain discovery, {failures} possible false alarms, labels {dict(labels)}')

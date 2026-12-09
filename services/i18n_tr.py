@@ -1291,6 +1291,8 @@ TR = {
     '{listed} lists this domain as harmful. Treat messages from it as a scam.': '{listed} bu alan adını zararlı olarak listeliyor. Buradan gelen mesajları dolandırıcılık say.',
     'A threat list lists this domain as harmful. Treat messages from it as a scam.': 'Bir tehdit listesi bu alan adını zararlı olarak listeliyor. Buradan gelen mesajları dolandırıcılık say.',
     'Not on threat lists': 'Tehdit listelerinde yok',
+    'It is an established domain and isn’t on a threat list, but email from it is easy to fake, so a message showing this address may not be real.':
+        'Köklü bir alan adı ve bir tehdit listesinde yok; ama bu alan adından gelen e-postalar kolayca taklit edilebilir, bu yüzden bu adresi gösteren bir mesaj gerçek olmayabilir.',
     'USOM and URLhaus don’t list this domain.': 'USOM ve URLhaus bu alan adını listelemiyor.',
     'The domain is set up properly and isn’t on a threat list. This doesn’t prove who is behind the address.':
         'Alan adı düzgün kurulmuş ve bir tehdit listesinde yok. Bu, adresin arkasında kimin olduğunu kanıtlamaz.',

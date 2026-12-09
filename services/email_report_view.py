@@ -144,7 +144,9 @@ def plain_email_report(report):
         summary = 'Some checks couldn’t run, so we can’t say it’s fine.'
         actions = ['Confirm who is behind it through a channel you already trust.', 'Try checking it again in a few minutes.']
     else:
-        summary = ('The domain is set up properly and isn’t on a threat list. This doesn’t prove who is behind the address.' if threat_lists
+        summary = ('It is an established domain and isn’t on a threat list, but email from it is easy to fake, so a message showing this address may not be real.'
+                   if spoofable and threat_lists
+                   else 'The domain is set up properly and isn’t on a threat list. This doesn’t prove who is behind the address.' if threat_lists
                    else 'The domain is set up properly and isn’t on a blocklist. This doesn’t prove who is behind the address.')
         actions = ['The address looks properly set up.',
                    'Unexpected request for money or data? Confirm it another way, even from a real address.']

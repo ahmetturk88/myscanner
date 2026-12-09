@@ -114,6 +114,25 @@ class OfficialDomainTests(unittest.TestCase):
         self.assertEqual(plain_email_report(report)['tone'], 'danger')
 
 
+class LongStandingDomainTests(unittest.TestCase):
+    def test_missing_dmarc_on_an_old_domain_is_reported_but_not_a_warning(self):
+        # Measured on the server: info@garantiemeklilik.com.tr (24 years old, no DMARC) came out BE CAREFUL.
+        lists = {'kind': 'threat_lists', 'coverage_status': 'completed', 'clean_on': ['USOM', 'URLhaus'], 'is_blacklisted': False}
+        old = fixtures.report(blacklist=lists, domain_info={'age_days': 8734})
+        old['dns']['dmarc'] = {'status': 'not_found'}
+        old['assessment'] = assessment = assess_email(old)
+        self.assertEqual(assessment['verdict'], 'no_indicators')
+        self.assertIn('DMARC record not found.', [f['message'] for f in assessment['findings']])
+        plain = plain_email_report(old)
+        self.assertEqual(plain['tone'], 'safe')
+        self.assertIn('Email from this domain is easy to fake', [r['title'] for r in plain['reasons']])
+        self.assertIn('easy to fake', plain['summary'])
+        self.assertEqual(checks(plain)['Fake-mail protection'], ('warn', 'No DMARC'))
+        young = copy.deepcopy(old)
+        young['domain_info'] = {'age_days': 400}
+        self.assertEqual(assess_email(young)['verdict'], 'review')
+
+
 class DisposableListTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

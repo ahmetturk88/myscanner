@@ -8,6 +8,7 @@ from services.public_smtp import PublicSMTP
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
+import dns.exception
 import dns.resolver
 import Levenshtein
 from email_validator import validate_email, EmailNotValidError
@@ -224,11 +225,15 @@ class AdvancedEmailChecker:
                   "dkim":{"exists":None,"status":"not_checked","records":[]},
                   "mx":{"exists":False,"records":[],"status":"unavailable"},"txt":{"records":[]}}
         nonexistent=set()
-        def lookup(name, kind):
+        def lookup(name, kind, retry=True):
             try:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:return [], 'unavailable'
                 return list(dns.resolver.resolve(name,kind,lifetime=min(3,remaining))), 'found'
+            except dns.exception.Timeout:
+                # Slow name servers (turkiye.gov.tr's MX took 10 s): the server's resolver keeps asking after we give
+                # up and caches the answer, so one more try a moment later usually gets it at once.
+                return lookup(name, kind, retry=False) if retry else ([], 'unavailable')
             except dns.resolver.NXDOMAIN:
                 nonexistent.add(name);return [], "not_found"
             except dns.resolver.NoAnswer:return [], "not_found"

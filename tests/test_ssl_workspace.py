@@ -125,26 +125,46 @@ class V3ObservationTests(unittest.TestCase):
         from services.ssl_analyzer import parse_hsts
         self.assertEqual(parse_hsts('max-age=31536000; includeSubDomains; preload'),{'max_age':31536000,'include_subdomains':True,'preload':True})
         for value in (None,'','includeSubDomains','max-age=abc'):self.assertIsNone(parse_hsts(value))
-    def session(self,steps,direct=None,error=None):
+    def session(self,pages,error=None):
+        """pages: url -> (status, headers); a missing url is a connection error."""
+        import requests
         http=Mock()
         def get(url,**kwargs):
-            if url.startswith('http://'):
-                if error:raise error
-                *history,last=[SimpleNamespace(url=u,headers=h,close=Mock()) for u,h in steps];last.history=history;return last
-            return SimpleNamespace(url=url,headers=direct or {},close=Mock())
+            self.assertFalse(kwargs['allow_redirects']);self.assertIn('Mozilla',kwargs['headers']['User-Agent'])
+            if url.startswith('http://') and error:raise error
+            if url not in pages:raise requests.exceptions.ConnectionError()
+            status,headers=pages[url]
+            return SimpleNamespace(url=url,status_code=status,headers=headers)
         http.get.side_effect=get;return http
-    def test_https_policy_follows_redirect_and_reads_hsts_from_this_host(self):
+    def test_https_policy_follows_redirects_and_reads_hsts_from_this_site(self):
         from services.ssl_analyzer import https_policy
-        http=self.session([('http://example.com/',{}),('https://example.com/',{'Strict-Transport-Security':'max-age=600'}),('https://www.example.com/',{})])
+        http=self.session({'http://example.com/':(301,{'Location':'https://example.com/'}),'https://example.com/':(301,{'Location':'https://www.example.com/'}),
+                           'https://www.example.com/':(200,{'Strict-Transport-Security':'max-age=600'})})
         r=https_policy('example.com',session=http)
-        self.assertEqual((r['status'],r['redirects_to_https'],r['hsts']['max_age']),('completed',True,600));self.assertEqual(http.get.call_count,1)
-        http=self.session([('http://example.com/',{})],direct={'Strict-Transport-Security':'max-age=0'})
+        self.assertEqual((r['status'],r['redirects_to_https'],r['served_over_http'],r['hsts']['max_age']),('completed',True,False,600));self.assertEqual(http.get.call_count,3)
+        http=self.session({'http://example.com/':(200,{}),'https://example.com/':(200,{'Strict-Transport-Security':'max-age=0'})})
         r=https_policy('example.com',session=http)
-        self.assertEqual((r['redirects_to_https'],r['hsts']['max_age']),(False,0));self.assertFalse(http.get.call_args.kwargs['allow_redirects'])
+        self.assertEqual((r['redirects_to_https'],r['served_over_http'],r['hsts']['max_age']),(False,True,0))
+        # A blocked script (403/999) over http is not "serving the site unencrypted".
+        r=https_policy('example.com',session=self.session({'http://example.com/':(999,{}),'https://example.com/':(200,{})}))
+        self.assertEqual((r['status'],r['redirects_to_https'],r['served_over_http'],r['hsts']),('completed',False,False,None))
+        # HSTS on another site the redirect lands on is not this site's.
+        r=https_policy('example.com',session=self.session({'http://example.com/':(302,{'Location':'https://other.example/'}),'https://other.example/':(200,{'Strict-Transport-Security':'max-age=600'}),
+                                                            'https://example.com/':(200,{})}))
+        self.assertIsNone(r['hsts'])
+    def test_big_page_still_gives_its_headers(self):
+        from services.ssl_analyzer import https_policy
+        from services.safe_http import ResponseTooLarge
+        http=self.session({});big=SimpleNamespace(url='https://example.com/',status_code=200,headers={'Strict-Transport-Security':'max-age=600'})
+        def get(url,**kwargs):
+            if url.startswith('http://'):return SimpleNamespace(url=url,status_code=301,headers={'Location':'https://example.com/'})
+            raise ResponseTooLarge('big',response=big)
+        http.get.side_effect=get
+        r=https_policy('example.com',session=http);self.assertEqual((r['status'],r['hsts']['max_age']),('completed',600))
     def test_https_policy_without_plain_http_and_private_redirects(self):
         import requests
         from services.ssl_analyzer import https_policy,SSLAnalyzer as A
-        r=https_policy('example.com',session=self.session([],direct={},error=requests.exceptions.ConnectionError()))
+        r=https_policy('example.com',session=self.session({'https://example.com/':(200,{})},error=requests.exceptions.ConnectionError()))
         self.assertEqual((r['status'],r['http_available'],r['hsts']),('completed',False,None))
         with patch('services.ssl_analyzer.https_policy',side_effect=UnsafeTargetError('private')),patch('services.ssl_analyzer.legacy_protocols',return_value={'status':'completed'}):
             legacy,policy=A().extra_observations('example.com')
@@ -152,7 +172,7 @@ class V3ObservationTests(unittest.TestCase):
     def test_legacy_findings_reach_the_report(self):
         t=TLSObservationTests('test_verified_handshake_preserves_sni_and_reports_actual_evidence');t.setUp()
         t.extras.return_value=({'status':'completed','tested':['TLSv1','TLSv1.1'],'legacy_accepted':['TLSv1']},
-                               {'status':'completed','http_available':True,'redirects_to_https':False,'hsts':None})
+                               {'status':'completed','http_available':True,'redirects_to_https':False,'served_over_http':True,'hsts':None})
         r=SSLAnalyzer().analyze_certificate('example.com')
         self.assertEqual([f['title'] for f in r['findings']],['Old TLS versions accepted','Plain http does not redirect'])
         self.assertEqual((r['policy_version'],r['assessment']['score'],r['certificate_profile']['validation']),('ssl-evidence-v3',100,'domain'))

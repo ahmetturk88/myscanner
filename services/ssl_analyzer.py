@@ -13,7 +13,7 @@ import socket
 import time
 import warnings
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 from datetime import datetime, timezone
 import requests
 from services.safe_http import validate_public_url, normalize_url, public_connection, UnsafeTargetError, TargetResolutionError
@@ -32,6 +32,8 @@ VERIFY_REASONS = {
 
 
 PROBE_TIMEOUT = 6
+# Some sites answer scripts differently (or not at all); ask the way a browser does.
+BROWSER = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'}
 LEGACY_VERSIONS = (('TLSv1', ssl.TLSVersion.TLSv1), ('TLSv1.1', ssl.TLSVersion.TLSv1_1))
 # CA/Browser Forum certificate policy identifiers.
 VALIDATION_POLICIES = {'2.23.140.1.1': 'extended', '2.23.140.1.2.2': 'organization',
@@ -86,23 +88,43 @@ def parse_hsts(value):
     return {'max_age': int(found.group(1)), 'include_subdomains': 'includesubdomains' in parts, 'preload': 'preload' in parts}
 
 
+def _same_site(host, other):
+    other = (other or '').lower().rstrip('.')
+    return other == host or other == 'www.' + host or host == 'www.' + other
+
+
+def _hops(http, url, timeout, limit=5):
+    """Follow redirects one hop at a time, keeping each hop's status and headers but never its body."""
+    from services.safe_http import ResponseTooLarge
+    steps = []
+    for _ in range(limit + 1):
+        try:
+            response = http.get(url, timeout=timeout, allow_redirects=False, headers=BROWSER)
+        except ResponseTooLarge as error:  # a big page still answered; its headers are all we need
+            response = error.response
+        steps.append((url, response.status_code, response.headers))
+        location = response.headers.get('Location') if 300 <= response.status_code < 400 else None
+        if not location:
+            break
+        url = urljoin(url, location)
+        if urlsplit(url).scheme not in ('http', 'https'):
+            break
+    return steps
+
+
 def https_policy(host, session=None, timeout=PROBE_TIMEOUT):
-    """One request to http://host/ (redirects followed) and, if needed, one to https://host/."""
+    """Follow http://host/ to where it lands; read HSTS from this site's own https answers."""
     from services.safe_http import PublicHTTPSession
-    http = session or PublicHTTPSession(response_limit=256 * 1024)
+    http = session or PublicHTTPSession(response_limit=64 * 1024)
     http.set_deadline(time.monotonic() + 2 * timeout)
-    result = {'status': 'unavailable', 'http_available': None, 'redirects_to_https': None, 'hsts': None}
-    hsts_seen = False
+    result = {'status': 'unavailable', 'http_available': None, 'redirects_to_https': None, 'served_over_http': None, 'hsts': None}
+    steps = []
     try:
-        response = http.get(f'http://{host}/', timeout=timeout, allow_redirects=True, stream=True)
-        response.close()
+        steps = _hops(http, f'http://{host}/', timeout)
+        final_url, final_status, _ = steps[-1]
         result['http_available'] = True
-        result['redirects_to_https'] = urlsplit(response.url).scheme == 'https'
-        for step in list(response.history) + [response]:
-            parts = urlsplit(step.url)
-            if parts.scheme == 'https' and (parts.hostname or '').lower() == host:
-                result['hsts'], hsts_seen = parse_hsts(step.headers.get('Strict-Transport-Security')), True
-                break
+        result['redirects_to_https'] = urlsplit(final_url).scheme == 'https'
+        result['served_over_http'] = urlsplit(final_url).scheme == 'http' and final_status < 400
     except UnsafeTargetError:
         raise
     except requests.exceptions.SSLError:  # a redirect to a broken https address: say nothing about it
@@ -111,15 +133,16 @@ def https_policy(host, session=None, timeout=PROBE_TIMEOUT):
         result['http_available'] = False
     except requests.exceptions.RequestException:
         return result
-    if not hsts_seen:
+    own = [headers for url, _, headers in steps if urlsplit(url).scheme == 'https' and _same_site(host, urlsplit(url).hostname)]
+    if not own:
         try:
-            response = http.get(f'https://{host}/', timeout=timeout, allow_redirects=False, stream=True)
-            response.close()
-            result['hsts'] = parse_hsts(response.headers.get('Strict-Transport-Security'))
+            own = [headers for _, _, headers in _hops(http, f'https://{host}/', timeout, limit=1)]
         except UnsafeTargetError:
             raise
         except requests.exceptions.RequestException:
             return result
+    found = [parse_hsts(headers.get('Strict-Transport-Security')) for headers in own]
+    result['hsts'] = next((h for h in found if h), None)
     result['status'] = 'completed'
     return result
 
@@ -270,7 +293,7 @@ class SSLAnalyzer:
             if legacy.get('legacy_accepted'):
                 report['findings'].append({'severity':'warning','title':'Old TLS versions accepted',
                     'detail':'The server still accepts '+' and '.join(legacy['legacy_accepted'])+'. Modern browsers no longer use them; turn them off.'})
-            if policy.get('status')=='completed' and policy.get('http_available') and policy.get('redirects_to_https') is False:
+            if policy.get('status')=='completed' and policy.get('served_over_http') and policy.get('redirects_to_https') is False:
                 report['findings'].append({'severity':'warning','title':'Plain http does not redirect',
                     'detail':'The http:// address serves the site without moving visitors to https://.'})
             if remaining<14*86400:

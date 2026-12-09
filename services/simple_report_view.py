@@ -129,7 +129,7 @@ def plain_ssl_report(result):
     validation = profile.get('validation')
     hsts = mapping(policy.get('hsts'))
     enforced = valid is True and policy.get('status') == 'completed'
-    no_redirect = enforced and policy.get('http_available') is True and policy.get('redirects_to_https') is False
+    no_redirect = enforced and policy.get('redirects_to_https') is False and policy.get('served_over_http') is True
     issued = profile.get('issued_days_ago') if isinstance(profile.get('issued_days_ago'), int) else None
 
     reasons = []

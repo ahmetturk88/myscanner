@@ -112,7 +112,7 @@ class SSLTests(unittest.TestCase):
     def test_v3_owner_side_weaknesses_warn_but_keep_the_connection_private(self):
         plain = plain_ssl_report(ssl(certificate_profile={'validation': 'domain', 'key_type': 'RSA', 'key_bits': 2048, 'signature_hash': 'sha256', 'issued_days_ago': 1},
                                      protocols={'status': 'completed', 'legacy_accepted': ['TLSv1', 'TLSv1.1']},
-                                     https_policy={'status': 'completed', 'http_available': True, 'redirects_to_https': False}))
+                                     https_policy={'status': 'completed', 'http_available': True, 'redirects_to_https': False, 'served_over_http': True}))
         self.assertEqual(plain['tone'], 'safe')
         rows = checks(plain)
         self.assertEqual((rows['Old versions off'], rows['Forces HTTPS'], rows['Verified owner']),

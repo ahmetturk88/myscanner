@@ -705,6 +705,11 @@ TR = {
     'If it is your site, reissue the certificate with an RSA 2048 or EC 256 key and SHA-256.':
         'Site senin ise sertifikayı SHA-256 ile RSA 2048 ya da EC 256 anahtarla yeniden çıkar.',
     'Old versions off': 'Eski sürümler kapalı',
+    'An incomplete certificate chain': 'Eksik bir sertifika zinciri',
+    'The server doesn’t send its intermediate certificate. Browsers fill the gap, but some apps and older phones will show an error. The site owner should install it.':
+        'Sunucu ara sertifikasını göndermiyor. Tarayıcılar bu boşluğu doldurur ama bazı uygulamalar ve eski telefonlar hata gösterir. Site sahibi bu sertifikayı kurmalı.',
+    'Complete chain': 'Tam zincir',
+    'Intermediate missing': 'Ara sertifika eksik',
     '{version} still on': '{version} hâlâ açık',
     'Forces HTTPS': "HTTPS'i zorunlu kılıyor",
     'Yes, with HSTS': 'Evet, HSTS ile',

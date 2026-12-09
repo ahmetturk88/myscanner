@@ -24,7 +24,7 @@ BULK_TASKS = ('batch_scan_task', 'bulk_email_task', 'business_monitor_due', 'bus
               'business_weekly_due', 'business_send_digests', 'business_lookalike_due',
               'business_monthly_reports', 'business_uptime_due', 'business_telegram_poll', 'business_test_alert', 'business_admin_notice',
               'judge_url_scan', 'refresh_urlhaus_feed')
-TIP_TASKS = ('refresh_usom_list', 'refresh_ip_lists', 'refresh_disposable_domains', 'learn_brand_icons', 'refresh_yara_rules', 'fetch_ioc_source_task', 'fetch_all_ioc_sources', 'cleanup_expired_iocs',
+TIP_TASKS = ('refresh_usom_list', 'refresh_ip_lists', 'refresh_disposable_domains', 'refresh_intermediate_certs', 'learn_brand_icons', 'refresh_yara_rules', 'fetch_ioc_source_task', 'fetch_all_ioc_sources', 'cleanup_expired_iocs',
              'misp_pull_task', 'misp_push_task', 'initialize_tip_sources')
 
 
@@ -91,6 +91,9 @@ def celery_settings(environ=None):
             'refresh-ip-lists': {'task': 'refresh_ip_lists', 'schedule': 6 * 3600, 'options': {'queue': 'tip'}},
             # The open list of throwaway email domains (CC0): a fresh copy once a day (services/disposable_domains.py).
             'refresh-disposable-domains': {'task': 'refresh_disposable_domains', 'schedule': 86400, 'options': {'queue': 'tip'}},
+            # CCADB's public intermediate certificates (CDLA-Permissive-2.0), to complete chains servers send
+            # without their intermediate, once a day (services/intermediate_certs.py).
+            'refresh-intermediate-certs': {'task': 'refresh_intermediate_certs', 'schedule': 86400, 'options': {'queue': 'tip'}},
             # The icons of the brands scam pages copy: checked daily, learned again once a week (services/brand_icons.py).
             'learn-brand-icons': {'task': 'learn_brand_icons', 'schedule': 86400, 'options': {'queue': 'tip'}},
             # YARA Forge's malware rules: checked daily, downloaded again once a week (services/yara_forge.py; shadow mode).

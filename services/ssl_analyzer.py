@@ -32,6 +32,8 @@ VERIFY_REASONS = {
 
 
 PROBE_TIMEOUT = 6
+# OpenSSL: unable to get the issuer certificate locally / unable to verify the first certificate.
+INCOMPLETE_CHAIN_CODES = (20, 21)
 # Some sites answer scripts differently (or not at all); ask the way a browser does.
 BROWSER = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'}
 LEGACY_VERSIONS = (('TLSv1', ssl.TLSVersion.TLSv1), ('TLSv1.1', ssl.TLSVersion.TLSv1_1))
@@ -203,6 +205,37 @@ class SSLAnalyzer:
             policy = pool.submit(_bounded, https_policy, host)
             return legacy.result(), policy.result()
 
+    def _handshake(self, host, context):
+        with public_connection(host, timeout=8) as connection:
+            with context.wrap_socket(connection, server_hostname=host) as tls:
+                return tls.getpeercert(), tls.getpeercert(binary_form=True), tls.version(), tls.cipher()
+
+    def _complete_chain(self, host, error):
+        """Retry a chain that lacks its intermediate with the public intermediate list, as browsers do.
+
+        The retry keeps hostname checking and must still end at a root in our own trust store.
+        """
+        from services import intermediate_certs
+        if getattr(error, 'verify_code', None) not in INCOMPLETE_CHAIN_CODES or not intermediate_certs.available():
+            return None
+        try:
+            context = ssl.create_default_context()
+            context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
+            with public_connection(host, timeout=8) as connection:
+                with context.wrap_socket(connection, server_hostname=host) as tls:
+                    leaf = tls.getpeercert(binary_form=True)
+            pems = intermediate_certs.issuers_for(leaf)
+            if not pems:
+                return None
+            context = ssl.create_default_context()
+            context.verify_flags &= ~getattr(ssl, 'VERIFY_X509_PARTIAL_CHAIN', 0)  # an intermediate is never an anchor
+            context.load_verify_locations(cadata=pems)
+            return self._handshake(host, context)
+        except UnsafeTargetError:
+            raise
+        except Exception:
+            return None
+
     def _unverified_details(self, host):
         """Read the presented certificate without trusting it, to explain a failed verification."""
         from cryptography import x509
@@ -253,13 +286,16 @@ class SSLAnalyzer:
         try:
             target=validate_public_url(normalized)
             checks[0]['status']='completed'
-            context=ssl.create_default_context()
-            with public_connection(host,timeout=8) as connection:
-                with context.wrap_socket(connection,server_hostname=host) as tls:
-                    cert=tls.getpeercert()
-                    binary=tls.getpeercert(binary_form=True)
-                    version=tls.version()
-                    cipher=tls.cipher()
+            try:
+                cert,binary,version,cipher=self._handshake(host,ssl.create_default_context())
+            except ssl.SSLCertVerificationError as error:
+                completed=self._complete_chain(host,error)
+                if not completed:raise
+                cert,binary,version,cipher=completed
+                report['chain_completed']=True
+                report['findings'].append({'severity':'warning','title':'Incomplete certificate chain',
+                    'detail':'The server does not send its intermediate certificate. We completed the chain from the public list of intermediates, '
+                             'as browsers do, but some apps and older devices will fail to connect.'})
             if not cert or not binary:raise ValueError('No certificate')
             for index in (1,2,3):checks[index]['status']='completed'
             def name(parts):

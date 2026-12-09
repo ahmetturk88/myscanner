@@ -121,6 +121,12 @@ class SSLTests(unittest.TestCase):
         self.assertEqual(titles[:2], ['It still accepts old encryption', 'The http version isn’t redirected'])
         self.assertIn('This checks the connection only', titles)
 
+    def test_v3_completed_chain_is_secure_with_an_owner_warning(self):
+        plain = plain_ssl_report(ssl(chain_completed=True))
+        self.assertEqual(plain['label'], 'SECURE CONNECTION')
+        self.assertEqual(checks(plain)['Complete chain'], ('warn', 'Intermediate missing'))
+        self.assertEqual(plain['reasons'][0]['title'], 'An incomplete certificate chain')
+
     def test_v3_weak_key_is_outdated(self):
         plain = plain_ssl_report(ssl(certificate_profile={'validation': 'unknown', 'key_type': 'RSA', 'key_bits': 1024, 'signature_hash': 'sha1',
                                                           'weak_key': True, 'weak_signature': True}))

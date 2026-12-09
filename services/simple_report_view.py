@@ -150,6 +150,9 @@ def plain_ssl_report(result):
         if weak:
             reasons.append(reason('warn', 'A weak certificate key', f'Its key is {key_type} {bits}-bit, signed with {str(profile.get("signature_hash") or "?").upper()}. Today’s standard is RSA 2048 or EC 256 with SHA-256.'
                                   if bits else 'Its key or signature uses an outdated algorithm.'))
+        if result.get('chain_completed') is True:
+            reasons.append(reason('warn', 'An incomplete certificate chain', 'The server doesn’t send its intermediate certificate. Browsers fill the gap, '
+                                  'but some apps and older phones will show an error. The site owner should install it.'))
         if old:
             reasons.append(reason('warn', 'It still accepts old encryption', f'The server also accepts {", ".join(old)}. These old versions have known weaknesses. Your browser won’t use them; the site owner should turn them off.'))
         if no_redirect:
@@ -203,6 +206,8 @@ def plain_ssl_report(result):
     if version:
         checks.append(check('Encryption', 'ok' if version in ('TLSv1.2', 'TLSv1.3') else 'warn', version.replace('TLSv', 'TLS ')))
     if valid is True:
+        if result.get('chain_completed') is True:
+            checks.append(check('Complete chain', 'warn', 'Intermediate missing'))
         tested = legacy.get('status') == 'completed'
         checks.append(check('Old versions off', 'warn', f'{", ".join(old)} still on') if old
                       else check('Old versions off', 'ok', 'Yes') if tested else check('Old versions off', 'na', 'Not checked'))

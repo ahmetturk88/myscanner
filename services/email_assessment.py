@@ -2,7 +2,10 @@
 import math
 from services.web_risk import validated_observation
 
-POLICY_VERSION = 'email-evidence-v6'
+POLICY_VERSION = 'email-evidence-v7'
+# v7: the domain is checked against USOM and URLhaus (our copies) instead of mail-server spam blocklists; a listing is
+# dangerous. A domain one letter off a big email provider's (gmial.com) is a strong disguise. Throwaway domains come
+# from the daily open list as well as our own.
 # v5: naming signals require review; a Google Web Risk listing is dangerous.
 # v6: one naming case is dangerous on its own: a strong disguise (other-alphabet letters, swapped
 # letters, a brand's domain in front of another, "https" in the name) or a bank, cargo or government
@@ -13,6 +16,7 @@ DECEPTION = {
     'lookalike_name': 'The domain copies a well-known name with swapped letters or numbers.',
     'brand_in_subdomain': 'The domain puts a well-known site’s address in front of a different domain to fool you.',
     'scheme_in_name': 'The domain starts with “http” or “https” to look official.',
+    'provider_typo': 'The domain is one letter off a big email provider’s, to pass as a real address there.',
 }
 ESTABLISHED_DAYS = 5 * 365
 
@@ -69,11 +73,14 @@ def assess_email(report):
         auth.append((0,'DMARC test mode requests a less strict effective policy.'))
     category('authentication','Sender authentication',25,gaps,auth)
     rep=[]
-    if reputation.get('is_blacklisted') is True:rep.append((20,'A DNS blocklist reports a sampled mail-infrastructure IP; this does not prove that the mailbox is malicious.'))
+    threat_lists=reputation.get('kind')=='threat_lists'
+    if reputation.get('is_blacklisted') is True:
+        rep.append((25,'A threat list (USOM or URLhaus) lists this domain as harmful.') if threat_lists else
+                   (20,'A DNS blocklist reports a sampled mail-infrastructure IP; this does not prove that the mailbox is malicious.'))
     if report.get('is_disposable') is True:rep.append((10,'The domain appears in the local disposable-domain dataset.'))
     # One blocklist that answered covers reputation; ones that refused are listed, not counted as a gap (v3).
     answered=reputation.get('coverage_status')=='completed' or bool(reputation.get('clean_on')) or reputation.get('is_blacklisted') is True
-    reputation_gaps = [None if answered else 'DNS blocklist coverage incomplete']
+    reputation_gaps = [None if answered else ('Threat list coverage incomplete' if threat_lists else 'DNS blocklist coverage incomplete')]
     web_risk = validated_observation(report.get('web_risk')) if 'web_risk' in report else {'status': 'not_configured', 'threat_types': []}
     if web_risk.get('status') == 'unavailable':
         reputation_gaps.append('Google Web Risk lookup unavailable')
@@ -125,7 +132,7 @@ def assess_email(report):
         name_risks.append((10 if 'service_in_local' in local_codes else 5,
                            'The name before @ holds a long machine-made code'+(' and words such as bank or government' if 'service_in_local' in local_codes else '')+', the way mass phishing mail is sent.'))
     listed=[t for t in web_risk.get('threat_types') or [] if t in ('SOCIAL_ENGINEERING','MALWARE','UNWANTED_SOFTWARE')] if web_risk.get('status')=='matched' else []
-    if listed:
+    if listed or (threat_lists and reputation.get('is_blacklisted') is True):
         dangerous=True
     added=[('identity',points,message) for points,message in name_risks]
     if listed:

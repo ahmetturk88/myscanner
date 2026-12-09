@@ -31,6 +31,10 @@ LEGIT = [
     'info@kizilay.org.tr', 'iletisim@btk.gov.tr', 'info@itu.edu.tr', 'info@koton.com', 'info@garantiemeklilik.com.tr',
     'someone@gmail.com', 'someone@hotmail.com', 'someone@outlook.com.tr', 'someone@yandex.com.tr', 'someone@icloud.com',
 ]
+# Typed one letter off a big provider, or a throwaway inbox service (email-evidence-v7): must not pass as clean.
+TRICKS = ['someone@gmial.com', 'someone@hotmial.com', 'someone@outlok.com', 'someone@yandx.com', 'someone@gmaill.com',
+          'someone@mailinator.com', 'someone@guerrillamail.com', 'someone@yopmail.com', 'someone@sharklasers.com']
+TRICKS_OK = {'dangerous', 'review', 'no_domain'}
 LEGIT_OK = {'no_indicators'}
 SCAM_OK = {'dangerous', 'review'}  # Dead/invalid addresses are not detected threats.
 
@@ -91,7 +95,21 @@ def check(email):
         return email, 'error', type(error).__name__
 
 
-def bench(title, emails, good):
+def usom_addresses(count, seed=7):
+    """info@<domain> for a sample of the domains in our copy of USOM's list (counts are printed, never the domains)."""
+    import random
+    from services.url_tricks import loose_ipv4
+    from services.usom import list_path
+    try:
+        entries = [line.strip().lower() for line in list_path().read_text(encoding='utf-8').splitlines() if line.strip()]
+    except OSError:
+        print('! USOM list not downloaded yet')
+        return []
+    hosts = sorted({e for e in entries if '/' not in e and ':' not in e and '.' in e and loose_ipv4(e) is None})
+    return ['info@' + host for host in random.Random(seed).sample(hosts, min(count, len(hosts)))]
+
+
+def bench(title, emails, good, show=True):
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         rows = list(pool.map(check, emails))
     counts = {}
@@ -103,7 +121,7 @@ def bench(title, emails, good):
     print(json.dumps(metrics, sort_keys=True))
     passed = sum(verdict in good for _, verdict, _ in rows)
     print(f'\n== {title}: {passed} of {len(rows)} as expected ==  ' + '  '.join(f'{k}={v}' for k, v in sorted(counts.items())))
-    for email, verdict, web_risk in rows:
+    for email, verdict, web_risk in rows if show else []:
         if verdict not in good:
             print(f'   {verdict:<14} web_risk={web_risk:<14} {email}')
     return bool(rows) and passed == len(rows)
@@ -165,6 +183,10 @@ def main(argv=None):
         return 0
     logging.disable(logging.ERROR)
     clean = bench('Known-domain controls (review counts as a false alarm)', LEGIT, LEGIT_OK)
+    clean = bench('Provider typos and throwaway inboxes (must be flagged; NXDOMAIN counts)', TRICKS, TRICKS_OK) and clean
+    sample = usom_addresses(40)
+    if sample:
+        bench('USOM scam domains as senders (counts only; no_domain = already taken down)', sample, SCAM_OK | {'no_domain'}, show=False)
     if argv:
         threats = bench('Phishing-domain proxies (not labeled sender ground truth)', scam_addresses(argv[0]), SCAM_OK)
         clean = clean and threats

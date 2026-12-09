@@ -28,8 +28,11 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(result['true_positive'], 0)
 
     def test_failure_in_threat_batch_fails_cli_even_when_controls_pass(self):
-        with patch.object(email_bench, 'bench', side_effect=[True, False]), patch.object(email_bench, 'scam_addresses', return_value=['a@b.com']):
+        with patch.object(email_bench, 'bench', side_effect=[True, True, False]), patch.object(email_bench, 'scam_addresses', return_value=['a@b.com']), \
+                patch.object(email_bench, 'usom_addresses', return_value=[]):
             self.assertEqual(email_bench.main(['fixtures']), 1)
+        with patch.object(email_bench, 'bench', side_effect=[True, False]), patch.object(email_bench, 'usom_addresses', return_value=[]):
+            self.assertEqual(email_bench.main([]), 1)  # a provider typo or throwaway inbox that passes as clean fails the run
 
     def test_empty_batch_is_not_a_pass(self):
         with patch('builtins.print'):

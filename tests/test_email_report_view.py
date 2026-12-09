@@ -52,7 +52,7 @@ class PlainEmailReportTests(unittest.TestCase):
         dns = report()['dns']
         dns['dmarc'] = {'status': 'not_found'}
         dns['spf'] = {'status': 'not_found'}
-        plain = plain_email_report(report(dns=dns))
+        plain = plain_email_report(report(dns=dns, domain_info={'age_days': 400}))  # 5+ years: tests/test_email_v7.py
         self.assertEqual(plain['tone'], 'caution')
         self.assertEqual(plain['reasons'][0]['title'], 'Email from this domain is easy to fake')
         self.assertIn('SPF or DMARC', plain['reasons'][0]['detail'])

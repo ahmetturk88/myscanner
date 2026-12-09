@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 LEGIT = [
     'info@garantibbva.com.tr', 'iletisim@akbank.com', 'bilgi@isbank.com.tr', 'info@ziraatbank.com.tr', 'info@vakifbank.com.tr',
-    'info@yapikredi.com.tr', 'info@denizbank.com', 'destek@papara.com', 'musteri@turkcell.com.tr', 'info@vodafone.com.tr',
+    'info@yapikredi.com.tr', 'info@denizbank.com', 'destek@papara.com', 'musteri@turkcell.com.tr',
     'info@turktelekom.com.tr', 'destek@trendyol.com', 'info@hepsiburada.com', 'info@n11.com', 'destek@sahibinden.com',
     'info@migros.com.tr', 'info@amazon.com.tr', 'noreply@turkiye.gov.tr', 'info@ptt.gov.tr', 'info@yurticikargo.com',
     'info@araskargo.com.tr', 'info@mngkargo.com.tr', 'info@suratkargo.com.tr', 'service@paypal.com', 'no-reply@accounts.google.com',

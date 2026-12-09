@@ -2,7 +2,8 @@
 import math
 from services.web_risk import validated_observation
 
-POLICY_VERSION = 'email-evidence-v7'
+POLICY_VERSION = 'email-evidence-v8'
+# v8: missing SPF or DMARC on a domain registered 5+ years ago is reported but does not make the address BE CAREFUL.
 # v7: the domain is checked against USOM and URLhaus (our copies) instead of mail-server spam blocklists; a listing is
 # dangerous. A domain one letter off a big email provider's (gmial.com) is a strong disguise. Throwaway domains come
 # from the daily open list as well as our own.
@@ -54,9 +55,13 @@ def assess_email(report):
         routing_gaps.append('Sampled MX address discovery incomplete')
     category('routing','Mail routing',20,routing_gaps,routing)
     auth=[];gaps=[]
+    # v8: a domain registered 5+ years ago that lacks SPF or DMARC is a long-standing company with weak anti-spoofing
+    # setup, not a sign that the address is a scam: the finding stays (0 points) and the report still warns about fakes.
+    domain_age=domain.get('age_days')
+    long_standing=isinstance(domain_age,(int,float)) and not isinstance(domain_age,bool) and math.isfinite(domain_age) and domain_age>=ESTABLISHED_DAYS and not domain.get('error')
     for name,points in (('spf',10),('dmarc',10)):
         value=dns.get(name,{});value=value if isinstance(value,dict) else {}
-        if value.get('status')=='not_found':auth.append((points,name.upper()+' record not found.'))
+        if value.get('status')=='not_found':auth.append((0 if long_standing else points,name.upper()+' record not found.'))
         elif value.get('status')!='found':gaps.append(name.upper()+' lookup unavailable')
         audit=value.get('audit',{})
         if isinstance(audit,dict) and audit.get('configuration_valid') is False:

@@ -7,7 +7,7 @@ Run it inside the web container, which has the same keys and lists as the tool:
     dc exec -T web python scripts/ip_check.py --bad 10      # fewer listed addresses (each one is an AbuseIPDB lookup)
 
 Everyday addresses (public DNS resolvers and the websites of well-known services) must not come out DANGEROUS or
-BAD REPUTATION: such a verdict is a false alarm, printed by address. Listed addresses are sampled from our own copies
+BAD REPUTATION: such a verdict is a false alarm, printed by address. BE CAREFUL ones are printed too, with the reasons. Listed addresses are sampled from our own copies
 of each list; only counts are printed for them, never the addresses.
 """
 import argparse
@@ -83,7 +83,7 @@ def run(addresses, show=False):
         plain, took = lookup(ip)
         labels[plain['label']] += 1
         slow.append(took)
-        if show and plain['label'] in ALARMS:
+        if show and plain['label'] in ALARMS + ('BE CAREFUL',):
             alarms.append((ip, plain['label'], '; '.join(r['title'] for r in plain.get('reasons') or [])[:160]))
         time.sleep(0.3)
     return labels, slow, alarms
@@ -116,8 +116,9 @@ def main():
     clean = RESOLVERS + site_addresses()
     labels, slow, alarms = run(clean, show=True)
     report('Everyday addresses (must not be DANGEROUS or BAD REPUTATION)', labels, slow)
-    print(f'   -> false alarms: {len(alarms)}/{len(clean)}')
-    for ip, label, why in alarms:
+    print(f'   -> false alarms: {sum(label in ALARMS for _, label, _ in alarms)}/{len(clean)}, '
+          f'cautions: {sum(label == "BE CAREFUL" for _, label, _ in alarms)}')
+    for ip, label, why in alarms:  # everyday addresses are public, so they are printed
         print(f'      {ip}: {label} ({why})')
 
     for title, addresses in (('Feodo Tracker botnet servers', listed('feodo', args.bad, args.seed)),

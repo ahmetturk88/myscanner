@@ -804,8 +804,12 @@ TR = {
         "{n} ad, artık hiçbir şeyin kurulu olmadığı bir barındırma hizmetine yönleniyor. Sahibini korumak için adı burada göstermiyoruz; sahibi alan adını İşletme'de doğruladıktan sonra burada görür.",
     '{n} names point to a hosting service where nothing is set up any more. To protect the owner we don’t name it here; the owner sees it here after verifying the domain in İşletme.':
         "{n} ad, artık hiçbir şeyin kurulu olmadığı bir barındırma hizmetine yönleniyor. Sahibini korumak için adları burada göstermiyoruz; sahibi alan adını İşletme'de doğruladıktan sonra burada görür.",
-    'Broken certificates': 'Bozuk sertifikalar',
-    '{listed}: browsers will show a security warning.': '{listed}: tarayıcılar güvenlik uyarısı gösterir.',
+    'Certificates that don’t verify': 'Doğrulanamayan sertifikalar',
+    '{listed}: fine if these aren’t websites (mail, VPN); if people open them in a browser, they get a security warning.':
+        '{listed}: bunlar web sitesi değilse (posta, VPN) sorun yok; insanlar bunları tarayıcıda açarsa güvenlik uyarısı görür.',
+    '{host} points to an unused GitHub Pages address': '{host} kullanılmayan bir GitHub Pages adresine yönleniyor',
+    'Unless the domain is verified in your GitHub organisation, anyone could publish there. Verify it at GitHub or delete the DNS record.':
+        "Alan adı GitHub kuruluşunda doğrulanmadıysa herkes orada yayın yapabilir. GitHub'da doğrula ya da DNS kaydını sil.",
     'Certificates expire soon': 'Sertifikaların süresi yakında doluyor',
     '{listed}: less than 14 days left.': '{listed}: 14 günden az kaldı.',
     'If this is your domain, verify it in İşletme to see which name is at risk.': "Alan adı senin ise hangi adın risk altında olduğunu görmek için İşletme'de doğrula.",

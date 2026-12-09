@@ -247,13 +247,24 @@ class SubdomainFinder:
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             enriched = list(executor.map(lambda row:self.probe_web(row, deadline), found[:20]))
         found = enriched + found[20:]
+        # subdomain-evidence-v4: our own threat-list copies for every name, and takeover evidence for names that
+        # point at a hosting service (a short extra budget, so a slow discovery still gets this check).
+        from services import subdomain_takeover
+        lists = subdomain_takeover.threat_lists(found)
+        takeover_checks = subdomain_takeover.check(found, time.monotonic() + 6)
+        problems = [{'host': r['full_domain'], 'problem': 'invalid'} if r['tls'].get('status') == 'invalid'
+                    else {'host': r['full_domain'], 'problem': 'expires_soon', 'days': r['tls']['days_remaining']}
+                    for r in found if r['tls'].get('status') == 'invalid'
+                    or (r['tls'].get('status') == 'completed' and isinstance(r['tls'].get('days_remaining'), int) and r['tls']['days_remaining'] < 14)]
         groups = {k:[r for r in found if r['verdict']==k] for k in ('active','redirect','http_error','dns_only','blocked')}
         groups['redirects'] = groups.pop('redirect')
         groups['inactive'] = []  # No HTTP response is not evidence of inactivity.
         unresolved = [r for r in rows if not r['dns_complete']]
         partial = bool(unresolved or any(s['status'] in ('unavailable','partial') for s in sources) or wildcard['status']=='partial' or len(candidates)>len(selected) or len(found)>20 or any(r['http']['status'] not in ('completed','blocked') for r in found))
         coverage = discovery_coverage(rows, found, sources, wildcard)
-        return {'schema_version':3, 'verification_coverage':coverage, 'domain':domain, 'domain_exists':domain_exists, 'assessment_status':'partial' if partial else 'completed',
+        return {'schema_version':4, 'policy_version':'subdomain-evidence-v4', 'verification_coverage':coverage,
+                'lists':lists, 'listed':sorted(r['full_domain'] for r in found if r.get('listed_on')),
+                'certificate_problems':sorted(problems, key=lambda p:p['host']), 'takeover_checks':takeover_checks, 'domain':domain, 'domain_exists':domain_exists, 'assessment_status':'partial' if partial else 'completed',
                 'analyzed_at':datetime.now(timezone.utc).isoformat(), 'duration_seconds':round(time.monotonic()-start,2),
                 'total_checked':sum(r['dns_complete'] for r in rows), 'candidates_selected':len(selected), 'candidates_available':len(candidates),
                 'total_found':len(found), 'active_count':len(groups['active']), 'redirect_count':len(groups['redirects']), 'inactive_count':0,

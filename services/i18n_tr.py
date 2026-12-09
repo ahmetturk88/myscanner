@@ -790,6 +790,43 @@ TR = {
     '{n} answer as websites.': '{n} tanesi site olarak yanıt veriyor.',
     '{n} answer as websites, {m} redirect elsewhere.': '{n} tanesi site olarak yanıt veriyor, {m} tanesi başka yere yönlendiriyor.',
     'No subdomains found': 'Alt alan adı bulunamadı',
+    # subdomain-evidence-v4
+    'Listed as harmful': 'Zararlı olarak listelenmiş',
+    '{listed} is on a threat list (USOM or URLhaus): likely hacked or used for scams.':
+        '{listed} bir tehdit listesinde (USOM ya da URLhaus): büyük olasılıkla ele geçirilmiş ya da dolandırıcılıkta kullanılıyor.',
+    '{listed} are on a threat list (USOM or URLhaus): likely hacked or used for scams.':
+        '{listed} bir tehdit listesinde (USOM ya da URLhaus): büyük olasılıkla ele geçirilmiş ya da dolandırıcılıkta kullanılıyor.',
+    '{host} can be taken over': '{host} ele geçirilebilir',
+    'It points to {name}, where nothing is set up any more: anyone could claim it there and publish under your name. Delete the DNS record or set the service up again.':
+        "{name} hizmetine yönleniyor ama orada artık hiçbir şey kurulu değil: herkes orada bu adı alıp senin adınla yayın yapabilir. DNS kaydını sil ya da hizmeti yeniden kur.",
+    'A subdomain may be open to takeover': 'Bir alt alan adı ele geçirilmeye açık olabilir',
+    '{n} name points to a hosting service where nothing is set up any more. To protect the owner we don’t name it here; the owner sees it here after verifying the domain in İşletme.':
+        "{n} ad, artık hiçbir şeyin kurulu olmadığı bir barındırma hizmetine yönleniyor. Sahibini korumak için adı burada göstermiyoruz; sahibi alan adını İşletme'de doğruladıktan sonra burada görür.",
+    '{n} names point to a hosting service where nothing is set up any more. To protect the owner we don’t name it here; the owner sees it here after verifying the domain in İşletme.':
+        "{n} ad, artık hiçbir şeyin kurulu olmadığı bir barındırma hizmetine yönleniyor. Sahibini korumak için adları burada göstermiyoruz; sahibi alan adını İşletme'de doğruladıktan sonra burada görür.",
+    'Broken certificates': 'Bozuk sertifikalar',
+    '{listed}: browsers will show a security warning.': '{listed}: tarayıcılar güvenlik uyarısı gösterir.',
+    'Certificates expire soon': 'Sertifikaların süresi yakında doluyor',
+    '{listed}: less than 14 days left.': '{listed}: 14 günden az kaldı.',
+    'If this is your domain, verify it in İşletme to see which name is at risk.': "Alan adı senin ise hangi adın risk altında olduğunu görmek için İşletme'de doğrula.",
+    'Remove the DNS record of each name at risk, or claim it again at the hosting service, today.':
+        'Risk altındaki her adın DNS kaydını kaldır ya da barındırma hizmetinde yeniden sahiplen, bugün.',
+    'Don’t open the listed subdomains. If this is your domain, clean the hacked site and ask USOM or URLhaus to remove it.':
+        "Listelenen alt alan adlarını açma. Alan adı senin ise ele geçirilmiş siteyi temizle ve USOM'dan ya da URLhaus'tan kaldırılmasını iste.",
+    'On threat lists': 'Tehdit listelerinde',
+    'Takeover risk': 'Ele geçirme riski',
+    'None found': 'Bulunmadı',
+    'Certificate problems': 'Sertifika sorunları',
+    '{n} subdomain is listed as harmful': '{n} alt alan adı zararlı olarak listelenmiş',
+    '{n} subdomains are listed as harmful': '{n} alt alan adı zararlı olarak listelenmiş',
+    'A threat list reports harmful pages under this domain. The main site may be fine, but avoid the listed names.':
+        'Bir tehdit listesi bu alan adı altında zararlı sayfalar bildiriyor. Ana site sorunsuz olabilir ama listelenen adlardan uzak dur.',
+    'A subdomain can be taken over': 'Bir alt alan adı ele geçirilebilir',
+    '{n} subdomains can be taken over': '{n} alt alan adı ele geçirilebilir',
+    'A name under this domain points to a hosting service where nothing is set up any more, so someone else could claim it.':
+        'Bu alan adı altındaki bir ad, artık hiçbir şeyin kurulu olmadığı bir barındırma hizmetine yönleniyor, bu yüzden başkası onu sahiplenebilir.',
+    'LISTED SUBDOMAIN': 'LİSTELENMİŞ ALT ALAN ADI',
+    'TAKEOVER RISK': 'ELE GEÇİRME RİSKİ',
     'None of the {n} names we tried exist.': 'Denediğimiz {n} adın hiçbiri mevcut değil.',
     'Every name seems to exist': 'Her ad varmış gibi görünüyor',
     'The domain answers for any made-up name (a wildcard), so some results may not be real separate sites.':

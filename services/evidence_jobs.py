@@ -66,7 +66,11 @@ def _site(params, user_id):
 def _subdomain_discovery(params, user_id):
     from services.subdomain_finder import SubdomainFinder
     from services.simple_report_view import plain_subdomain_report
+    from services.business import verified_owner
+    from services.subdomain_takeover import for_viewer
     result = SubdomainFinder().find_subdomains(params['domain'], include_ct=params['include_ct'])
+    # Takeover names go only to the domain's verified İşletme owner; anyone else learns how many.
+    result = for_viewer(result, verified_owner(user_id, result.get('domain')))
     result['plain'] = plain_subdomain_report(result)
     _add_ai_receipt('subdomain', result, user_id)
     return result

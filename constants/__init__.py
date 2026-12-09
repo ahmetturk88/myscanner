@@ -40,7 +40,3 @@ FREE_DOMAINS = {
     'mail.ru', 'inbox.ru', 'list.ru', 'bk.ru', 'mynet.com', 'qq.com', '163.com', '126.com', 'naver.com',
 }
 
-# قائمة البلاك ليست ( blacklists )
-BLACKLISTS = [
-    'spamhaus.org', 'spamcop.net', 'barracudacentral.org'
-]

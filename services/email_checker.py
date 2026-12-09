@@ -14,7 +14,6 @@ import Levenshtein
 from email_validator import validate_email, EmailNotValidError
 from constants import DISPOSABLE_DOMAINS, FREE_DOMAINS
 # DNS query zones, not provider website domains.
-BLACKLISTS = ["zen.spamhaus.org", "bl.spamcop.net"]
 # Address signals (services.url_tricks) that also mean something in an email domain.
 # Words in the name before the @ that claim an office, bank or delivery service (amendes-gouv-…@, easy-banking-team…@).
 SERVICE_WORDS = re.compile(r'gouv|govt|government|devlet|banking|bankasi|kargo|cargo|customs|gumruk|vergi|refund|iade|odeme')
@@ -292,48 +291,6 @@ class AdvancedEmailChecker:
             values,state=txt_lookup(name+domain,'TXT')
             matching=[v for v in values if v.startswith(prefix)]
             result[key]={'records':matching,'status':'found' if matching else 'unavailable' if state=='unavailable' else 'not_found','scope':'TXT discovery only; HTTPS policy, enforcement and reporting destination authorization not verified.'}
-        return result
-
-    def check_blacklists(self, domain: str, ip: str = None, mx_records=None):
-        import ipaddress
-        sources=list(BLACKLISTS)
-        result={'is_blacklisted':False,'total_lists':len(sources),'blacklisted_on':[], 'clean_on':[], 'unavailable_on':[], 'coverage_status':'partial','checks':[], 'scope':'Sample of up to four public MX IPv4 addresses; not mailbox reputation or outbound sender reputation.'}
-        addresses=[]
-        if ip:addresses=[ip]
-        elif mx_records is not None:
-            addresses=list(dict.fromkeys(address for host in mx_records for address in host.get('addresses',[]) if ':' not in address))[:4]
-        else:
-            result['unavailable_on']=sources
-            return result
-        try:
-            if not addresses or any(not ipaddress.ip_address(a).is_global or ipaddress.ip_address(a).version!=4 for a in addresses):raise ValueError()
-        except ValueError:
-            result['unavailable_on']=sources;return result
-        result['queried_ips']=addresses
-        def classify(name):
-            try:
-                answers=[str(r) for r in dns.resolver.resolve(name,'A',lifetime=2)]
-                if answers and all(a.startswith('127.0.0.') and a.rsplit('.',1)[1].isdigit() and 2<=int(a.rsplit('.',1)[1])<=11 for a in answers):return 'listed',answers
-                return 'unavailable',answers
-            except (dns.resolver.NXDOMAIN,dns.resolver.NoAnswer):return 'not_found',[]
-            except Exception:return 'unavailable',[]
-        def check_source(source):
-            health,codes=classify('2.0.0.127.'+source)
-            if health!='listed':
-                return source,[{'source':source,'status':'unavailable','reason':'Source control query did not confirm availability','response_codes':codes}]
-            checks=[]
-            for address in addresses:
-                state,codes=classify('.'.join(reversed(address.split('.')))+'.'+source)
-                checks.append({'source':source,'ip':address,'status':state,'response_codes':codes})
-            return source,checks
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            for source,checks in pool.map(check_source,sources):
-                result['checks'].extend(checks)
-                if any(c['status']=='listed' for c in checks):result['blacklisted_on'].append(source)
-                if any(c['status']=='unavailable' for c in checks):result['unavailable_on'].append(source)
-                if all(c['status']=='not_found' for c in checks):result['clean_on'].append(source)
-        result['is_blacklisted']=bool(result['blacklisted_on'])
-        result['coverage_status']='completed' if sources and not result['unavailable_on'] else 'partial'
         return result
 
     def check_threat_lists(self, domain: str):

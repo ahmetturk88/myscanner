@@ -7,8 +7,8 @@ fix, a renewed certificate, changed DNS…). Events hold a code and parameters
 only; the page and the alerts render them in the reader's language.
 
 Sources are the site's own checks: the TLS handshake (ssl_analyzer), the registry
-(RDAP via domain_analyzer), DNS, SPF/DMARC (site_posture), the DNS blocklists of
-the email check, Google Web Risk, URLhaus and USOM. URLhaus also tells us when links spreading malware were found
+(RDAP via domain_analyzer), DNS, SPF/DMARC (site_posture), our own copy of the
+Feodo Tracker list of malware command servers (ip_lists: the server address is never sent anywhere), Google Web Risk, URLhaus and USOM. URLhaus also tells us when links spreading malware were found
 anywhere on the site in the past 90 days (urlhaus_feed.check_host): the usual sign of a hacked site, reported as its
 own urgent change ("malware_links").
 """
@@ -81,9 +81,14 @@ def probe_mail(domain):
     return mail_security(domain)
 
 
+SERVER_LISTS = {'feodo': 'Feodo Tracker'}  # name in ip_lists -> name shown to the owner
+
+
 def probe_blocklist(domain, ip):
-    from services.email_checker import AdvancedEmailChecker
-    return AdvancedEmailChecker().check_blacklists(domain, ip=ip)
+    """The server address against our local copies of server threat lists; nothing leaves the server."""
+    from services import ip_lists
+    found = ip_lists.check(ip)
+    return {'ip': ip, 'lists': {name: (found.get(name) or {}).get('status', 'unavailable') for name in SERVER_LISTS}}
 
 
 def probe_reputation(domain):
@@ -156,18 +161,15 @@ def read_mail(mail):
 
 
 def read_blocklist(report):
-    if not isinstance(report, dict) or not report.get('queried_ips'):
+    if not isinstance(report, dict) or not report.get('ip') or not isinstance(report.get('lists'), dict):
         return result('na')
-    listed = [s for s in report.get('blacklisted_on') or [] if isinstance(s, str)]
+    states = {name: report['lists'].get(name) for name in SERVER_LISTS}
+    listed = [SERVER_LISTS[name] for name, state in states.items() if state == 'matched']
     if listed:
-        return result('bad', lists=listed, ip=report['queried_ips'][0])
-    if report.get('coverage_status') == 'completed':
-        return result('ok', ip=report['queried_ips'][0])
-    clean = [s for s in report.get('clean_on') or [] if isinstance(s, str)]
-    if clean:  # some lists answered "not listed", others could not be asked (Spamhaus refuses public resolvers)
-        missing = [s for s in report.get('unavailable_on') or [] if isinstance(s, str)]
-        return result('ok', ip=report['queried_ips'][0], clean=len(clean), total=len(clean) + len(missing))
-    return result('na', ip=report['queried_ips'][0])
+        return result('bad', lists=listed, ip=report['ip'])
+    if all(state == 'not_found' for state in states.values()):
+        return result('ok', ip=report['ip'])
+    return result('na', ip=report['ip'])  # a missing or stale copy is "not checked", never "not listed"
 
 
 def read_reputation(report):
@@ -368,8 +370,6 @@ def check_rows(results, text):
             records = item.get('records') or {}
             facts['count'] = len(records.get('A') or []) + len(records.get('AAAA') or [])
             value = values[f'dns_{state}']
-        elif key == 'blocklist' and state == 'ok' and item.get('total'):
-            value = values['blocklist_partial']
         elif key in ('blocklist', 'reputation') and isinstance(item.get('lists'), list):
             facts['lists'] = ', '.join(item['lists'])
             value = values[f'{key}_{state}']

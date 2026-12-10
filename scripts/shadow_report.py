@@ -86,6 +86,11 @@ def yara(hits):
 def main():
     days = int(sys.argv[1]) if len(sys.argv) > 1 else 30
     from datetime import datetime, timedelta, timezone
+    if os.getenv('VPS_STACK') == '1':
+        # In the server's containers the database login and session key are mounted secrets, read the
+        # same way the web service reads them; nothing secret is printed.
+        from scripts.vps_runtime import configure
+        configure('web')
     from app import app
     from models import PageMemoryMatch, Scan, UrlJudgement, YaraHit
     with app.app_context():

@@ -375,7 +375,7 @@ def check_rows(results, text):
             value = values[f'{key}_{state}']
         else:
             value = values.get(f'{key}_{state}', values['na'])
-        rows.append((text['checks'][key], state, value.format_map(facts)))
+        rows.append((text['checks'][key], state, _counts(value.format_map(facts), text)))
     return rows
 
 
@@ -395,10 +395,18 @@ def event_line(event, text):
         params['reason'] = text.get('down_reasons', {}).get(params['reason'], params['reason'])
         if params.get('status'):
             params['reason'] = f"{params['reason']} (HTTP {params['status']})"
-    if isinstance(params.get('title'), str) and text.get('lang') == 'tr':
+    if isinstance(params.get('title'), str) and text.get('lang') in ('tr', 'ar'):
         from services.report_i18n import translate  # site findings are stored in English, as the site check writes them
-        params['title'] = translate(params['title'], 'tr')
-    return template.format_map(_Keep(params))
+        params['title'] = translate(params['title'], text['lang'])
+    return _counts(template.format_map(_Keep(params)), text)
+
+
+def _counts(line, text):
+    """Arabic nouns after a number change form ("3 أيام", "11 يومًا")."""
+    if text.get('lang') != 'ar':
+        return line
+    from services.report_i18n import arabic_counts
+    return arabic_counts(line)
 
 
 def domain_view(domain_row, text):

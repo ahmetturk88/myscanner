@@ -73,21 +73,23 @@ def build_email(text, workspace_name, groups, kind):
         subject = words['digest_subject'].format(count=count)
         heading = words['digest_heading']
     safe = lambda value: escape(str(value), quote=True)
+    rtl = text.get('lang') == 'ar'
+    start = 'right' if rtl else 'left'
     blocks, lines = [], [heading, '']
     for domain, score, items in groups:
         rows = ''.join(
-            f'<tr><td style="padding:10px 12px;border-left:3px solid {TONES.get(sev, "#77dcff")};background:#0b1626;'
+            f'<tr><td style="padding:10px 12px;border-{start}:3px solid {TONES.get(sev, "#77dcff")};background:#0b1626;'
             f'color:#dbe8f6;font-size:14.5px;line-height:1.55">{safe(line)}'
             f'<div style="margin-top:4px;color:#6f86a0;font:12px Consolas,monospace">{safe(when.strftime("%d.%m.%Y %H:%M"))} UTC</div></td></tr>'
             f'<tr><td style="height:8px"></td></tr>'
             for sev, line, when in items)
         score_text = words['score'].format(score=score) if score is not None else ''
         blocks.append(f'<h2 style="margin:22px 0 10px;font:700 18px Arial,sans-serif;color:#eef6ff">{safe(domain)}'
-                      f'<span style="margin-left:10px;font:600 13px Arial,sans-serif;color:#8ea6c0">{safe(score_text)}</span></h2>'
+                      f'<span style="margin-{start}:10px;font:600 13px Arial,sans-serif;color:#8ea6c0">{safe(score_text)}</span></h2>'
                       f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>')
         lines += [f'{domain} {score_text}'.strip()] + [f'- {line}' for _, line, _ in items] + ['']
     link = _panel_url()
-    html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>
+    html = f"""<!DOCTYPE html><html lang="{text.get('lang', 'en')}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>
 <body style="margin:0;padding:0;background:#070d18">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070d18;padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#0e1828;border:1px solid #213650;border-radius:20px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">
@@ -202,7 +204,7 @@ def send_test(workspace, user, sender=None, telegram=None, now=None):
     """A test alert to the person who asked, by email and (if linked) Telegram. Returns {'email': bool, 'telegram': bool}."""
     from models import BusinessChat, BusinessDomain
     from services.business_page import CONTENT
-    text = CONTENT['tr' if workspace.alert_lang == 'tr' else 'en']
+    text = CONTENT.get(workspace.alert_lang) or CONTENT['tr']
     words = text['alert_mail']
     domain = BusinessDomain.query.filter_by(workspace_id=workspace.id).order_by(BusinessDomain.id).first()
     groups = [(domain.domain if domain else workspace.name, None, [('good', words['test_line'], now or _now())])]

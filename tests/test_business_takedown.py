@@ -176,6 +176,15 @@ class TakedownTests(unittest.TestCase):
         stranger = self.person('stranger', admin=True)
         self.assertEqual(self.client_for(stranger).get(f'/isletme/panel/lookalikes/{self.row.id}/takedown').status_code, 404)
 
+    def test_arabic_page_keeps_the_letter_in_english(self):
+        from flask import g
+        page = self.client_for(self.owner).get(f'/isletme/panel/lookalikes/{self.row.id}/takedown?lang=ar').get_data(as_text=True)
+        for key in ('site_language', 'site_language_chosen'):  # the test's app context is shared by requests
+            g.pop(key, None)
+        self.assertIn('<html lang="ar" dir="rtl"', page)
+        self.assertIn('أوقف الموقع المزيف', page)  # the page is Arabic...
+        self.assertIn('Brand impersonation / possible phishing', page)  # ...the letter stays English for the registrar
+
     def test_a_name_that_disappears_is_reported_as_gone(self):
         self.domain.lookalike_cursor = 0
         db.session.commit()

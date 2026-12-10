@@ -44,12 +44,22 @@ def pilot_allowed(user, environ=None):
     return bool(email) and getattr(user, 'is_verified', False) is True
 
 
+def _site_language():
+    from flask import has_request_context
+    if not has_request_context():
+        return None
+    from services.site_i18n import current_language
+    return current_language()
+
+
 def workspace_for(user, create=False):
     from models import BusinessWorkspace
     workspace = BusinessWorkspace.query.filter_by(owner_id=user.id).first()
     if workspace is None and create:
         name = (getattr(user, 'username', '') or 'MyScanner')[:80]
         workspace = BusinessWorkspace(owner_id=user.id, name=name, status='pilot')
+        if _site_language() == 'ar':
+            workspace.alert_lang = 'ar'  # someone using the Arabic site gets Arabic alerts; Turkish stays the default
         db.session.add(workspace)
         db.session.commit()
     return workspace

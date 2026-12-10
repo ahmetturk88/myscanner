@@ -120,6 +120,9 @@ class RealPagesTests(unittest.TestCase):
         from app import app
         from services.scam_guides import GUIDES
         from services.site_i18n import LANGUAGES
+        from extensions import db
+        with app.app_context():
+            db.create_all()  # other test files build only the tables they need
         client = app.test_client()
         paths = sorted({rule.rule for rule in app.url_map.iter_rules()
                         if 'GET' in rule.methods and not rule.arguments and not rule.rule.startswith(('/api/', '/static', '/health'))})

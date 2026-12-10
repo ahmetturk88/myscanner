@@ -35,6 +35,10 @@ WORDS = {
            'stopped': 'Alerts stopped. To link again, use “Link Telegram” in your workspace.',
            'unknown': 'To link, use “Link Telegram” in your MyScanner Business workspace. Link codes are valid for 15 minutes.',
            'title': '⚠️ MyScanner Business · {domain}', 'panel': 'Workspace'},
+    'ar': {'linked': '✅ تم ربط MyScanner للأعمال. ستصل التغييرات المهمة إلى هنا أيضًا. أرسل /stop للإيقاف.',
+           'stopped': 'توقفت التنبيهات. لإعادة الربط، استخدم «اربط Telegram» في مساحة عملك.',
+           'unknown': 'للربط، استخدم «اربط Telegram» في مساحة عملك في MyScanner للأعمال. رموز الربط صالحة لمدة 15 دقيقة.',
+           'title': '⚠️ MyScanner للأعمال · {domain}', 'panel': 'مساحة العمل'},
 }
 
 
@@ -139,7 +143,9 @@ def poll(call=None, now=None):
         if chat.get('type') != 'private' or not isinstance(chat.get('id'), int):
             continue  # groups and channels are never linked
         handled += 1
-        lang = 'tr' if (message.get('from') or {}).get('language_code', 'tr') == 'tr' else 'en'
+        from services.site_i18n import PUBLIC_LANGUAGES
+        code = (message.get('from') or {}).get('language_code') or 'tr'
+        lang = code if code in PUBLIC_LANGUAGES and code in WORDS else 'en'
         parts = text.strip().split()
         if parts[:1] == ['/start'] and len(parts) == 2 and CODE.match(parts[1]):
             row = BusinessChat.query.filter_by(code=parts[1]).first()
@@ -178,7 +184,7 @@ def recipients(workspace):
 
 
 def alert_text(text, groups, panel_url):
-    lang = 'tr' if text.get('lang') == 'tr' else 'en'
+    lang = text.get('lang') if text.get('lang') in WORDS else 'en'
     blocks = []
     for domain, _, items in groups:
         lines = [WORDS[lang]['title'].format(domain=domain), '']

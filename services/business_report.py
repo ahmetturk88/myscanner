@@ -302,9 +302,11 @@ def send_monthly(workspace, sender=None, now=None):
         workspace.last_report_month = month  # nothing to report on: try again next month
         db.session.commit()
         return 0
-    words = (CONTENT.get(workspace.alert_lang) or CONTENT['tr'])['report_mail']
+    text = CONTENT.get(workspace.alert_lang) or CONTENT['tr']
+    words = text['report_mail']
     link = _panel_url() + '#report'
-    html, plain = action_email(words['title'], words['greeting'], words['paragraphs'], words['button'], link, words['note'])
+    html, plain = action_email(words['title'], words['greeting'], words['paragraphs'], words['button'], link, words['note'],
+                               lang=text['lang'])
     sent = _send_all(_recipients(workspace), words['subject'], plain, html, sender)
     if sent:
         workspace.last_report_month = month

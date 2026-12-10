@@ -60,7 +60,10 @@ class BusinessTests(unittest.TestCase):
             self.assertIn(business_page.CONTENT['tr']['features'][key][0], turkish)
         self.assertNotIn('adım adım', turkish)
         self.assertNotIn('step by step', english)
-        for lang in ('en', 'tr'):
+        arabic = self.client.get('/isletme?lang=ar').get_data(as_text=True)
+        self.assertIn('<html lang="ar" dir="rtl"', arabic)
+        self.assertIn('كل الميزات مجانية خلال الوصول المبكر', arabic)
+        for lang in ('en', 'tr', 'ar'):
             text = business_page.CONTENT[lang]
             self.assertEqual(set(text), set(business_page.CONTENT['tr']))
             self.assertEqual(set(text['errors']), set(business_page.CONTENT['tr']['errors']))

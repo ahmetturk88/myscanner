@@ -57,3 +57,38 @@ class ArabicCatalogTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BusinessArabicTests(unittest.TestCase):
+    def test_business_text_has_every_key_and_placeholder(self):
+        from services.business_page import CONTENT
+
+        def leaves(value, path=()):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    yield from leaves(item, path + (key,))
+            elif isinstance(value, (list, tuple)):
+                for index, item in enumerate(value):
+                    yield from leaves(item, path + (index,))
+            else:
+                yield path, value
+
+        english, arabic = dict(leaves(CONTENT['en'])), dict(leaves(CONTENT['ar']))
+        self.assertEqual(set(english), set(arabic))
+        for path, value in english.items():
+            with self.subTest(path=path):
+                self.assertEqual(sorted(PLACEHOLDER.findall(value)), sorted(PLACEHOLDER.findall(arabic[path])))
+                self.assertEqual(value.count('<em>'), arabic[path].count('<em>'))
+                self.assertIsNone(TURKISH_ONLY.search(re.sub('MERSİS|ETBİS', '', KEPT_TURKISH.sub('', arabic[path]))))
+
+    def test_arabic_event_lines_and_telegram(self):
+        from services.business_monitor import event_line
+        from services.business_page import CONTENT
+        from services.business_telegram import alert_text
+        line = event_line({'code': 'tls_warn', 'params': {'days': 3}}, CONTENT['ar'])
+        self.assertEqual(line, 'تنتهي شهادة SSL خلال 3 أيام. تأكد من تجديدها.')
+        line = event_line({'code': 'lookalike_found', 'params': {'name': 'shop-login.com', 'risk': 'high'}}, CONTENT['ar'])
+        self.assertIn('(الخطورة: عالية)', line)
+        message = alert_text(CONTENT['ar'], [('shop.com', 90, [('bad', line, None)])], 'https://example.invalid/isletme/panel')
+        self.assertIn('MyScanner للأعمال · shop.com', message)
+        self.assertIn('مساحة العمل: https://example.invalid', message)

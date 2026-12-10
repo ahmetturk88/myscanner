@@ -35,7 +35,7 @@
   <div class="pg-aurora" aria-hidden="true"><div class="pg-grid"></div></div>
   <div class="td">
     <header class="td-head">
-      <span class="pg-eyebrow">MyScanner İşletme · {{ domain.domain }}</span>
+      <span class="pg-eyebrow">{{ 'MyScanner للأعمال' if lang == 'ar' else 'MyScanner İşletme' }} · {{ domain.domain }}</span>
       <h1>{{ t.td_title }}</h1>
       <p class="td-name">{{ row.name }}</p>
       <p style="margin-top:10px">{{ t.td_lead }}</p>

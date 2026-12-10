@@ -788,3 +788,5 @@ from services.i18n_site_tr_reports import REPORTS_TR, REPORTS_TR_PATTERNS  # noq
 for _key, _value in REPORTS_TR.items():
     SITE_TR.setdefault(_key, _value)
 SITE_TR_PATTERNS += REPORTS_TR_PATTERNS
+from services.i18n_site_tr_lab import LAB_TR  # noqa: E402  (Sandbox and vulnerability workspaces)
+SITE_TR.update(LAB_TR)

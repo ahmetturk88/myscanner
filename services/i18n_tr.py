@@ -1128,11 +1128,11 @@ TR = {
     '1 year': '1 yıl',
     # Website crawl (site-crawl-v1)
     'Google lists pages of this site as dangerous': 'Google bu sitenin sayfalarını tehlikeli olarak listeliyor',
-    '{n} of its pages are on Google’s phishing or malware lists, for example {url}.':
-        "Sayfalarından {n} tanesi Google'ın oltalama ya da zararlı yazılım listelerinde, örneğin {url}.",
+    '{n} of its pages are on phishing or malware lists, for example {url}.':
+        'Sayfalarından {n} tanesi oltalama ya da zararlı yazılım listelerinde, örneğin {url}.',
     'It links to dangerous sites': 'Tehlikeli sitelere bağlantı veriyor',
-    '{n} of the sites it links to are on Google’s phishing or malware lists, for example {host}.':
-        "Bağlantı verdiği sitelerden {n} tanesi Google'ın oltalama ya da zararlı yazılım listelerinde, örneğin {host}.",
+    '{n} of the sites it links to are on phishing or malware lists, for example {host}.':
+        'Bağlantı verdiği sitelerden {n} tanesi oltalama ya da zararlı yazılım listelerinde, örneğin {host}.',
     'It offers malware for download': 'İndirmek için zararlı yazılım sunuyor',
     'Antivirus found {signature} in {url}.': 'Antivirüs {url} dosyasında {signature} buldu.',
     'A hidden login page': 'Gizli bir giriş sayfası',
@@ -1639,6 +1639,43 @@ TR = {
         'Uyarı: MyScanner şu alan adı için ciddi uyarı işaretleri buldu: {domain}. Alan adlarını ücretsiz kontrol et: https://myscanners.com',
     'MyScanner says {domain} is the official domain of {brand}. Check domains free at https://myscanners.com':
         "MyScanner'a göre {domain}, {brand} kurumunun resmi alan adı. Alan adlarını ücretsiz kontrol et: https://myscanners.com",
+    # Website check: USOM / URLhaus (site-trust-v2) and signs of hacking (site-compromise-v1)
+    'USOM lists this site as dangerous': 'USOM bu siteyi tehlikeli olarak listeliyor',
+    'Türkiye’s national cyber security centre (USOM) confirmed it as a phishing or malware site.':
+        "Türkiye'nin ulusal siber güvenlik merkezi (USOM) onu oltalama ya da zararlı yazılım sitesi olarak doğruladı.",
+    'URLhaus lists this address as spreading malware': 'URLhaus bu adresi zararlı yazılım yayan bir adres olarak listeliyor',
+    'URLhaus, a public list run by abuse.ch, recorded malware downloads from this exact address.':
+        'abuse.ch tarafından yürütülen herkese açık URLhaus listesi tam olarak bu adresten zararlı yazılım indirmeleri kaydetti.',
+    'USOM, Türkiye’s national cyber security centre, lists it as dangerous.':
+        "Türkiye'nin ulusal siber güvenlik merkezi USOM onu tehlikeli olarak listeliyor.",
+    'URLhaus lists it as a source of malware.': 'URLhaus onu zararlı yazılım kaynağı olarak listeliyor.',
+    'URLhaus, a public list run by abuse.ch, recorded links spreading malware on this site in the past 90 days. This is usually a sign of a hacked site.':
+        'abuse.ch tarafından yürütülen herkese açık URLhaus listesi son 90 günde bu sitede zararlı yazılım yayan bağlantılar kaydetti. Bu genellikle sitenin hacklendiğinin işaretidir.',
+    'Hidden spam links': 'Gizli spam bağlantıları',
+    '{url} has links to betting or pharmacy sites hidden from visitors. Hacked sites carry these to sell search ranking.':
+        '{url} sayfasında ziyaretçilerden gizlenmiş bahis ya da ilaç sitesi bağlantıları var. Hacklenmiş siteler arama sıralaması satmak için bunları taşır.',
+    'Spam pages in another language': 'Başka dilde spam sayfaları',
+    '{url} has a title in Japanese or Chinese characters that the site doesn’t use. Hacked sites carry spam pages like this.':
+        '{url} sayfasının başlığı, sitenin kullanmadığı Japonca ya da Çince karakterlerle yazılmış. Hacklenmiş siteler bu tür spam sayfaları taşır.',
+    'Scrambled code on its pages': 'Sayfalarında karıştırılmış kod var',
+    'A script on {url} hides what it does. Injected code often looks like this, but some sites scramble their own code.':
+        '{url} sayfasındaki bir betik ne yaptığını gizliyor. Sonradan eklenen kötü amaçlı kod çoğu zaman böyle görünür, ama bazı siteler kendi kodlarını da karıştırır.',
+    'Code that mines cryptocurrency': 'Kripto para madenciliği yapan kod',
+    '{url} loads {name}, a script that uses visitors’ computers to mine cryptocurrency.':
+        '{url}, ziyaretçilerin bilgisayarlarını kripto para kazmak için kullanan {name} betiğini yüklüyor.',
+    'Code that may copy card details': 'Kart bilgilerini kopyalayabilecek kod',
+    'A script on {url} reads card fields and sends data to {host}. Card-stealing code works like this.':
+        '{url} sayfasındaki bir betik kart alanlarını okuyup verileri {host} adresine gönderiyor. Kart çalan kodlar böyle çalışır.',
+    'Code added after the page': 'Sayfanın sonuna eklenmiş kod',
+    'On {url}, a script sits after the end of the page. Injected code often ends up there.':
+        '{url} sayfasında sayfanın bittiği yerden sonra bir betik var. Sonradan eklenen kötü amaçlı kod çoğu zaman oraya düşer.',
+    'It may send search visitors elsewhere': 'Arama motorundan gelenleri başka yere gönderebilir',
+    'A script on {url} redirects visitors who arrive from a search engine. Hacked sites do this to send traffic to spam.':
+        '{url} sayfasındaki bir betik arama motorundan gelen ziyaretçileri yönlendiriyor. Hacklenmiş siteler trafiği spam sitelere göndermek için bunu yapar.',
+    'Signs of hacking': 'Hacklenme işaretleri',
+    'Spread malware': 'Zararlı yazılım yaydı',
+    '{n} signs': '{n} işaret',
+    '1 sign': '1 işaret',
 }
 
 # The file report's "Hidden code" row joins these with ', ' in a fixed order.

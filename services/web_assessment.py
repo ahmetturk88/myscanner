@@ -257,7 +257,9 @@ class WebAssessment:
                   # A missing Web Risk key is configuration, not a failed check. Many registries (.com.tr among them)
                   # publish no registration date, so a missing age never blocks a result.
                   {'name':'Google Web Risk','status':'completed' if risk_status in ('matched', 'not_found') else 'not_requested' if risk_status == 'not_configured' else 'unavailable'},
-                  {'name':'Domain age','status':'completed' if trust['domain_age'].get('status') == 'completed' else 'not_applicable'}]
+                  {'name':'Domain age','status':'completed' if trust['domain_age'].get('status') == 'completed' else 'not_applicable'},
+                  # USOM and URLhaus from our own daily copies; a missing or stale copy is "not checked", never "not listed".
+                  {'name':'USOM / URLhaus','status':'completed' if all(v in ('matched', 'not_found') for v in trust['lists'].values()) else 'unavailable'}]
         selected_checks = [c for c in checks if c['status'] not in ('not_requested', 'not_applicable')]
         completed_checks = sum(c['status'] in ('completed', 'invalid') for c in selected_checks)
         complete = bool(selected_checks) and completed_checks == len(selected_checks)
@@ -274,7 +276,8 @@ class WebAssessment:
         if http['status'] != 'completed':
             # The site didn't answer: only evidence that needs no page (a listing, a copied name) can warn.
             warnings = [f for f in warnings if f['code'] not in ('unencrypted_entry',)]
-        verdict = 'malicious' if provider.get('verdict') == 'malicious' or risk_status == 'matched' else 'suspicious' if warnings or provider.get('verdict') == 'suspicious' else 'clean' if complete and provider_clean and content['status'] == 'completed' else 'unknown'
+        listed = risk_status == 'matched' or 'matched' in trust['lists'].values()
+        verdict = 'malicious' if provider.get('verdict') == 'malicious' or listed else 'suspicious' if warnings or provider.get('verdict') == 'suspicious' else 'clean' if complete and provider_clean and content['status'] == 'completed' else 'unknown'
         return {'schema_version':2, 'url':url, 'verdict':verdict, 'assessment_status':'completed' if complete else 'partial',
                 'summary': 'A threat list reports this address as dangerous.' if verdict == 'malicious' else 'Caution: review the observed indicators before proceeding.' if verdict == 'suspicious' else 'No threat indicators observed in the completed checks. This is not a guarantee of safety.' if verdict == 'clean' else 'The available evidence cannot establish whether this URL is safe.',
                 'analyzed_at':datetime.now(timezone.utc).isoformat(), 'structure':structure, 'dns':dns, 'http':http, 'tls':tls, 'content':content, 'provider':provider, 'trust':trust,

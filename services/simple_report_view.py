@@ -264,6 +264,8 @@ WEB_FINDINGS = {
     'collects_card': ('warn', 'It asks for a card or phone number', 'A new or copied site asking for these details is a common scam.'),
 }
 # site-posture-v1 findings carry their own sentences (software versions, cookie and host names); see i18n_tr.
+# USOM and URLhaus matches for the site itself (site-trust-v2): confirmed listings, with their own sentences.
+LOCAL_LIST_FINDINGS = {'usom_listed', 'urlhaus_listed'}
 POSTURE_FINDINGS = {'script_lookalike', 'old_software', 'mixed_content', 'cookie_flags', 'mail_spoofable'}
 # Findings whose sentence names the brand or the age, so it comes from the evidence, not from this table.
 WEB_TRUST_FINDINGS = {'lookalike_brand', 'new_domain'}
@@ -292,7 +294,7 @@ def plain_web_report(result, source='link'):
     final_host = (urlsplit(final).hostname or '') if final else ''
 
     reasons = []
-    if verdict == 'malicious' and 'web_risk_listed' not in codes:
+    if verdict == 'malicious' and not codes & {'web_risk_listed', 'usom_listed', 'urlhaus_listed'}:
         reasons.append(reason('bad', 'Listed as a threat', 'A threat-intelligence source reports this link as malicious.'))
     if brand and 'lookalike_brand' in codes:
         reasons.append(reason('warn', f'The address copies {brand}', f'It uses the name {brand}, but it isn’t one of {brand}’s sites.'))
@@ -304,10 +306,10 @@ def plain_web_report(result, source='link'):
     for item in every:
         # site-crawl-v1 findings carry their own sentences (with counts and names); see i18n_tr.
         code = str(item.get('code', ''))
-        if code.startswith(('crawl_', 'fake_shop')) or code in POSTURE_FINDINGS:
+        if code.startswith(('crawl_', 'fake_shop')) or code in POSTURE_FINDINGS or code in LOCAL_LIST_FINDINGS:
             if not (isinstance(item.get('title'), str) and isinstance(item.get('detail'), str)):
                 continue
-            kind = 'bad' if code in ('crawl_page_listed', 'crawl_malware_download') else 'warn' if item.get('severity') == 'warning' else 'info'
+            kind = 'bad' if code in ('crawl_page_listed', 'crawl_malware_download') or code in LOCAL_LIST_FINDINGS else 'warn' if item.get('severity') == 'warning' else 'info'
             reasons.append(reason(kind, item['title'], item['detail']))
     for item in findings:
         kind, title, detail = WEB_FINDINGS[item['code']]
@@ -320,7 +322,9 @@ def plain_web_report(result, source='link'):
     opening = 'this QR code’s link' if source == 'qr' else 'this website' if source == 'site' else 'this link'
     if verdict == 'malicious':
         tone, label, headline = 'danger', 'DANGEROUS', 'Don’t open this link' if source != 'site' else 'Don’t use this website'
-        summary = 'Google lists it as a phishing or malware site.' if risk.get('status') == 'matched' else 'A threat source reports it as malicious.'
+        summary = ('Google lists it as a phishing or malware site.' if risk.get('status') == 'matched' else
+                   'USOM, Türkiye’s national cyber security centre, lists it as dangerous.' if 'usom_listed' in codes else
+                   'URLhaus lists it as a source of malware.' if 'urlhaus_listed' in codes else 'A threat source reports it as malicious.')
         actions = ['Don’t open it or enter any information on it.',
                    'If it is a QR code in a public place, tell the business: stickers over real codes are a common scam.' if source == 'qr'
                    else 'Tell the person who sent it.']
@@ -345,7 +349,8 @@ def plain_web_report(result, source='link'):
     checks = [
         check('Threat lists', 'bad', 'Listed') if verdict == 'malicious' else
         check('Threat lists', 'info', 'Unconfirmed report') if 'unverified_phishing_report' in codes else
-        check('Threat lists', 'ok', 'Not listed') if provider.get('status') in ('completed', 'partial') or risk.get('status') == 'not_found' else
+        check('Threat lists', 'ok', 'Not listed') if provider.get('status') in ('completed', 'partial') or risk.get('status') == 'not_found'
+        or (mapping(trust.get('lists')) and all(v == 'not_found' for v in mapping(trust.get('lists')).values())) else
         check('Threat lists', 'na', 'Not checked') if risk.get('status') == 'unavailable' else
         check('Threat lists', 'na', 'Not requested') if provider.get('status') == 'not_requested' else check('Threat lists', 'na', 'Not checked'),
         check('Secure connection', 'ok', 'Valid HTTPS') if tls_status == 'completed' and not codes & {'https_downgrade', 'unencrypted_entry'} else
@@ -368,6 +373,11 @@ def plain_web_report(result, source='link'):
             check('Downloads', 'bad', 'Malware') if 'crawl_malware_download' in codes else
             check('Downloads', 'info', f'{found} files') if found else check('Downloads', 'ok', 'None'),
         ]
+        signs = mapping(crawl.get('hack_signs'))
+        if 'hack_signs' in crawl:
+            checks.append(check('Signs of hacking', 'warn', 'Spread malware') if 'crawl_malware_host' in codes else
+                          check('Signs of hacking', 'info', f'{len(signs)} signs' if len(signs) > 1 else '1 sign') if signs else
+                          check('Signs of hacking', 'ok', 'None found'))
         if shop.get('not_judged'):
             checks.append(check('Online shop', 'na', 'Foreign version'))
         elif shop:

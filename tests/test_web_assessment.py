@@ -32,8 +32,8 @@ class AssessmentTests(unittest.TestCase):
         r=WebAssessment().analyze('https://example.com')
         self.assertEqual(r['verdict'],'clean');self.assertEqual(r['assessment_status'],'completed')
         self.assertEqual(r['assessment_scope'],'local')
-        self.assertEqual(r['stats']['checks_completed'],5)
-        self.assertEqual(r['stats']['checks_total'],5)
+        self.assertEqual(r['stats']['checks_completed'],6)
+        self.assertEqual(r['stats']['checks_total'],6)
         self.assertEqual(r['stats']['checks_not_requested'],2)  # url.vet, and Google Web Risk without a key
         self.assertEqual(r['provider']['status'],'not_requested');self.assertNotIn('harmless',r['stats'])
         self.assertEqual(r['content']['title'],'Example')
@@ -72,7 +72,7 @@ class AssessmentTests(unittest.TestCase):
             r=WebAssessment().analyze('https://example.com',True)
             self.assertEqual(r['provider']['status'],'unavailable')
             self.assertEqual(r['assessment_status'],'partial')
-            self.assertEqual(r['stats']['checks_total'],6)
+            self.assertEqual(r['stats']['checks_total'],7)
 
     def test_completed_http_inspection_preserves_transport_warning(self):
         r=WebAssessment().analyze('http://example.com')

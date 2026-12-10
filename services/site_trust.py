@@ -1,7 +1,8 @@
 """Is this website who it says it is? (site-trust-v1)
 
 The same evidence the URL scanner uses, for the website check and QR links:
-Google Web Risk on the start and final address, a brand's name on someone else's
+Google Web Risk and our own daily copies of USOM and URLhaus (nothing is sent
+anywhere) on the start and final address, a brand's name on someone else's
 domain, the domain's age, and scam content on the page (gambling, prizes, fields
 that ask for a card or phone number). Nothing here opens the site again: the page
 text and form fields come from the read-only fetch in web_assessment.
@@ -77,6 +78,23 @@ def reputation(urls, lookup=None):
     return {'status': 'not_found' if statuses and all(s == 'not_found' for s in statuses) else 'unavailable', 'threat_types': []}
 
 
+def threat_lists(urls):
+    """{'usom': status, 'urlhaus': status} from our local copies: matched wins, then unavailable, then not_found."""
+    from services import urlhaus_feed, usom
+    urls = list(dict.fromkeys(u for u in urls if isinstance(u, str) and u))
+    found = {}
+    for name, lookup in (('usom', usom.check), ('urlhaus', urlhaus_feed.check)):
+        statuses = []
+        for url in urls:
+            try:
+                statuses.append((lookup(url) or {}).get('status'))
+            except Exception:
+                statuses.append('unavailable')
+        found[name] = ('matched' if 'matched' in statuses else 'not_found' if statuses and all(s == 'not_found' for s in statuses)
+                       else 'unavailable')
+    return found
+
+
 def assess(start_url, final_url, page_text, inputs, password_form, age_future=None, lookup=None):
     """(evidence, findings) for one website. findings use web_assessment's (code, severity, title, detail)."""
     from services.file_links import impersonation
@@ -90,6 +108,13 @@ def assess(start_url, final_url, page_text, inputs, password_form, age_future=No
     if risk['status'] == 'matched':
         finding('web_risk_listed', 'warning', 'Google lists this site as dangerous',
                 'Google Web Risk reports it for ' + ', '.join(t.lower().replace('_', ' ') for t in risk['threat_types']) + '.')
+    lists = threat_lists([start_url, final_url])
+    if lists['usom'] == 'matched':
+        finding('usom_listed', 'warning', 'USOM lists this site as dangerous',
+                'Türkiye’s national cyber security centre (USOM) confirmed it as a phishing or malware site.')
+    if lists['urlhaus'] == 'matched':
+        finding('urlhaus_listed', 'warning', 'URLhaus lists this address as spreading malware',
+                'URLhaus, a public list run by abuse.ch, recorded malware downloads from this exact address.')
     brand = impersonation(final_url) or impersonation(start_url)
     if brand:
         finding('lookalike_brand', 'warning', 'The address copies ' + brand,
@@ -119,5 +144,5 @@ def assess(start_url, final_url, page_text, inputs, password_form, age_future=No
     if 'collects_phone_or_card' in signals and (young or brand):
         finding('collects_card', 'warning', 'It asks for a card or phone number',
                 'A new or copied site asking for these details is a common scam.')
-    evidence = {'policy': 'site-trust-v1', 'web_risk': risk, 'brand': brand, 'domain_age': age, 'scam_signals': sorted(set(signals))}
+    evidence = {'policy': 'site-trust-v2', 'web_risk': risk, 'lists': lists, 'brand': brand, 'domain_age': age, 'scam_signals': sorted(set(signals))}
     return evidence, findings

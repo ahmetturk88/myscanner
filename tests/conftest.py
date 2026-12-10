@@ -29,3 +29,12 @@ def no_live_mail_lookup(request, monkeypatch):
     if request.module.__name__.endswith('test_site_posture'):
         return
     monkeypatch.setattr('services.site_posture.mail_security', lambda domain, resolve=None: {'status': 'unavailable', 'domain': domain})
+
+
+@pytest.fixture(autouse=True)
+def local_threat_lists(request, monkeypatch):
+    """The website check reads our daily USOM and URLhaus copies, which tests don't have: they answer "not listed".
+    test_site_compromise drives the real function through patched lists."""
+    if request.module.__name__.endswith('test_site_compromise'):
+        return
+    monkeypatch.setattr('services.site_trust.threat_lists', lambda urls: {'usom': 'not_found', 'urlhaus': 'not_found'})

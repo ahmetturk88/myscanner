@@ -9,6 +9,9 @@ it found:
   and Google Web Risk for the most suspicious ones;
 * pages of its own: a hidden login page in a phishing-kit folder, betting spam that
   hacked sites carry, Google Web Risk;
+* our own daily copies of USOM and URLhaus for its pages and every outside link, and
+  URLhaus for malware spread from the site itself in the past 90 days (nothing is sent anywhere);
+* signs that the site was hacked, from the HTML already read (site_compromise);
 * files it offers for download (apps, programs, archives): ClamAV;
 * for an online shop: the details a real Turkish shop publishes (phone, address,
   company number, return policy, ETBİS) and the ones fake shops show (bank transfer
@@ -68,6 +71,32 @@ BANK_TRANSFER = re.compile(r'havale|\beft\b|\biban\b', re.I)
 CARD_PAYMENT = re.compile(r'kredi kartı|banka kartı|3d secure|iyzico|paytr|shopier|param\b|masterpass|visa|mastercard|troy', re.I)
 # A discount, not any big percentage ("enflasyon %75" is news): the word indirim or off must follow.
 BIG_DISCOUNT = re.compile(r'(?:%\s?[7-9]\d|\b[7-9]\d\s?%)\s*(?:\'?(?:ye|ya|e|a)\s+varan\s+)?(?:indirim|off)', re.I)
+
+
+LIST_NAMES = {'usom': 'USOM', 'urlhaus': 'URLhaus'}
+# Platforms where anyone can upload files: URLhaus lists malware their users host, which says nothing about the platform.
+FILE_PLATFORMS = {'github.com', 'githubusercontent.com', 'gitlab.com', 'bitbucket.org', 'sourceforge.net', 'google.com',
+                  'googleusercontent.com', 'dropbox.com', 'dropboxusercontent.com', 'discordapp.com', 'discord.com', 'mediafire.com',
+                  'live.com', '1drv.ms', 'sharepoint.com', 'archive.org', 'pastebin.com', 'catbox.moe', 'mega.nz', 'yandex.ru',
+                  'yandex.com.tr', 'box.com', 'wetransfer.com', 'telegram.org', 'amazonaws.com', 'cloudfront.net',
+                  'firebasestorage.googleapis.com', 'googleapis.com', 'blogspot.com', 'wordpress.com', 'weebly.com', 'wixsite.com'}
+# site-compromise-v1 signs: (title, sentence). Observations (info) until the server evaluation shows no false alarms.
+HACK_SIGNS = {
+    'hidden_spam_links': ('Hidden spam links',
+                          '{url} has links to betting or pharmacy sites hidden from visitors. Hacked sites carry these to sell search ranking.'),
+    'foreign_spam_title': ('Spam pages in another language',
+                           '{url} has a title in Japanese or Chinese characters that the site doesn’t use. Hacked sites carry spam pages like this.'),
+    'obfuscated_script': ('Scrambled code on its pages',
+                          'A script on {url} hides what it does. Injected code often looks like this, but some sites scramble their own code.'),
+    'cryptominer': ('Code that mines cryptocurrency',
+                    '{url} loads {name}, a script that uses visitors’ computers to mine cryptocurrency.'),
+    'card_skimmer': ('Code that may copy card details',
+                     'A script on {url} reads card fields and sends data to {host}. Card-stealing code works like this.'),
+    'code_after_page': ('Code added after the page',
+                        'On {url}, a script sits after the end of the page. Injected code often ends up there.'),
+    'search_redirect': ('It may send search visitors elsewhere',
+                        'A script on {url} redirects visitors who arrive from a search engine. Hacked sites do this to send traffic to spam.'),
+}
 
 
 def _registrable(url):
@@ -161,10 +190,15 @@ def crawl(start_url, budget=BUDGET_SECONDS, max_pages=MAX_PAGES, pause=PAUSE):
                 if 'html' not in response.headers.get('Content-Type', '').lower() or response.status_code >= 400:
                     page['status'] = 'not_a_page'
                     continue
-                soup = BeautifulSoup(response.content[:PAGE_LIMIT], 'html.parser')
+                html = response.content[:PAGE_LIMIT]
+                soup = BeautifulSoup(html, 'html.parser')
             finally:
                 response.close()
             page['status'] = 'read'
+            from services.site_compromise import page_signs
+            signs = page_signs(soup, html.decode('utf-8', 'replace'), final)  # site-compromise-v1; nothing of the page is kept
+            if signs:
+                page['hack'] = signs
             text = soup.get_text(' ', strip=True)[:TEXT_LIMIT // 4]
             title = soup.title.get_text(' ', strip=True)[:200] if soup.title else ''
             inputs = [(i.get('type', 'text'), i.get('name', ''), i.get('placeholder', '')) for i in soup.find_all('input', limit=200)]
@@ -308,6 +342,32 @@ def assess(found, age_days=None, lookup=None, scan=None):
         statuses.append(answer.get('status'))
         if answer.get('status') == 'matched':
             listed_pages.append(page['url'])
+    # Our own copies of USOM and URLhaus: every outside link and every page, nothing is sent anywhere.
+    from services.site_trust import threat_lists
+    local = []
+    for host, links in found['external'].items():
+        answer = threat_lists(links)
+        hit = [LIST_NAMES[n] for n, v in answer.items() if v == 'matched']
+        local.append('unavailable' if not hit and 'unavailable' in answer.values() else 'checked')
+        if hit and host not in [item['host'] for item in listed]:
+            listed.append({'host': host, 'url': links[0], 'threat_types': [], 'sources': hit})
+    for page in pages[1:]:
+        hit = [LIST_NAMES[n] for n, v in threat_lists([page['url']]).items() if v == 'matched']
+        if hit and page['url'] not in listed_pages:
+            listed_pages.append(page['url'])
+    site_host = (urlsplit(pages[0]['url']).hostname or '').lower() if pages else ''
+    malware_host = 'unavailable'
+    if site_host:
+        from services import urlhaus_feed
+        from services.domain_reputation import official_brand
+        try:
+            malware_host = urlhaus_feed.check_host(site_host).get('status', 'unavailable')
+        except Exception:
+            malware_host = 'unavailable'
+        if malware_host == 'matched' and (official_brand(site_host) or _registrable(pages[0]['url']) in FILE_PLATFORMS):
+            malware_host = 'official'  # a brand's own platform or a file host (github.com…) holds other people's files
+    from services import site_compromise
+    hacked = site_compromise.findings(pages)
     hidden_logins = [p['url'] for p in pages if p.get('password_form') and kit_path(p['url'])]
     gambling_pages = [p['url'] for p in pages if 'gambling' in (p.get('signals') or [])]
     downloads = []
@@ -324,10 +384,18 @@ def assess(found, age_days=None, lookup=None, scan=None):
 
     if listed_pages:
         finding('crawl_page_listed', 'warning', 'Google lists pages of this site as dangerous',
-                f'{len(listed_pages)} of its pages are on Google’s phishing or malware lists, for example {listed_pages[0]}.')
+                f'{len(listed_pages)} of its pages are on phishing or malware lists, for example {listed_pages[0]}.')
     if listed:
         finding('crawl_link_listed', 'warning', 'It links to dangerous sites',
-                f'{len(listed)} of the sites it links to are on Google’s phishing or malware lists, for example {listed[0]["host"]}.')
+                f'{len(listed)} of the sites it links to are on phishing or malware lists, for example {listed[0]["host"]}.')
+    if malware_host == 'matched':
+        finding('crawl_malware_host', 'warning', 'It spread malware recently',
+                'URLhaus, a public list run by abuse.ch, recorded links spreading malware on this site in the past 90 days. This is usually a sign of a hacked site.')
+    for code, (title, sentence) in HACK_SIGNS.items():
+        if code in hacked:
+            item = hacked[code]
+            facts = item['facts']
+            finding('crawl_' + code, 'info', title, sentence.format(url=item['url'], name=facts.get('name', ''), host=facts.get('host', '')))
     if infected:
         finding('crawl_malware_download', 'warning', 'It offers malware for download',
                 f'Antivirus found {infected[0]["antivirus"].get("signature") or "malware"} in {infected[0]["url"]}.')
@@ -357,7 +425,9 @@ def assess(found, age_days=None, lookup=None, scan=None):
                    else 'not_configured' if statuses and all(s == 'not_configured' for s in statuses) else 'checked')
     evidence = {'policy': 'site-crawl-v1', 'pages_read': found.get('pages_read', 0), 'pages': found['pages'],
                 'external_sites': len(found['external']), 'links_checked': len(statuses) - len(pages[1:1 + WEB_RISK_INTERNAL]),
-                'web_risk': risk_status, 'listed_links': listed, 'listed_pages': listed_pages, 'lookalike_links': lookalikes[:10],
+                'web_risk': risk_status, 'local_lists': 'unavailable' if 'unavailable' in local else 'checked',
+                'malware_host': malware_host, 'hack_signs': {c: {'url': v['url'], 'pages': v['pages']} for c, v in hacked.items()},
+                'listed_links': listed, 'listed_pages': listed_pages, 'lookalike_links': lookalikes[:10],
                 'betting_links': betting[:10], 'hidden_logins': hidden_logins[:5], 'gambling_pages': gambling_pages[:10],
                 'downloads': downloads, 'downloads_found': len(found['downloads']), 'shop': shop,
                 'contacts': found['contacts'], 'language': language, 'privacy_notice': privacy_notice(found.get('text') or ''), 'skipped_by_robots': found['skipped_by_robots'], 'stopped': found['stopped']}

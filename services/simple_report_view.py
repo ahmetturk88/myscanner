@@ -545,3 +545,123 @@ def plain_subdomain_report(result):
             'why_title': 'What we found',
             'reasons': ordered(reasons, limit=5), 'actions': actions, 'checks': checks, 'tally': f'{checked} names checked' if checked else '',
             'share_text': ''}
+
+
+# qr-payload-v1: what each signal means, in plain words (keys are services/qr_payload.py codes).
+QR_SIGNALS = {
+    'listed_link': ('bad', 'A link in it is on a threat list', 'USOM or URLhaus lists a link inside this code as dangerous.'),
+    'script': ('bad', 'It tries to run code', 'Real QR codes don’t contain scripts. This one could run code in your browser or app.'),
+    'install_outside_store': ('bad', 'It installs an app from outside the App Store', 'Apps installed this way skip Apple’s checks. Scammers use them to take over phones.'),
+    'payment_damaged': ('warn', 'The payment code is damaged', 'It starts like a bank payment code but its contents don’t follow the standard.'),
+    'crc_mismatch': ('warn', 'The payment code’s check digits don’t match', 'Its contents were changed after it was made, or it is damaged. Don’t pay with it.'),
+    'iban_invalid': ('warn', 'The IBAN isn’t valid', 'Its check digits don’t add up, so it was mistyped or changed.'),
+    'crypto': ('warn', 'Crypto payments can’t be undone', 'If this code isn’t from someone you trust, the money can’t be cancelled or refunded. Scams often ask for crypto.'),
+    'premium_number': ('warn', 'A premium-rate number', 'Numbers starting 0900 or 0898 charge high fees per minute or per message.'),
+    'short_code': ('warn', 'A short SMS number', 'Texting a short number can sign you up for a paid service.'),
+    'otp': ('warn', 'It adds a sign-in code to your authenticator app', 'Only scan it on the site where you are setting up two-step login. A code from a message or a stranger could let someone else into your account.'),
+    'file_link': ('warn', 'It points to a file on your phone', 'Normal QR codes don’t open files on the phone.'),
+    'wifi_open': ('warn', 'An open network without a password', 'Others on it may see what you do. Don’t sign in to your bank on it.'),
+    'wifi_wep': ('warn', 'Outdated Wi-Fi security (WEP)', 'WEP can be broken in minutes, so others could read your traffic.'),
+    'wifi_free_name': ('info', 'A “free” or guest network name', 'Anyone can name a network this way. Ask the staff whether it is really theirs.'),
+    'wifi_hidden': ('info', 'A hidden network', 'The network doesn’t show its name. That is unusual for a public network.'),
+    'foreign_number': ('info', 'A foreign number', 'Calls and messages to it may cost more.'),
+    'foreign_currency': ('info', 'Not in Turkish lira', 'The payment is in another currency, so your bank may add fees.'),
+    'amount_open': ('info', 'No amount is set', 'You type the amount yourself. Check it carefully before you confirm.'),
+    'iban_unknown_bank': ('info', 'A bank we don’t recognise', 'The IBAN is valid but its bank code isn’t on our list of Turkish banks.'),
+    'app_link': ('info', 'It opens an app', 'Scanning it on your phone would open another app instead of a website.'),
+    'app_store': ('info', 'It opens an app store page', 'Check the app’s name and maker before you install it.'),
+}
+QR_TYPES = {
+    # type: (label, headline, summary, actions)
+    'payment': ('PAYMENT CODE', 'A payment request', 'This is a bank payment code. Your bank app would fill in these details; nothing has been paid.',
+                ['Before you confirm, check that your bank app shows the same name and amount.',
+                 'Only pay with codes you got from the business itself, not from a message or a sticker on top of another code.']),
+    'iban': ('BANK ACCOUNT', 'A bank account number', 'The code contains an IBAN. Nothing has been sent.',
+             ['Before you send money, check that the name your bank app shows is the person or business you expect.']),
+    'crypto': ('CRYPTO PAYMENT', 'A crypto payment request', 'The code asks your wallet to send cryptocurrency. Nothing has been sent.',
+               ['Only pay if you know who made this code and why.',
+                'Check the whole address in your wallet, not just the first and last characters.']),
+    'wifi': ('WI-FI', 'A Wi-Fi network', 'The code would connect your phone to a Wi-Fi network. We didn’t connect.',
+             ['Ask the staff whether this is really their network.', 'Use mobile data for banking and payments on public Wi-Fi.']),
+    'sms': ('TEXT MESSAGE', 'A ready-made text message', 'The code would open your messages app with this text filled in. Nothing was sent.',
+            ['Read the number and the message before you press send.']),
+    'phone': ('PHONE CALL', 'A phone number to call', 'The code would start a call. We didn’t call.',
+              ['Check the number before you call.']),
+    'email': ('EMAIL', 'A ready-made email', 'The code would open your email app with a new message. Nothing was sent.',
+              ['Check the address before you send anything.']),
+    'app': ('APP LINK', 'A link that opens an app', 'The code would open an app on your phone. Nothing was opened.',
+            ['Only continue if you expected this app to open.']),
+    'otp': ('SIGN-IN CODE', 'A two-step login setup code', 'The code adds an account to an authenticator app. We hid its secret.',
+            ['Only add it if you are setting up two-step login right now on that site.']),
+    'location': ('LOCATION', 'A place on the map', 'The code would open a map at these coordinates.',
+                 ['Check the place on the map before you go there.']),
+    'contact': ('CONTACT', 'A contact card', 'The code adds a contact. We didn’t read or keep its details.',
+                ['Check the name and number before you save the contact.']),
+    'link': ('WEB LINK', 'A web link', 'The code opens a website. Scan the link fully to check the page itself.',
+             ['Scan the link fully before you open it.']),
+    'script': ('DANGEROUS', 'Don’t use this QR code', 'It contains code that could run in your browser or app.',
+               ['Don’t scan it with another app.', 'If it is in a public place, tell the business.']),
+    'text': ('TEXT', 'Plain text', 'The code contains only text. Nothing was opened.',
+             ['If the text asks you to call, pay or sign in, check that it really came from the business.']),
+}
+QR_FACTS = {'Pays to', 'City', 'Amount', 'Country', 'IBAN', 'Bank', 'Code type', 'Coin', 'Token', 'Note', 'Network name',
+            'Security', 'Password', 'Number', 'Message', 'Sends to', 'Subject', 'Opens', 'Link', 'App', 'Account', 'For',
+            'Secret', 'Coordinates', 'Kind', 'Length', 'Links'}
+# Fact values that are our own words (translated); every other value is data from the code.
+QR_VALUES = {'One payment', 'Reusable', 'Not stated', 'None', 'Included (hidden)', 'An app on the phone',
+             'App installer', 'A file on the phone'}
+
+
+def plain_qr_report(result):
+    """A QR code that isn't a web link (services/qr_payload.py): what it would do, and its warning signs."""
+    result = mapping(result)
+    kind = result.get('type') if result.get('type') in QR_TYPES else 'text'
+    signals = [s for s in result.get('signals') or [] if s in QR_SIGNALS]
+    name = result.get('name') if isinstance(result.get('name'), str) else ''
+    facts = [f for f in result.get('facts') or [] if isinstance(f, (list, tuple)) and len(f) == 2
+             and f[0] in QR_FACTS and isinstance(f[1], str)]
+    label, headline, summary, actions = QR_TYPES[kind]
+    actions = list(actions)
+    reasons = [reason(*QR_SIGNALS[s]) for s in signals]
+    reasons.append(reason('info', 'Nothing was opened', 'We only read the text inside the code. Nothing was paid, called, sent or connected.'))
+    severity = 'bad' if kind == 'script' or any(QR_SIGNALS[s][0] == 'bad' for s in signals) else \
+        'warn' if any(QR_SIGNALS[s][0] == 'warn' for s in signals) else 'info'
+    if kind == 'payment' and name:
+        headline = f'A payment request to {name}'
+    if severity == 'bad':
+        tone, label, headline = 'danger', 'DANGEROUS', 'Don’t use this QR code'
+        if 'listed_link' in signals:
+            summary = 'It contains a link on a threat list.'
+        elif 'install_outside_store' in signals:
+            summary = 'It would install an app from outside the App Store.'
+        actions = ['Don’t open it with another app.', 'If it is in a public place, tell the business: stickers over real codes are a common scam.']
+    elif severity == 'warn':
+        tone = 'caution'
+        if set(signals) & {'crc_mismatch', 'payment_damaged', 'iban_invalid'}:
+            headline, summary = 'Don’t pay with this code', 'The payment details in it are damaged or were changed.'
+            actions = ['Ask the business for a new code, or type the details in your bank app yourself.']
+    else:
+        tone = 'info'
+
+    weak_wifi = bool({'wifi_open', 'wifi_wep'} & set(signals))
+    checks = [check(n, 'warn' if n == 'Security' and weak_wifi else 'info', v) for n, v in facts]
+    if kind == 'payment' and 'payment_damaged' not in signals:
+        checks.append(check('Check digits', 'warn', 'Don’t match') if 'crc_mismatch' in signals else check('Check digits', 'ok', 'Match'))
+    if any(n == 'IBAN' for n, _ in facts):
+        checks.append(check('IBAN check', 'warn', 'Not valid') if 'iban_invalid' in signals else check('IBAN check', 'ok', 'Valid'))
+    if 'premium_number' in signals:
+        checks.append(check('Number type', 'warn', 'Premium rate'))
+    elif 'short_code' in signals:
+        checks.append(check('Number type', 'warn', 'Short code'))
+    lists = mapping(result.get('lists'))
+    if lists:
+        checks.append(check('Links on threat lists', 'bad', 'Listed') if 'matched' in lists.values() else
+                      check('Links on threat lists', 'ok', 'Not listed') if all(v == 'not_found' for v in lists.values()) else
+                      check('Links on threat lists', 'na', 'Not checked'))
+    # Only a danger is worth sharing; payment details, network names and numbers stay private.
+    share = ('Warning: this QR code is dangerous. MyScanner found a threat in it. Don’t scan it. Check QR codes free at https://myscanners.com'
+             if tone == 'danger' else '')
+    return {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
+            'url': {'prefix': '', 'host': name[:80], 'rest': ''},
+            'reasons': ordered(reasons, limit=5), 'actions': actions, 'checks': checks, 'tally': tally(checks),
+            'share_text': share}

@@ -59,6 +59,7 @@ except ImportError:
 
 # The EICAR antivirus test string, assembled so this file is not itself flagged.
 EICAR_SIGNATURE = b''.join([b'X5O!P%@AP[4\\PZX54(P^)7CC)7}$', b'EICAR-STANDARD-ANTIVIRUS', b'-TEST-FILE!$H+H*'])
+ONENOTE_HEADER = bytes.fromhex('e4525c7b8cd8a74daeb15378d02996d3')
 EXECUTABLE_EXTENSIONS = {'exe', 'scr', 'com', 'pif', 'bat', 'cmd', 'js', 'jse', 'vbs', 'vbe', 'wsf', 'ps1', 'msi', 'jar', 'lnk', 'hta', 'cpl'}
 DOCUMENT_EXTENSIONS = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'rtf', 'jpg', 'jpeg', 'png', 'gif', 'mp3', 'mp4', 'zip', 'rar', 'csv'}
 
@@ -464,6 +465,15 @@ class FileDeepAnalyzer:
                 result["mime_type"] = "application/x-elf"
                 result["description"] = "Linux ELF executable"
         
+        # Disk images and OneNote notebooks (script-inspection-v1). An ISO's volume descriptor sits at 32 KiB;
+        # .img attachments are usually ISO files renamed.
+        if result['actual_type'] == 'unknown':
+            if file_content[0x8001:0x8006] in (b'CD001', b'BEA01'):
+                result.update(actual_type='iso', mime_type='application/x-iso9660-image', description='Disk image (ISO 9660 / UDF)')
+            elif file_content[:8] in (b'conectix', b'vhdxfile') or file_content[-512:-504] == b'conectix':
+                result.update(actual_type='vhd', mime_type='application/x-virtualbox-vhd', description='Virtual hard disk (VHD / VHDX)')
+            elif file_content[:16] == ONENOTE_HEADER:
+                result.update(actual_type='one', mime_type='application/onenote', description='OneNote section')
         # Inspect the central directory, not just the first ZIP bytes.
         container = container_type(file_content)
         if container:
@@ -486,7 +496,7 @@ class FileDeepAnalyzer:
 
         # تحديد أنواع الملفات
         result["is_executable"] = result["actual_type"] in ['exe', 'dll', 'scr', 'msi', 'bin', 'elf']
-        result["is_archive"] = result["actual_type"] in ['zip', 'rar', '7z', 'gz', 'tar']
+        result["is_archive"] = result["actual_type"] in ['zip', 'rar', '7z', 'gz', 'tar', 'iso']
         result["is_document"] = result["actual_type"] in ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx']
         result["is_office"] = result["actual_type"] in ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'ole']
         result["is_script"] = result["extension"] in ['py', 'js', 'ps1', 'sh', 'bat', 'vbs', 'rb', 'pl']
@@ -691,6 +701,8 @@ class FileDeepAnalyzer:
             return archive_observations(file_content, 'rar')
         if file_content.startswith(b'7z\xbc\xaf\x27\x1c'):
             return archive_observations(file_content, '7z')
+        if file_content[0x8001:0x8006] in (b'CD001', b'BEA01'):
+            return archive_observations(file_content, 'iso')
         return {'is_archive': True, 'type': 'unknown', 'suspicious': [],
                 'coverage_status': 'partial', 'error': 'This archive format has no configured structural parser'}
 
@@ -1050,15 +1062,17 @@ class FileDeepAnalyzer:
         except Exception as error:  # a broken inspector must not lose the rest of the report
             logger.warning('Format inspection failed: %s', type(error).__name__)
             inspection = None
-        if inspection is None and metadata.get('is_archive') and metadata.get('type') in ('zip', 'rar', '7z'):
-            # Programs and apps packed inside archives (file-evidence-v6); apps are read like an uploaded APK.
-            from services.archive_directory import APP_EXTENSIONS, archive_apps
+        if inspection is None and metadata.get('is_archive') and metadata.get('type') in ('zip', 'rar', '7z', 'iso'):
+            # Programs and apps packed inside archives (file-evidence-v6); apps are read like an uploaded APK,
+            # shortcuts and scripts like an uploaded shortcut or script (script-inspection-v1).
+            from services.archive_directory import APP_EXTENSIONS, CODE_EXTENSIONS, archive_apps
             from services.format_inspectors import inspect_archive
             names = [str(f.get('name', '')) for f in metadata.get('files') or [] if isinstance(f, dict)]
-            apps = archive_apps(file_content, metadata['type']) if any(n.lower().endswith(APP_EXTENSIONS) for n in names) else {'apps': []}
+            wanted = any(n.lower().endswith(APP_EXTENSIONS + CODE_EXTENSIONS) for n in names)
+            apps = archive_apps(file_content, metadata['type']) if wanted else {'apps': [], 'scripts': []}
             if apps.get('error'):
                 metadata.setdefault('missing_checks', []).append('Apps inside the archive were not inspected')
-            inspection = inspect_archive(names, apps.get('apps'))
+            inspection = inspect_archive(names, apps.get('apps'), apps.get('scripts'), metadata['type'])
         if inspection is None and metadata.get('is_pe'):
             from services.format_inspectors import inspect_program
             inspection = inspect_program(original_filename, metadata)
@@ -1072,12 +1086,14 @@ class FileDeepAnalyzer:
                     metadata.pop('error', None)
                     metadata['coverage_status'] = 'assessed'
                     metadata['scope'] = 'Office macros inspected with olevba; nothing was executed.'
-            if inspection.get('format') in ('shortcut', 'script') and inspection.get('status') == 'assessed':
+            if inspection.get('format') in ('shortcut', 'script', 'onenote', 'virtual_disk') and inspection.get('status') == 'assessed':
                 # The shortcut and script reader is the structural parser for these formats (script-inspection-v1).
                 if metadata.get('error') == 'No structural parser selected for the observed format':
                     metadata.pop('error')
-                metadata['parser'] = ('Windows shortcut layout (MS-SHLLINK) read; nothing was executed.' if inspection['format'] == 'shortcut'
-                                      else 'Script read as text; encoded commands decoded; nothing was executed.')
+                metadata['parser'] = {'shortcut': 'Windows shortcut layout (MS-SHLLINK) read; nothing was executed.',
+                                      'script': 'Script read as text; encoded commands decoded; nothing was executed.',
+                                      'onenote': 'OneNote embedded files read; nothing was opened or executed.',
+                                      'virtual_disk': 'Virtual disk recognised; its contents were not opened.'}[inspection['format']]
 
         # 4. exiftool metadata (اختياري)
         exiftool_data = self.extract_metadata_via_exiftool(file_content, filename) if self.use_exiftool else {}

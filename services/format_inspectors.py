@@ -349,20 +349,31 @@ def archive_programs(names):
     return found
 
 
-def inspect_archive(names, apps=None):
-    """Programs and Android apps inside a ZIP, RAR or 7z file; None when it holds neither."""
+def inspect_archive(names, apps=None, scripts=None, kind=None):
+    """Programs and Android apps inside a ZIP, RAR, 7z or ISO file; None when it holds neither.
+
+    scripts: shortcuts and scripts read by the script inspector; their warnings and links join the result.
+    """
     programs = archive_programs(names)
     apps = [a for a in apps or [] if isinstance(a, dict) and isinstance(a.get('inspection'), dict)]
-    if not programs and not apps:
+    scripts = [a for a in scripts or [] if isinstance(a, dict) and isinstance(a.get('inspection'), dict)]
+    risky_scripts = [x for x in scripts if x['inspection'].get('raises_review')]
+    if not programs and not apps and not risky_scripts:
         return None
+    disk = kind == 'iso'
     app_names = [p for p in programs if p.lower().endswith(('.apk', '.xapk', '.apks'))]
-    shown = (app_names or programs or [apps[0]['name']])[0].rsplit('/', 1)[-1][:120]
+    shown = (app_names or programs or [(apps or risky_scripts)[0]['name']])[0].rsplit('/', 1)[-1][:120]
     from services.file_deep_analyzer import disguised_filename
     disguised = [p for p in programs if disguised_filename(p.rsplit('/', 1)[-1])]
-    if disguised:
+    if not programs and not apps:
+        findings = []  # a script deeper inside: its own findings say what it does
+    elif disguised:
         shown = disguised[0].rsplit('/', 1)[-1][:120]
-        findings = [_finding('warn', 'The archive hides a program dressed as a document',
+        findings = [_finding('warn', 'The disk image hides a program dressed as a document' if disk else 'The archive hides a program dressed as a document',
                              f'“{shown}” looks like a document but is a program, a common way to spread malware. Don’t open it.')]
+    elif disk:
+        findings = [_finding('warn', 'The disk image hides a program',
+                             f'“{shown}” is a program inside a disk image. Scammers use disk images to get past email filters and Windows’ download warning. Don’t run it.')]
     elif app_names or apps:
         findings = [_finding('warn', 'The archive hides an Android app',
                              f'“{shown}” is an app file. Scammers pack apps in archives to get past filters. Install apps only from Google Play.')]
@@ -377,9 +388,16 @@ def inspect_archive(names, apps=None):
         findings += [f for f in inner.get('findings') or [] if f.get('level') == 'warn' and f not in findings]
         urls += [u for u in inner.get('urls') or [] if u not in urls]
         risk = risk or inner.get('raises_risk') is True
+    facts['scripts'] = []
+    for item in scripts[:MAX_LIST]:
+        inner = item['inspection']
+        facts['scripts'].append({'name': str(item.get('name', ''))[:200], 'row': (inner.get('row') or {}).get('result')})
+        findings += [f for f in inner.get('findings') or [] if f.get('level') == 'warn' and f not in findings]
+        urls += [u for u in inner.get('urls') or [] if u not in urls]
     return {'format': 'archive', 'status': 'assessed', 'facts': facts, 'findings': findings, 'raises_review': True,
             'raises_risk': risk, 'urls': urls[:200],
-            'row': {'name': 'Programs inside', 'state': 'warn', 'result': 'Android app' if app_names or apps else 'Program'}}
+            'row': {'name': 'Programs inside', 'state': 'warn',
+                    'result': 'Android app' if app_names or apps else 'Program' if programs else 'Script'}}
 
 
 # ---------------------------------------------------------------- web pages and SVG
@@ -521,7 +539,89 @@ def _has_macro_sheets(content):
         return False
 
 
+# Links that make Windows run something without a macro (Follina, CVE-2022-30190, and its relatives).
+_COMMAND_SCHEMES = re.compile(r'^\s*(ms-msdt|search-ms|search|ms-officecmd|mhtml|ms-its|its|hcp|ms-appinstaller):', re.I)
+_FIELD_LINKS = re.compile(rb'(?:instrText[^>]*>|instr=")[^<]{0,500}?\b(ms-msdt|search-ms|ms-officecmd|mhtml|ms-its|hcp|ms-appinstaller):', re.I)
+_REMOTE_TYPES = {'attachedtemplate', 'oleobject', 'frame', 'subdocument', 'externallink', 'externallinkpath'}
+MAX_OFFICE_PART = 5 * 1024 * 1024
+
+
+def office_remote(content):
+    """What an Office Open XML file pulls in when opened: {'templates', 'objects', 'commands'}.
+
+    Reads the relationship parts and the main document's field codes, bounded in size; nothing is fetched.
+    """
+    found = {'templates': [], 'objects': [], 'commands': []}
+    if not content.startswith(b'PK'):
+        return found
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            budget = 4 * MAX_OFFICE_PART
+            for member in archive.infolist()[:1000]:
+                lower = member.filename.lower()
+                field_part = lower in ('word/document.xml', 'word/footnotes.xml', 'word/endnotes.xml') or lower.startswith('word/header')
+                if not (lower.endswith('.rels') or field_part) or member.flag_bits & 1:
+                    continue
+                if member.file_size > MAX_OFFICE_PART or member.file_size > budget or member.file_size / max(1, member.compress_size) > 200:
+                    continue
+                raw = archive.read(member)
+                budget -= len(raw)
+                if field_part:
+                    for match in _FIELD_LINKS.finditer(raw):
+                        scheme = match.group(1).decode('ascii').lower() + ':'
+                        if scheme not in found['commands']:
+                            found['commands'].append(scheme)
+                    continue
+                if b'<!DOCTYPE' in raw.upper() or b'<!ENTITY' in raw.upper():
+                    continue
+                for tag in re.findall(rb'<Relationship\b[^>]*>', raw, re.I)[:500]:
+                    attributes = dict((k.decode().lower(), v.decode('utf-8', 'replace')) for k, v in re.findall(rb'(\w+)="([^"]*)"', tag))
+                    if attributes.get('targetmode', '').lower() != 'external':
+                        continue
+                    target = attributes.get('target', '').replace('&amp;', '&')[:1000]
+                    kind = attributes.get('type', '').rsplit('/', 1)[-1].lower()
+                    command = _COMMAND_SCHEMES.match(target)
+                    if command and command.group(1).lower() + ':' not in found['commands']:
+                        found['commands'].append(command.group(1).lower() + ':')
+                    elif kind == 'attachedtemplate' and target not in found['templates']:
+                        found['templates'].append(target)
+                    elif kind in _REMOTE_TYPES and target not in found['objects']:
+                        found['objects'].append(target)
+    except (zipfile.BadZipFile, ValueError, OSError, RuntimeError, NotImplementedError):
+        pass
+    return {key: values[:MAX_LIST] for key, values in found.items()}
+
+
+def _remote_findings(found):
+    findings = []
+    if found['commands']:
+        findings.append(_finding('warn', 'It contains a command link',
+                                 f'It has a “{found["commands"][0]}” link, which can make Windows run commands without any macro. '
+                                 'Attackers have used this trick in real attacks.'))
+    if found['templates']:
+        host = _host(found['templates'][0])
+        findings.append(_finding('warn', 'It loads a template from the internet',
+                                 f'When opened, it downloads a template from {host}. Scammers use this to bring in macros after the file has passed security checks.'
+                                 if host else
+                                 'When opened, it fetches a template from another computer. Scammers use this to bring in macros after the file has passed security checks.'))
+    return findings
+
+
 def inspect_office_macros(content, filename):
+    """Macros, plus what the document pulls in when opened (remote templates, command links)."""
+    result = _inspect_office_macros(content, filename)
+    found = office_remote(content)
+    extra = _remote_findings(found)
+    if result.get('status') != 'assessed' and not extra:
+        return result
+    result['findings'] = list(result.get('findings') or []) + extra
+    result['raises_review'] = bool(result.get('raises_review')) or bool(extra)
+    result.setdefault('facts', {})['remote'] = found
+    result['urls'] = [u for u in found['templates'] + found['objects'] if u.lower().startswith(('http://', 'https://'))]
+    return result
+
+
+def _inspect_office_macros(content, filename):
     try:
         from oletools.olevba import VBA_Parser
         parser = VBA_Parser(filename or 'document', data=content)
@@ -617,6 +717,12 @@ def _inspect(content, filename, file_type):
     from services.script_inspectors import SCRIPT_EXTENSIONS, inspect_script, inspect_shortcut, is_shortcut
     if is_shortcut(content):
         return inspect_shortcut(content)
+    if actual == 'one':
+        from services.script_inspectors import inspect_onenote
+        return inspect_onenote(content)
+    if actual == 'vhd':
+        from services.script_inspectors import inspect_virtual_disk
+        return inspect_virtual_disk(content)
     utf16 = content[:2] in (b'\xff\xfe', b'\xfe\xff')
     if extension in SCRIPT_EXTENSIONS and (actual == 'txt' or (actual == 'unknown' and (utf16 or b'\x00' not in content[:4096]))):
         return inspect_script(content, extension)

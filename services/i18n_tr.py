@@ -1044,6 +1044,37 @@ TR = {
     'Don’t open shortcuts that come by email or download. Open documents from the app they belong to.':
         'E-postayla veya indirmeyle gelen kısayolları açma. Belgeleri ait oldukları uygulamadan aç.',
     'Don’t run scripts you didn’t write or ask for.': 'Kendin yazmadığın veya istemediğin betikleri çalıştırma.',
+    # Disk images, Office files that pull things in, OneNote sections, virtual disks.
+    'The disk image hides a program dressed as a document': 'Disk görüntüsü belge kılığında bir program saklıyor',
+    'The disk image hides a program': 'Disk görüntüsü bir program saklıyor',
+    '“{name}” is a program inside a disk image. Scammers use disk images to get past email filters and Windows’ download warning. Don’t run it.':
+        "“{name}”, bir disk görüntüsünün içindeki bir program. Dolandırıcılar e-posta filtrelerini ve Windows'un indirme uyarısını atlatmak için disk görüntüleri kullanır. Çalıştırma.",
+    'Script': 'Betik',
+    'It contains a command link': 'Komut çalıştıran bir bağlantı içeriyor',
+    'It has a “{name}” link, which can make Windows run commands without any macro. Attackers have used this trick in real attacks.':
+        "İçinde “{name}” bağlantısı var; bu, makro olmadan Windows'a komut çalıştırtabilir. Saldırganlar bu hileyi gerçek saldırılarda kullandı.",
+    'It loads a template from the internet': 'İnternetten şablon yüklüyor',
+    'When opened, it downloads a template from {domain}. Scammers use this to bring in macros after the file has passed security checks.':
+        'Açıldığında {domain} adresinden bir şablon indiriyor. Dolandırıcılar, dosya güvenlik kontrollerinden geçtikten sonra makro getirmek için bunu kullanır.',
+    'When opened, it fetches a template from another computer. Scammers use this to bring in macros after the file has passed security checks.':
+        'Açıldığında başka bir bilgisayardan şablon alıyor. Dolandırıcılar, dosya güvenlik kontrollerinden geçtikten sonra makro getirmek için bunu kullanır.',
+    'The notebook hides a program': 'Not defteri bir program saklıyor',
+    '“{name}” is hidden inside this OneNote page, usually behind a fake “Click to view” button. Opening it runs it.':
+        '“{name}” bu OneNote sayfasının içine, genellikle sahte bir “Görüntülemek için tıkla” düğmesinin arkasına gizlenmiş. Açarsan çalışır.',
+    'A program is hidden inside this OneNote page, usually behind a fake “Click to view” button. Opening it runs it.':
+        'Bu OneNote sayfasının içine, genellikle sahte bir “Görüntülemek için tıkla” düğmesinin arkasına bir program gizlenmiş. Açarsan çalışır.',
+    'It has attachments': 'Ekleri var',
+    'The page holds embedded files; none of them is a program.': 'Sayfada gömülü dosyalar var; hiçbiri program değil.',
+    'It is a virtual disk': 'Bu bir sanal disk',
+    'Virtual disks are almost never sent to people. Scammers use them to hide programs from email filters. We can’t look inside this one.':
+        'Sanal diskler insanlara neredeyse hiç gönderilmez. Dolandırıcılar programları e-posta filtrelerinden gizlemek için bunları kullanır. Bunun içine bakamıyoruz.',
+    'Embedded files': 'Gömülü dosyalar',
+    'Program hidden': 'Gizli program',
+    'No programs': 'Program yok',
+    'Disk contents': 'Disk içeriği',
+    'Not opened': 'Açılmadı',
+    'Don’t click “View” or “Open” buttons in OneNote files that came by email.':
+        'E-postayla gelen OneNote dosyalarındaki “Görüntüle” veya “Aç” düğmelerine tıklama.',
     'Attachments': 'Ekler',
     'It has a risky attachment': 'Riskli bir eki var',
     '“{name}” is a type of file scammers use to install malware or show fake login pages.':

@@ -20,7 +20,7 @@ def unavailable(kind, reason):
 
 
 def archive_observations(content, kind):
-    if kind not in ('rar', '7z') or len(content) > 50 * 1024 * 1024:  # the upload limit
+    if kind not in ('rar', '7z', 'iso') or len(content) > 50 * 1024 * 1024:  # the upload limit
         return unavailable(kind, 'Archive input unsupported or exceeds limit')
     if os.name != 'posix':
         return unavailable(kind, 'Bounded archive parser requires the Linux scanner container')
@@ -45,15 +45,21 @@ def archive_observations(content, kind):
 APP_EXTENSIONS = ('.apk', '.xapk', '.apks')
 MAX_APP = 50 * 1024 * 1024
 MAX_APPS = 3
+# Shortcuts and scripts inside archives are read by the script inspector (script-inspection-v1).
+CODE_EXTENSIONS = ('.lnk', '.ps1', '.psm1', '.bat', '.cmd', '.vbs', '.vbe', '.js', '.jse', '.wsf', '.wsh', '.hta', '.sct')
+MAX_CODE = 2 * 1024 * 1024
+MAX_CODES = 5
+FORMATS = {'zip': ('zip',), 'rar': ('rar', 'rar5'), '7z': ('7zip',), 'iso': ('iso9660',)}
 
 
 def archive_apps(content, kind):
-    """Android apps packed inside a ZIP, RAR or 7z file, each read by the app inspector.
+    """Android apps, shortcuts and scripts packed inside a ZIP, RAR, 7z or ISO file, each read by its inspector.
 
-    {'apps': [{'name', 'inspection'}], 'error'?}. The apps are decompressed in memory in a
-    resource-limited subprocess; nothing is written under a member's name or executed.
+    {'apps': [{'name', 'inspection'}], 'scripts': [{'name', 'inspection'}], 'error'?}. Members are
+    decompressed in memory in a resource-limited subprocess; nothing is written under a member's
+    name or executed.
     """
-    if kind not in ('zip', 'rar', '7z') or len(content) > 50 * 1024 * 1024 or os.name != 'posix':
+    if kind not in FORMATS or len(content) > 50 * 1024 * 1024 or os.name != 'posix':
         return {'apps': [], 'error': 'Archive input unsupported or exceeds limit'}
     with tempfile.TemporaryDirectory(prefix='myscanner-apps-') as directory:
         source = Path(directory)/'input.bin'; output = Path(directory)/'apps.json'
@@ -75,6 +81,7 @@ def archive_apps(content, kind):
 
 def inspect_apps(path, kind):
     from services.format_inspectors import inspect_apk
+    from services.script_inspectors import inspect_script, inspect_shortcut
     library = ctypes.util.find_library('archive')
     if not library:
         return {'apps': [], 'error': 'Archive parser library not installed'}
@@ -83,34 +90,43 @@ def inspect_apps(path, kind):
         fn = getattr(lib, name); fn.restype = result; fn.argtypes = args; return fn
     a = bind('archive_read_new', C.c_void_p, [])()
     free = bind('archive_read_free', C.c_int, [C.c_void_p])
-    for name in {'zip': ('zip',), 'rar': ('rar', 'rar5'), '7z': ('7zip',)}[kind]:
+    for name in FORMATS[kind]:
         bind('archive_read_support_format_' + name, C.c_int, [C.c_void_p])(a)
     header = bind('archive_read_next_header', C.c_int, [C.c_void_p, C.POINTER(C.c_void_p)])
     pathname = bind('archive_entry_pathname', C.c_char_p, [C.c_void_p])
     size = bind('archive_entry_size', C.c_int64, [C.c_void_p])
     encrypted = bind('archive_entry_is_encrypted', C.c_int, [C.c_void_p])
     read = bind('archive_read_data', C.c_ssize_t, [C.c_void_p, C.c_void_p, C.c_size_t])
-    result = {'apps': []}
+    result = {'apps': [], 'scripts': []}
     try:
         if bind('archive_read_open_filename', C.c_int, [C.c_void_p, C.c_char_p, C.c_size_t])(a, os.fsencode(path), 10240) != 0:
             return {'apps': [], 'error': 'Archive headers unavailable, encrypted or malformed'}
         chunk = C.create_string_buffer(65536)
         for _ in range(MAX_ENTRIES):
             entry = C.c_void_p()
-            if header(a, C.byref(entry)) != 0 or len(result['apps']) >= MAX_APPS:
+            if header(a, C.byref(entry)) != 0 or (len(result['apps']) >= MAX_APPS and len(result['scripts']) >= MAX_CODES):
                 break
             member = (pathname(entry) or b'').decode('utf-8', 'replace')
-            if not member.lower().endswith(APP_EXTENSIONS) or encrypted(entry) > 0 or not 0 < size(entry) <= MAX_APP:
+            lower = member.lower()
+            app = lower.endswith(APP_EXTENSIONS) and len(result['apps']) < MAX_APPS
+            code = lower.endswith(CODE_EXTENSIONS) and len(result['scripts']) < MAX_CODES
+            limit = MAX_APP if app else MAX_CODE
+            if not (app or code) or encrypted(entry) > 0 or not 0 < size(entry) <= limit:
                 continue
             data = bytearray()
-            while len(data) <= MAX_APP:
+            while len(data) <= limit:
                 count = read(a, chunk, len(chunk))
                 if count <= 0:
                     break
                 data += chunk.raw[:count]
-            if 0 < len(data) <= MAX_APP:
+            if 0 < len(data) <= limit:
                 basename = member.replace('\\', '/').rsplit('/', 1)[-1]
-                result['apps'].append({'name': member[:500], 'inspection': inspect_apk(bytes(data), basename)})
+                if app:
+                    result['apps'].append({'name': member[:500], 'inspection': inspect_apk(bytes(data), basename)})
+                else:
+                    inspection = (inspect_shortcut(bytes(data)) if lower.endswith('.lnk')
+                                  else inspect_script(bytes(data), lower.rsplit('.', 1)[-1]))
+                    result['scripts'].append({'name': member[:500], 'inspection': inspection})
         return result
     finally:
         free(a)
@@ -126,7 +142,7 @@ def inspect_directory(path, kind):
         fn = getattr(lib, name); fn.restype = result; fn.argtypes = args; return fn
     new=bind('archive_read_new',C.c_void_p,[])
     free=bind('archive_read_free',C.c_int,[C.c_void_p])
-    support=bind('archive_read_support_format_'+('7zip' if kind=='7z' else 'rar'),C.c_int,[C.c_void_p])
+    support=bind('archive_read_support_format_'+{'7z':'7zip','iso':'iso9660'}.get(kind,'rar'),C.c_int,[C.c_void_p])
     open_archive=bind('archive_read_open_filename',C.c_int,[C.c_void_p,C.c_char_p,C.c_size_t])
     header=bind('archive_read_next_header',C.c_int,[C.c_void_p,C.POINTER(C.c_void_p)])
     name=bind('archive_entry_pathname',C.c_char_p,[C.c_void_p])

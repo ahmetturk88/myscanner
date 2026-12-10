@@ -63,7 +63,7 @@
       <h1>{{ t.heading | safe }}</h1>
       <p class="pg-lead">{{ t.lead }}</p>
       <div class="pg-actions" style="display:flex;flex-wrap:wrap;gap:12px">
-        <a class="pg-btn primary" href="{{ url_for('business.panel') }}">{{ t.cta_panel if panel else t.cta }} →</a>
+        <a class="pg-btn primary" href="{{ url_for('business.panel') }}">{{ t.cta_panel if panel else t.cta }} <span aria-hidden="true">→</span></a>
         <a class="pg-btn" href="#notify">{{ t.cta_help }}</a>
       </div>
       <div class="pg-hero-meta">{% for item in t.trust %}<span class="pg-pill"><span class="pg-ic ic-check"></span>{{ item }}</span>{% endfor %}</div>
@@ -117,7 +117,7 @@
         <h3>{{ t.price_name }}</h3>
         <div class="bz-amount" style="margin:14px 0 10px">{{ t.price }}<small>{{ t.price_period }}</small></div>
         <p>{{ t.price_note }}</p>
-        <a class="pg-btn primary" style="margin-top:18px" href="{{ url_for('business.panel') }}">{{ t.cta_panel if panel else t.cta }} →</a>
+        <a class="pg-btn primary" style="margin-top:18px" href="{{ url_for('business.panel') }}">{{ t.cta_panel if panel else t.cta }} <span aria-hidden="true">→</span></a>
       </div>
       <ul class="bz-list">{% for item in t.price_items %}<li><span class="pg-ic ic-check"></span><span>{{ item }}</span></li>{% endfor %}</ul>
     </div>
@@ -143,7 +143,7 @@
         <div class="pg-field full"><label for="bz-sector">{{ t.sector_label }}</label>
           <select class="pg-input" name="sector" id="bz-sector">{% for key, label in t.sectors.items() %}<option value="{{ key }}" {{ 'selected' if form.sector == key }}>{{ label }}</option>{% endfor %}</select></div>
         <label class="bz-consent full"><input type="checkbox" name="consent" value="yes" required><span>{{ t.consent }}</span></label>
-        <div class="full"><button class="pg-btn primary" type="submit">{{ t.submit }} →</button></div>
+        <div class="full"><button class="pg-btn primary" type="submit">{{ t.submit }} <span aria-hidden="true">→</span></button></div>
       </form>
       {% if outcome == 'invalid' %}<p class="bz-outcome error" role="alert">{{ t.invalid }}</p>{% endif %}
       {% endif %}

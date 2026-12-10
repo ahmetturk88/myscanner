@@ -22,7 +22,7 @@ class ArabicCatalogTests(unittest.TestCase):
                 self.assertIn(english, turkish, 'an Arabic entry for a sentence the site never shows (a typo in the key?)')
                 self.assertEqual(set(PLACEHOLDER.findall(value)), set(PLACEHOLDER.findall(english)))
                 self.assertIsNone(TURKISH_ONLY.search(KEPT_TURKISH.sub('', value)), 'Turkish letters in an Arabic sentence')
-                self.assertTrue(ARABIC.search(value) or value == english, 'no Arabic letters')
+                self.assertTrue(ARABIC.search(value) or value == english or value == turkish[english] == '', 'no Arabic letters')
                 self.assertNotIn('’', value)  # Arabic has no apostrophes; a stray one is a copy mistake
 
     def test_report_catalog(self):
@@ -44,10 +44,11 @@ class ArabicCatalogTests(unittest.TestCase):
 
     def test_site_catalog(self):
         self.check(SITE_AR, SITE_TR)
+        self.assertEqual(set(SITE_AR), set(SITE_TR), 'every page text needs an Arabic translation')
 
     def test_patterns_and_months_match_the_turkish_ones(self):
         arabic, turkish = [p for p, _ in SITE_AR_PATTERNS], [p for p, _ in SITE_TR_PATTERNS]
-        self.assertEqual(arabic, turkish[:len(arabic)])  # same patterns, in the same order
+        self.assertEqual(arabic, turkish)  # same patterns, in the same order
         self.assertEqual(set(AR_MONTHS), set(TR_MONTHS))
         for pattern, replacement in SITE_AR_PATTERNS:
             groups = re.compile(pattern).groups

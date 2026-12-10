@@ -747,7 +747,7 @@ AR = {
     'Error pages can mean forgotten or broken services.': 'صفحات الخطأ قد تعني خدمات منسية أو معطلة.',
     'This is a sample': 'هذه عيّنة',
     'We check a limited set of likely names, so there may be more subdomains.': 'نفحص مجموعة محدودة من الأسماء المحتملة، لذلك قد توجد نطاقات فرعية أخرى.',
-    'Check any subdomain you don’t recognise with the “Inspect URL” button.': 'افحص أي نطاق فرعي لا تعرفه بزر «Inspect URL».',
+    'Check any subdomain you don’t recognise with the “Inspect URL” button.': 'افحص أي نطاق فرعي لا تعرفه بزر «افحص الرابط».',
     'If this is your domain, remove subdomains you no longer use: forgotten ones are a common way in for attackers.': 'إذا كان هذا نطاقك، فأزل النطاقات الفرعية التي لم تعد تستخدمها: المنسية منها طريق شائع لدخول المهاجمين.',
     'Treat the list with care: the wildcard makes made-up names look real.': 'تعامل مع القائمة بحذر: الـ wildcard يجعل الأسماء المختلقة تبدو حقيقية.',
     'Subdomains found': 'النطاقات الفرعية التي وُجدت',

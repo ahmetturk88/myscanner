@@ -127,7 +127,10 @@
       renderTable();
       renderInsights();
       const stamp = document.getElementById('last-refresh');
-      if (stamp) stamp.textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + ' · refreshes every 30s';
+      if (stamp) {  // separate pieces, so the page translator can translate the words around the time
+        const piece = text => Object.assign(document.createElement('span'), {textContent: text});
+        stamp.replaceChildren(piece('Last updated'), ' ' + new Date().toLocaleTimeString(document.documentElement.lang + '-u-nu-latn', {hour: '2-digit', minute: '2-digit'}) + ' · ', piece('refreshes every 30s'));
+      }
     } catch(e) {
       console.error(e);
       const stamp = document.getElementById('last-refresh');

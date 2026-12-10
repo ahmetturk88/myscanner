@@ -13,7 +13,7 @@ import re
 
 from flask import g, request
 
-from services.report_i18n import CATALOGS as REPORT_CATALOGS, preferred_language, translate_plain
+from services.report_i18n import ARABIC_COUNTS, CATALOGS as REPORT_CATALOGS, arabic_counts, preferred_language, translate_plain
 
 LANGUAGES = ('en', 'tr', 'ar')
 # Languages offered in the switcher and picked from the browser. Arabic is reachable with ?lang=ar
@@ -25,9 +25,13 @@ COOKIE_DAYS = 365
 
 
 def _catalogs():
-    from services.i18n_site_ar import SITE_AR
-    from services.i18n_site_tr import SITE_TR
-    return {'tr': SITE_TR, 'ar': SITE_AR}
+    cached = getattr(_catalogs, 'cached', None)
+    if cached is None:
+        from services.i18n_site_ar import MIRRORED, SITE_AR
+        from services.i18n_site_tr import SITE_TR
+        # Right-to-left pages also turn standalone arrows around, so "next" still points forward.
+        cached = _catalogs.cached = {'tr': SITE_TR, 'ar': {**SITE_AR, **MIRRORED}}
+    return cached
 
 
 def _patterns(lang):
@@ -94,7 +98,8 @@ def _lookup(text, catalog, lang):
     patterns, months = _patterns(lang)
     for pattern, replacement in patterns:
         if pattern.match(key):
-            return _MONTH_WORD.sub(lambda m: months.get(m.group(1), m.group(1)), pattern.sub(replacement, key))
+            found = _MONTH_WORD.sub(lambda m: months.get(m.group(1), m.group(1)), pattern.sub(replacement, key))
+            return arabic_counts(found) if lang == 'ar' else found
     return None
 
 
@@ -129,7 +134,10 @@ def translate_html(page, lang):
             continue
         if part.startswith('<'):
             low = part[:9].lower()
-            if low.startswith(('<script', '<style', '<textarea', '<!--')):
+            if low.startswith('<textarea'):  # translate the placeholder, never what is typed inside
+                end = part.index('>') + 1
+                out.append(_translate_tag(part[:end], catalog, lang) + part[end:])
+            elif low.startswith(('<script', '<style', '<!--')):
                 out.append(part)
             else:
                 out.append(_translate_tag(part, catalog, lang))
@@ -184,8 +192,13 @@ def client_catalog(lang):
     if not catalog:
         return None
     patterns, months = _patterns(lang)
+    if lang == 'ar':  # the page arrives with its arrows already flipped; flipping again would undo it
+        from services.i18n_site_ar import MIRRORED
+        catalog = {key: value for key, value in catalog.items() if key not in MIRRORED}
     payload = {'words': catalog, 'months': months,
                'patterns': [[p.pattern, re.sub(r'\\(\d)', r'$\1', r)] for p, r in patterns]}
+    if lang == 'ar':
+        payload['counts'] = ARABIC_COUNTS  # static/site_i18n.js picks the noun form from the number
     body = 'window.MYSCANNER_I18N=' + json.dumps(payload, ensure_ascii=False, separators=(',', ':')) + ';'
     result = (body, hashlib.sha256(body.encode()).hexdigest()[:10])
     client_catalog.cache = {**getattr(client_catalog, 'cache', {}), lang: result}

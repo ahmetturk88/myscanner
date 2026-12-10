@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock,patch
+from unittest.mock import ANY,Mock,patch
 from flask import Flask,request,jsonify,render_template
 from jinja2 import ChoiceLoader,DictLoader,FileSystemLoader
 from bs4 import BeautifulSoup
@@ -46,7 +46,7 @@ class EstimatorTests(unittest.TestCase):
         original=zxcvbn.zxcvbn
         with patch('zxcvbn.zxcvbn',wraps=original) as estimate:
             self.a.comprehensive_analysis(' كلمة عربية طويلة ')
-        estimate.assert_called_once_with(' كلمة عربية طويلة ',max_length=128)
+        estimate.assert_called_once_with(' كلمة عربية طويلة ',max_length=128,user_inputs=ANY)
 
 class EndpointTests(unittest.TestCase):
     def setUp(self):

@@ -295,10 +295,15 @@ def neutral(text):
 
 class CoverageTests(unittest.TestCase):
     def test_every_sentence_the_builders_produce_is_translated(self):
+        for lang in ('tr', 'ar'):
+            with self.subTest(lang=lang):
+                self.check_coverage(lang)
+
+    def check_coverage(self, lang):
         untranslated, count = set(), 0
         for plain in all_reports():
             count += 1
-            turkish = translate_plain(plain, 'tr')
+            turkish = translate_plain(plain, lang)
             self.assertEqual(turkish['url'], plain['url'])
             self.assertEqual(turkish['tone'], plain['tone'])
             self.assertEqual([c['state'] for c in turkish['checks']], [c['state'] for c in plain['checks']])
@@ -306,12 +311,14 @@ class CoverageTests(unittest.TestCase):
             translated = dict(text_fields(turkish))
             for where, text in translated.items():  # an untranslated age inside a translated sentence
                 self.assertIsNone(re.search(r'\d+ (day|days|months|years)\b', text), (where, text))
+                if lang == 'ar':  # a number with the wrong Arabic noun form ('3 يوم')
+                    self.assertIsNone(re.search(r'(?<![\d,.])(?:[3-9]|10) يوم(?![\u064b-\u065f\w])', text), (where, text))
             for where, english in text_fields(plain):
                 if translated[where] == english and not neutral(english):
                     untranslated.add((where.split('[')[0] + where.split(']')[-1], english))
                 if where == 'tally':
                     for part in english.split(' · ') if english else []:
-                        self.assertNotEqual(translate(part, 'tr'), part, part)
+                        self.assertNotEqual(translate(part, lang), part, part)
             if plain.get('share_text'):
                 self.assertTrue(turkish['share_text'].endswith('https://myscanners.com'))
         self.assertGreater(count, 2000)
@@ -400,6 +407,13 @@ class MobileApiLanguageTests(unittest.TestCase):
         self.assertEqual(int(turkish.headers['Content-Length']), len(turkish.get_data()))
         self.assertIn('Accept-Language', turkish.headers.get('Vary', ''))
         self.assertEqual(self.check(token, **{'Accept-Language': 'en-GB'}).json['plain']['headline'], 'This password is easy to guess')
+
+    def test_arabic_waits_until_it_is_public(self):
+        # The catalog is complete, but the app's own screens are not Arabic yet: no mixed Arabic and English screens.
+        arabic = self.check(self.token(), **{'Accept-Language': 'ar-SA,ar;q=0.9'})
+        self.assertEqual(arabic.status_code, 200)
+        self.assertEqual(arabic.json['plain']['headline'], 'This password is easy to guess')
+        self.assertEqual(translate('This password is easy to guess', 'ar'), 'كلمة المرور هذه سهلة التخمين')
 
     def test_errors_are_left_alone(self):
         token = self.token()

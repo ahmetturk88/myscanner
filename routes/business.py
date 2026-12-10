@@ -15,7 +15,8 @@ NOTICE = 'business_notice'
 
 
 def _text():
-    lang = current_language()
+    # İşletme is written in Turkish and English only; other languages get the English text and reports.
+    lang = 'tr' if current_language() == 'tr' else 'en'
     return lang, business_page.CONTENT[lang]
 
 
@@ -405,7 +406,7 @@ def monthly_report():
         consume_limit('business-report-hour', str(current_user.id), 10, 3600)
     except AuthRateLimited:
         return _back('error:report_limit', 'report')
-    lang = current_language()
+    lang, _ = _text()
     pdf = generate_business_report(workspace, lang)
     response = send_file(pdf, mimetype='application/pdf', as_attachment=True,
                          download_name=f'myscanner-isletme-{workspace.id}.pdf')

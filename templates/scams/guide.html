@@ -52,7 +52,7 @@
       <section>
         <div class="pg-card glow scam-cta">
           <div><h3>{{ ui.check }}</h3><p>{{ ui.check_lead }}</p></div>
-          <a class="pg-btn primary" href="{{ url_for(guide.tool) }}">{{ tool_name }} →</a>
+          <a class="pg-btn primary" href="{{ url_for(guide.tool) }}">{{ tool_name }} <span aria-hidden="true">→</span></a>
         </div>
       </section>
       {% endif %}
@@ -61,7 +61,7 @@
         <h2>{{ ui.others }}</h2>
         <div class="scam-others">{% for other in guides if other.slug != guide.slug %}<a href="{{ url_for('scam_guide', slug=other.slug) }}"><span class="pg-ic ic-{{ other.icon }}"></span>{{ other[lang].title }}</a>{% endfor %}</div>
       </section>
-      <p><a href="{{ url_for('scams') }}">← {{ ui.back }}</a></p>
+      <p><a href="{{ url_for('scams') }}"><span aria-hidden="true">←</span> {{ ui.back }}</a></p>
     </article>
   </div>
 </div>

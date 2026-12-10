@@ -115,6 +115,33 @@ class RealPagesTests(unittest.TestCase):
         self.assertNotIn('hreflang="ar"', english)
         self.assertNotIn('IBM+Plex+Sans+Arabic', english)
 
+    def test_every_page_opens_in_every_language(self):
+        import test_task_ownership  # noqa: F401
+        from app import app
+        from services.scam_guides import GUIDES
+        from services.site_i18n import LANGUAGES
+        client = app.test_client()
+        paths = sorted({rule.rule for rule in app.url_map.iter_rules()
+                        if 'GET' in rule.methods and not rule.arguments and not rule.rule.startswith(('/api/', '/static', '/health'))})
+        paths += [f"/scams/{guide['slug']}" for guide in GUIDES]
+        self.assertGreater(len(paths), 30)
+        for lang in LANGUAGES:
+            for path in paths:
+                with self.subTest(lang=lang, path=path):
+                    self.assertLess(client.get(f'{path}?lang={lang}').status_code, 500)
+
+    def test_written_pages_have_every_language(self):
+        from services import pro_page, scam_guides
+        from services.site_i18n import LANGUAGES
+        for lang in LANGUAGES:
+            with self.subTest(lang=lang):
+                self.assertEqual(set(pro_page.CONTENT[lang]), set(pro_page.CONTENT['en']))
+                self.assertEqual(set(scam_guides.UI[lang]), set(scam_guides.UI['en']))
+                self.assertEqual(set(scam_guides.TOOL_NAMES[lang]), set(scam_guides.TOOL_NAMES['en']))
+                for guide in scam_guides.GUIDES:
+                    self.assertEqual({key: len(value) if isinstance(value, list) else 1 for key, value in guide[lang].items()},
+                                     {key: len(value) if isinstance(value, list) else 1 for key, value in guide['en'].items()})
+
     def test_browser_catalog_is_served_versioned_and_loaded_only_for_turkish(self):
         import test_task_ownership  # noqa: F401
         from app import app

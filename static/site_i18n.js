@@ -14,6 +14,23 @@
   const monthWord = new RegExp('\\b(' + Object.keys(months).sort((a, b) => b.length - a.length).join('|') + ')\\b', 'g');
   const ATTRIBUTES = ['placeholder', 'aria-label', 'title', 'alt'];
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'PRE', 'NOSCRIPT']);
+  // Arabic counted nouns (services/report_i18n.py ARABIC_COUNTS): '3 يوم' -> '3 أيام', '15 يوم' -> '15 يومًا'.
+  const counts = data.counts || null;
+  const countWord = counts && new RegExp('(?<![\\d,.])(\\d[\\d,]*) (' + Object.keys(counts).join('|') + ')(?![\\u064b-\\u065f\\p{L}\\p{N}_])', 'gu');
+
+  function countForms(text) {
+    if (!counts) return text;
+    return text.replace(countWord, (match, digits, unit) => {
+      const number = parseInt(digits.replace(/,/g, ''), 10);
+      const [one, two, few, many] = counts[unit];
+      if (number === 1) return one;
+      if (number === 2) return two;
+      const rest = number % 100;
+      if (rest >= 3 && rest <= 10) return digits + ' ' + few;
+      if (rest >= 11) return digits + ' ' + many;
+      return digits + ' ' + unit;
+    });
+  }
 
   function lookup(text) {
     const key = text.replace(/\s+/g, ' ').trim();
@@ -28,7 +45,7 @@
     }
     for (const [pattern, target] of patterns) {
       if (pattern.test(key)) {
-        const out = key.replace(pattern, target);
+        const out = countForms(key.replace(pattern, target));
         return Object.keys(months).length ? out.replace(monthWord, m => months[m] || m) : out;
       }
     }

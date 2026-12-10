@@ -4,8 +4,9 @@ Builds each sample in memory (a fake e-Devlet app, a cargo app that reads SMS, P
 with links, a web page) and prints the verdict the file scanner gives it. Nothing
 harmful is made: the apps hold no code and the links are never opened. The listed
 link is Google's own test page, which Web Risk reports as phishing on purpose.
-Windows shortcuts and scripts are written here too; their commands only name
-example.invalid, a name that can never exist, and nothing is executed.
+Windows shortcuts, scripts, disk images, Office files and OneNote sections are
+written here too; their commands only name example.invalid, a name that can
+never exist, and nothing is executed.
 Run it in the worker, which holds the Web Risk key:
     dc exec -T worker python scripts/file_samples.py
 """

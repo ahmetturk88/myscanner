@@ -74,7 +74,7 @@ BRANDS = {
     'turkcell': {'turkcell.com.tr', 'paycell.com.tr', 'bip.com'},
     'vodafone': {'vodafone.com.tr', 'vodafone.com'},
     'turktelekom': {'turktelekom.com.tr', 'turktelekom.com'},
-    'edevlet': {'turkiye.gov.tr'},
+    'edevlet': {'turkiye.gov.tr', 'e-devlet.gov.tr'},
     'turkiyegov': {'turkiye.gov.tr'},
     'ptt': {'ptt.gov.tr', 'pttavm.com', 'pttbank.gov.tr'},
     'pttkargo': {'ptt.gov.tr'},

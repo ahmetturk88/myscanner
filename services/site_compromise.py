@@ -57,6 +57,20 @@ def _registrable(host):
         return ''
 
 
+DANGEROUS_TEXT = re.compile(r'<\s*(?:script|iframe)|eval\s*\(|document\.write|location\s*=|location\.replace', re.I)
+
+
+def _hides_code(call):
+    """Whether a fromCharCode(...) call spells code or an address, not plain text like '<a href="mailto:...'."""
+    numbers = [int(n) for n in re.findall(r'\d{2,3}', call)]
+    text = ''.join(chr(n) for n in numbers if 9 <= n < 0x110000)
+    if DANGEROUS_TEXT.search(text):
+        return True
+    if 'mailto:' in text.lower() or text.lower().lstrip().startswith('<a href'):
+        return False
+    return bool(re.search(r'https?://', text, re.I))
+
+
 def page_signs(soup, html, page_url):
     """[{'code', ...facts}] for one fetched page. Never raises for odd HTML."""
     try:
@@ -99,6 +113,8 @@ def _signs(soup, html, page_url):
 
     for pattern, kind in ((OBFUSCATED, 'eval'), (HEX_ESCAPES, 'hex'), (CHAR_CODES, 'char_codes')):
         match = pattern.search(code)
+        if match and kind == 'char_codes' and not _hides_code(match.group(0)):
+            continue  # character codes that spell plain text, like an email link hidden from spam robots
         if match:  # which pattern, and its first 40 characters: enough to recognise it, nothing of the page
             signs.append({'code': 'obfuscated_script', 'pattern': kind, 'sample': match.group(0)[:40]})
             break

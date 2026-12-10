@@ -126,6 +126,10 @@ def assess(start_url, final_url, page_text, inputs, password_form, age_future=No
     signals = scam_signals(page_text, inputs) if page_text is not None else []
     if page_text is not None and gambling_site(page_text, final_url, start_url):
         signals.append('gambling')
+    from services.domain_reputation import official_brand
+    official = official_brand((urlsplit(final_url or start_url).hostname or '').lower())
+    if official:
+        signals = []  # a brand's own site: campaigns and gifts there are its own (turkcell.com.tr), not a scam page
     young = age.get('status') == 'completed' and age.get('age_days', 9999) < NEW_DOMAIN_DAYS
     asks = password_form or 'collects_phone_or_card' in signals
     if young:
@@ -144,5 +148,5 @@ def assess(start_url, final_url, page_text, inputs, password_form, age_future=No
     if 'collects_phone_or_card' in signals and (young or brand):
         finding('collects_card', 'warning', 'It asks for a card or phone number',
                 'A new or copied site asking for these details is a common scam.')
-    evidence = {'policy': 'site-trust-v2', 'web_risk': risk, 'lists': lists, 'brand': brand, 'domain_age': age, 'scam_signals': sorted(set(signals))}
+    evidence = {'policy': 'site-trust-v2', 'web_risk': risk, 'lists': lists, 'brand': brand, 'official_brand': official, 'domain_age': age, 'scam_signals': sorted(set(signals))}
     return evidence, findings

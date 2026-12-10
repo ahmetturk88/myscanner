@@ -5,7 +5,7 @@ Run it inside the web container:
     dc exec -T web python scripts/site_check.py
     dc exec -T web python scripts/site_check.py --why example.com
 
-1. Well-known sites must not come out DANGEROUS, and no sign of hacking may appear on them: each one is printed
+1. Well-known sites must not come out DANGEROUS or BE CAREFUL, and no sign of hacking may appear on them: each one is printed
    as a possible false alarm, with the page, for us to check by hand.
 2. Our USOM copy: a sample of listed addresses must read as listed (only our local file is read; nothing is opened).
 """
@@ -83,11 +83,13 @@ def main():
             warnings = sorted({f['code'] for f in report.get('findings') or [] if f.get('severity') == 'warning'})
             line = (f'{site}: {plain["label"]}, {crawl.get("pages_read", 0)} pages, lists {(report.get("trust") or {}).get("lists")}, '
                     f'warnings {warnings or "none"}, signs {sorted(found) or "none"}, {seconds:.0f}s')
-            if plain['tone'] == 'danger' or found or crawl.get('malware_host') == 'matched':
+            if plain['tone'] in ('danger', 'caution') or found or crawl.get('malware_host') == 'matched':
                 failures += 1
                 print('! ' + line)
                 for code, item in found.items():
                     print(f'    {code} on {item["url"]} ({item["pages"]} pages)')
+                for item in crawl.get('lookalike_links') or []:
+                    print(f'    look-alike link: {item.get("host")} ({item.get("brand")})')
             else:
                 print('  ' + line)
     print(f'   labels: {dict(labels)}; signs of hacking on well-known sites: {dict(signs) or "none"}')

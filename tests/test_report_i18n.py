@@ -16,13 +16,13 @@ from services.i18n_tr import TR
 from services.ip_report_view import plain_ip_report
 from services.report_i18n import translate, translate_plain, translate_tally, preferred_language
 from services.simple_report_view import (PATTERNS, SSL_FAILURES, WEB_FINDINGS, plain_password_report, plain_ssl_report,
-                                         plain_subdomain_report, plain_web_report)
+                                         plain_qr_report, plain_subdomain_report, plain_web_report, QR_SIGNALS, QR_TYPES)
 from services.url_assessment import SHORT_UNRESOLVED
 from services.url_report_view import REASONS, VERDICTS as URL_VERDICTS, plain_report
 
 # Values that read the same in both languages: scanned data the fixtures use (brands,
 # hosts, registrars, organisations, places, file types) and numbers, scores and versions.
-NEUTRAL_VALUES = {'PayPal', 'paypal.com', 'Example Registrar', 'Example Hosting', 'Germany', 'PDF', 'ZIP', 'EXE',
+NEUTRAL_VALUES = {'PayPal', 'IBAN', 'WI-FI', 'Token', 'ACME', 'paypal.com', 'Example Registrar', 'Example Hosting', 'Germany', 'PDF', 'ZIP', 'EXE',
                   'AgentTesla', 'SPF + DMARC', 'DNSSEC', 'dns.example.net', ''}
 NEUTRAL = re.compile(r'\d[\d,.]*|\d+/100|TLS ?v?1(\.\d)?|TLSv1')
 
@@ -106,6 +106,18 @@ def web_reports():
                                 'http': http, 'provider': {'status': provider}, 'tls': {'status': tls},
                                 'assessment_status': 'partial' if verdict == 'unknown' else 'completed'}, source=source)
     yield plain_web_report(None)
+
+
+def qr_reports():
+    """Every QR type and signal, with every fact name and our own fact words; other values are data from the code."""
+    from services.simple_report_view import QR_FACTS, QR_VALUES
+    facts = [[name, value] for name, value in zip(sorted(QR_FACTS), itertools.cycle(sorted(QR_VALUES)))]
+    for kind, signal, lists in itertools.product(QR_TYPES, list(QR_SIGNALS) + [None], (None, 'not_found', 'matched', 'unavailable')):
+        yield plain_qr_report({'type': kind, 'signals': [signal] if signal else [], 'name': 'ACME' if kind == 'payment' else '',
+                               'facts': facts + [['Bank', 'Bank code 00061']],
+                               'lists': {'usom': lists, 'urlhaus': 'not_found'} if lists else None})
+    yield plain_qr_report({'type': 'payment', 'signals': ['crc_mismatch', 'iban_invalid']})
+    yield plain_qr_report(None)
 
 
 def subdomain_reports():
@@ -254,7 +266,7 @@ def domain_reports():
 
 
 def all_reports():
-    for builder in (url_reports, password_reports, ssl_reports, web_reports, subdomain_reports, file_reports,
+    for builder in (url_reports, password_reports, ssl_reports, web_reports, qr_reports, subdomain_reports, file_reports,
                     email_reports, ip_reports, domain_reports):
         yield from builder()
 

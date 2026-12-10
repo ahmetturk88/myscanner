@@ -918,6 +918,31 @@ def api_qr_image():
     return jsonify(codes=codes, found=bool(codes)), 200, {'Cache-Control': 'no-store'}
 
 
+@app.route('/api/qr-payload', methods=['POST'])
+@login_required
+def api_qr_payload():
+    """What a QR code that isn't a web link would do (payment, Wi-Fi, SMS, app...): parsed only, never opened.
+    Not logged or saved; the pages remove Wi-Fi passwords, sign-in secrets and contact cards before sending."""
+    from services.qr_payload import inspect
+    from services.simple_report_view import plain_qr_report
+    data = request.get_json(silent=True)
+    text = data.get('text') if isinstance(data, dict) else None
+    if not isinstance(text, str):
+        return jsonify(error='Send the text read from the QR code.'), 400
+    try:
+        consume_limit('qr-payload-minute', str(current_user.id), 30, 60)
+    except AuthRateLimited as error:
+        return jsonify(error='Too many codes in a row. Please wait a minute.', code='too_fast'), 429, {'Retry-After': str(error.retry_after)}
+    except SQLAlchemyError:
+        return jsonify(error='Reading QR codes is unavailable right now. Please try again.'), 503
+    try:
+        result = inspect(text)
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    result['plain'] = plain_qr_report(result)
+    return jsonify(result), 200, {'Cache-Control': 'no-store'}
+
+
 @app.route('/api/account/history', methods=['GET', 'POST'])
 @login_required
 def api_history_settings():

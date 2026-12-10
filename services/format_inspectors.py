@@ -614,6 +614,12 @@ def _inspect(content, filename, file_type):
     extension = name.rsplit('.', 1)[-1] if '.' in name else ''
     actual = file_type.get('actual_type')
     head = content[:2048].lstrip().lower()
+    from services.script_inspectors import SCRIPT_EXTENSIONS, inspect_script, inspect_shortcut, is_shortcut
+    if is_shortcut(content):
+        return inspect_shortcut(content)
+    utf16 = content[:2] in (b'\xff\xfe', b'\xfe\xff')
+    if extension in SCRIPT_EXTENSIONS and (actual == 'txt' or (actual == 'unknown' and (utf16 or b'\x00' not in content[:4096]))):
+        return inspect_script(content, extension)
     if actual == 'zip' and extension in ('apk', 'xapk', 'apks', 'zip', ''):
         try:
             with zipfile.ZipFile(io.BytesIO(content)) as archive:

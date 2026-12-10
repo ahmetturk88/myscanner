@@ -986,6 +986,64 @@ TR = {
     'Contains code': 'Kod içeriyor',
     'Redirects': 'Yönlendiriyor',
     'Nothing risky': 'Riskli bir şey yok',
+    # Windows shortcuts and scripts (services/script_inspectors.py).
+    'Shortcut target': 'Kısayolun hedefi',
+    'Script behaviour': 'Betik davranışı',
+    'Downloads and runs': 'İndirip çalıştırıyor',
+    'Downloads files': 'Dosya indiriyor',
+    'Hidden commands': 'Gizli komutlar',
+    'Turns off protection': 'Korumayı kapatıyor',
+    'Starts with Windows': 'Windows ile başlıyor',
+    'Runs a command': 'Komut çalıştırıyor',
+    'Runs commands': 'Komut çalıştırıyor',
+    'Opens a file': 'Bir dosya açıyor',
+    'The shortcut runs a command': 'Kısayol bir komut çalıştırıyor',
+    'Opening it starts {name} instead of a document. Scammers send shortcuts like this to install malware.':
+        'Açıldığında bir belge yerine {name} başlatıyor. Dolandırıcılar zararlı yazılım yüklemek için böyle kısayollar gönderir.',
+    'It downloads and runs a program': 'Bir program indirip çalıştırıyor',
+    'The script fetches a file from {domain} and starts it. This is how most malware gets onto a computer.':
+        'Betik {domain} adresinden bir dosya indirip başlatıyor. Zararlı yazılımların çoğu bilgisayara böyle bulaşır.',
+    'The shortcut fetches a file from {domain} and starts it. This is how most malware gets onto a computer.':
+        'Kısayol {domain} adresinden bir dosya indirip başlatıyor. Zararlı yazılımların çoğu bilgisayara böyle bulaşır.',
+    'The script fetches a file from the internet and starts it. This is how most malware gets onto a computer.':
+        'Betik internetten bir dosya indirip başlatıyor. Zararlı yazılımların çoğu bilgisayara böyle bulaşır.',
+    'The shortcut fetches a file from the internet and starts it. This is how most malware gets onto a computer.':
+        'Kısayol internetten bir dosya indirip başlatıyor. Zararlı yazılımların çoğu bilgisayara böyle bulaşır.',
+    'It downloads files': 'Dosya indiriyor',
+    'The script fetches files from {domain}.': 'Betik {domain} adresinden dosya indiriyor.',
+    'The shortcut fetches files from {domain}.': 'Kısayol {domain} adresinden dosya indiriyor.',
+    'The script fetches files from the internet.': 'Betik internetten dosya indiriyor.',
+    'The shortcut fetches files from the internet.': 'Kısayol internetten dosya indiriyor.',
+    'The command is scrambled': 'Komut gizlenmiş',
+    'It hides its real command in encoded text, a trick to get past security filters. We decoded it to check what it does.':
+        'Asıl komutunu kodlanmış bir metnin içine saklıyor; bu, güvenlik filtrelerini atlatmak için kullanılan bir hile. Ne yaptığını görmek için kodunu çözdük.',
+    'The script scrambles its commands, a trick used to get past security filters.':
+        'Betik komutlarını karıştırıyor; bu, güvenlik filtrelerini atlatmak için kullanılan bir hile.',
+    'The shortcut scrambles its commands, a trick used to get past security filters.':
+        'Kısayol komutlarını karıştırıyor; bu, güvenlik filtrelerini atlatmak için kullanılan bir hile.',
+    'It tries to switch off protection': 'Korumayı kapatmaya çalışıyor',
+    'It changes Windows Defender settings, as malware does to avoid being caught.':
+        'Windows Defender ayarlarını değiştiriyor; zararlı yazılımlar yakalanmamak için bunu yapar.',
+    'It starts itself with Windows': 'Kendini Windows ile başlatıyor',
+    'It sets itself to run every time the computer starts.': 'Kendini bilgisayar her açıldığında çalışacak şekilde ayarlıyor.',
+    'It runs out of sight': 'Gizlice çalışıyor',
+    'It hides its window or skips PowerShell’s safety settings so you don’t see what it does.':
+        "Ne yaptığını görmemen için penceresini gizliyor veya PowerShell'in güvenlik ayarlarını atlıyor.",
+    'The command is pushed out of view': 'Komut görünmeyecek şekilde gizlenmiş',
+    'Its command is padded with spaces or made very long, so Windows’ properties window doesn’t show it.':
+        "Komutu boşluklarla doldurulmuş veya çok uzatılmış; böylece Windows'un özellikler penceresinde görünmüyor.",
+    'It borrows a document’s icon': 'Bir belgenin simgesini kullanıyor',
+    'It shows the icon of a document so you think you’re opening a file.':
+        'Bir dosya açtığını sanman için belge simgesi gösteriyor.',
+    'It opens another file': 'Başka bir dosyayı açıyor',
+    'This shortcut opens {name}.': 'Bu kısayol {name} dosyasını açıyor.',
+    'This shortcut opens another file or folder.': 'Bu kısayol başka bir dosyayı veya klasörü açıyor.',
+    'It runs commands': 'Komut çalıştırıyor',
+    'Scripts like this can change your computer. Run it only if you wrote it or trust who sent it.':
+        'Bu tür betikler bilgisayarında değişiklik yapabilir. Yalnızca kendin yazdıysan veya gönderene güveniyorsan çalıştır.',
+    'Don’t open shortcuts that come by email or download. Open documents from the app they belong to.':
+        'E-postayla veya indirmeyle gelen kısayolları açma. Belgeleri ait oldukları uygulamadan aç.',
+    'Don’t run scripts you didn’t write or ask for.': 'Kendin yazmadığın veya istemediğin betikleri çalıştırma.',
     'Attachments': 'Ekler',
     'It has a risky attachment': 'Riskli bir eki var',
     '“{name}” is a type of file scammers use to install malware or show fake login pages.':

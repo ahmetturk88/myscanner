@@ -2067,10 +2067,13 @@ def favicon():
 def about():
     return render_template('about.html')
 
+LEGAL_PAGES = {'tr': '{page}_tr.html', 'ar': '{page}_ar.html'}
+
+
 @app.route('/privacy')
 def privacy():
-    # The Turkish page is written for KVKK (its own sections), not translated line by line.
-    return render_template('privacy_tr.html' if current_language() == 'tr' else 'privacy.html')
+    # The Turkish page is written for KVKK (its own sections); the Arabic one translates it, and Turkish governs.
+    return render_template(LEGAL_PAGES.get(current_language(), 'privacy.html').format(page='privacy'))
 
 @app.route('/scams')
 def scams():
@@ -2178,7 +2181,7 @@ def admin_yara():
 
 @app.route('/terms')
 def terms():
-    return render_template('terms_tr.html' if current_language() == 'tr' else 'terms.html')
+    return render_template(LEGAL_PAGES.get(current_language(), 'terms.html').format(page='terms'))
 
 # ================================================================
 # Contact Form Handler - Professional Version

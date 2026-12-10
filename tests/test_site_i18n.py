@@ -1,5 +1,6 @@
 """Website language: Turkish pages and report summaries, chosen by link, cookie or browser."""
 import json
+import re
 import unittest
 
 from flask import Flask, jsonify
@@ -99,6 +100,20 @@ class RealPagesTests(unittest.TestCase):
         english = client.get('/privacy?lang=en').get_data(as_text=True)
         self.assertIn('Your data, <em>explained plainly.</em>', english)
         self.assertIn('/privacy?lang=tr', english)  # points Turkish users to the KVKK notice
+
+    def test_arabic_legal_pages_translate_the_turkish_ones(self):
+        import test_task_ownership  # noqa: F401
+        from app import app
+        client = app.test_client()
+        for path, heading, sections in (('/privacy?lang=ar', 'حقوقك بموجب KVKK', 15), ('/terms?lang=ar', 'القانون الواجب التطبيق', 13)):
+            with self.subTest(path=path):
+                page = client.get(path).get_data(as_text=True)
+                self.assertIn('<html lang="ar" dir="rtl"', page)
+                self.assertIn(heading, page)
+                self.assertIn('عند الاختلاف، النسخة التركية هي المعتمدة', page)
+                self.assertEqual(page.count('<section id='), sections)
+                turkish = client.get(path.replace('lang=ar', 'lang=tr')).get_data(as_text=True)
+                self.assertEqual(re.findall(r'<section id="(\w+)"', page), re.findall(r'<section id="(\w+)"', turkish))
 
     def test_arabic_pages_and_switcher(self):
         import test_task_ownership  # noqa: F401

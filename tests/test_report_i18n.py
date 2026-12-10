@@ -58,6 +58,9 @@ def password_reports():
             yield plain_password_report({'password_length': 8 + rank * 3, 'pwned': pwned,
                                          'local_strength': {'status': 'completed', 'estimator_rank': rank, 'strength': strength,
                                                             'findings': [{'code': c} for c in PATTERNS]}})
+    for log10 in (1, 4, 4.3, 5.8, 6, 8, 9.5, 11, 11.8, 12.5, 15, 25):  # every unit of the time to guess, singular and plural
+        yield plain_password_report({'password_length': 12, 'pwned': {'status': 'not_found'},
+                                     'local_strength': {'status': 'completed', 'estimator_rank': 2, 'strength': 'Fair', 'guesses_log10': log10, 'findings': []}})
         for code in PATTERNS:  # only four reasons fit, so each pattern also alone
             yield plain_password_report({'pwned': {'status': 'skipped'}, 'local_strength': {
                 'status': 'completed', 'estimator_rank': rank, 'strength': strength, 'findings': [{'code': code}]}})

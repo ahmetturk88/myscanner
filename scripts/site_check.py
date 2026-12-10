@@ -54,6 +54,13 @@ def why(site):
     for item in report.get('findings') or []:
         if item.get('severity') == 'warning' or str(item.get('code', '')).startswith('crawl_'):
             print(f'  {item["severity"]}: {item["code"]}: {item["detail"]}')
+    for item in crawl.get('lookalike_links') or []:
+        print(f'  look-alike link: {item.get("host")} ({item.get("brand")}) {item.get("url")}')
+    for item in (report.get('posture') or {}).get('copied_scripts') or []:
+        print(f'  copied script host: {item.get("host")} ({item.get("brand")})')
+    signals = (report.get('trust') or {}).get('scam_signals')
+    if signals:
+        print(f'  home page scam signals: {signals}')
 
 
 def main():
@@ -72,7 +79,7 @@ def main():
             labels[plain['label']] += 1
             crawl = report.get('crawl') or {}
             found = crawl.get('hack_signs') or {}
-            signs.update(found)
+            signs.update(found.keys())
             warnings = sorted({f['code'] for f in report.get('findings') or [] if f.get('severity') == 'warning'})
             line = (f'{site}: {plain["label"]}, {crawl.get("pages_read", 0)} pages, lists {(report.get("trust") or {}).get("lists")}, '
                     f'warnings {warnings or "none"}, signs {sorted(found) or "none"}, {seconds:.0f}s')

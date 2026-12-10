@@ -97,8 +97,11 @@ def _signs(soup, html, page_url):
             inline.append(tag.get_text()[:SCRIPT_LIMIT])
     code = '\n'.join(inline)[:SCRIPT_LIMIT]
 
-    if OBFUSCATED.search(code) or HEX_ESCAPES.search(code) or CHAR_CODES.search(code):
-        signs.append({'code': 'obfuscated_script'})
+    for pattern, kind in ((OBFUSCATED, 'eval'), (HEX_ESCAPES, 'hex'), (CHAR_CODES, 'char_codes')):
+        match = pattern.search(code)
+        if match:  # which pattern, and its first 40 characters: enough to recognise it, nothing of the page
+            signs.append({'code': 'obfuscated_script', 'pattern': kind, 'sample': match.group(0)[:40]})
+            break
 
     miner = MINER.search(code) or next((m for m in (MINER.search(s) for s in sources) if m), None)
     if miner:

@@ -89,7 +89,7 @@ def certificate_details(host, port=443, timeout=3):
         return {'status': 'unavailable', 'reason': 'TLS handshake could not be completed'}
 
 
-def response_chain(session, url, deadline):
+def response_chain(session, url, deadline, headers=None):
     chain = []
     seen = set()
     for _ in range(6):
@@ -100,7 +100,7 @@ def response_chain(session, url, deadline):
             return None, chain, 'Redirect loop detected'
         seen.add(url)
         try:
-            response = session.get(url, allow_redirects=False, timeout=(2, 3))
+            response = session.get(url, allow_redirects=False, timeout=(2, 3), **({'headers': headers} if headers else {}))
         except requests.exceptions.RequestException as error:
             error.scan_chain = chain
             raise

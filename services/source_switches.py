@@ -21,6 +21,7 @@ SOURCES = frozenset({
     'usom',             # USOM (TR-CERT) list of harmful addresses (daily copy)
     'tor_exits',        # the Tor Project's list of exit relays (local copy)
     'spamhaus_drop',    # Spamhaus DROP list of criminal networks (local copy)
+    'retirejs',         # Retire.js repository of JavaScript library flaws (daily copy, Apache-2.0)
 })
 
 

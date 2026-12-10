@@ -1676,6 +1676,19 @@ TR = {
     'Spread malware': 'Zararlı yazılım yaydı',
     '{n} signs': '{n} işaret',
     '1 sign': '1 işaret',
+    'It shows search engines something else': 'Arama motorlarına başka bir şey gösteriyor',
+    '{url} showed Google’s crawler spam or another site that visitors don’t see. Hacked sites hide spam this way.':
+        "{url}, Google'ın tarayıcısına ziyaretçilerin görmediği spam içerik ya da başka bir site gösterdi. Hacklenmiş siteler spam içeriği böyle gizler.",
+    'It uses code with known security flaws': 'Bilinen güvenlik açıkları olan kod kullanıyor',
+    '{name} {version} has publicly known security flaws. If it is your site, update them.':
+        '{name} {version} sürümünün herkesçe bilinen güvenlik açıkları var. Site seninse güncelle.',
+    '{name} {version} has publicly known security flaws, and 1 more library too. If it is your site, update them.':
+        '{name} {version} sürümünün ve 1 kütüphanenin daha herkesçe bilinen güvenlik açıkları var. Site seninse güncelle.',
+    '{name} {version} has publicly known security flaws, and {n} more libraries too. If it is your site, update them.':
+        '{name} {version} sürümünün ve {n} kütüphanenin daha herkesçe bilinen güvenlik açıkları var. Site seninse güncelle.',
+    'JavaScript libraries': 'JavaScript kütüphaneleri',
+    'Known flaws': 'Bilinen açıklar',
+    'No known flaws': 'Bilinen açık yok',
 }
 
 # The file report's "Hidden code" row joins these with ', ' in a fixed order.

@@ -163,6 +163,16 @@ def refresh_intermediate_certs():
         return {'error': type(error).__name__}
 
 
+@celery.task(name='refresh_js_libraries', soft_time_limit=120, time_limit=150)
+def refresh_js_libraries():
+    """Download the Retire.js repository of JavaScript library flaws into the shared cache (services/js_libraries.py)."""
+    from services.js_libraries import refresh
+    try:
+        return {'libraries': refresh()}
+    except Exception as error:
+        return {'error': type(error).__name__}
+
+
 @celery.task(name='learn_brand_icons', soft_time_limit=900, time_limit=960)
 def learn_brand_icons(force=False):
     """Fingerprint the icons of the brands scam pages copy (services/brand_icons.py), at most once a week."""

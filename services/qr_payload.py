@@ -316,7 +316,8 @@ def _plain_text(text):
 def classify(text):
     value = text.strip()
     low = value.lower()
-    scheme = low.split(':', 1)[0] if re.match(r'^[a-z][a-z0-9+.-]*:', low) else ''
+    # 'Kira: TR…' or 'Not: …' is text, not an app address: a scheme is followed directly by its target.
+    scheme = low.split(':', 1)[0] if re.match(r'^[a-z][a-z0-9+.-]*:\S', low) else ''
     if value.startswith('000201'):
         return _emv(value)
     if scheme in ('http', 'https'):

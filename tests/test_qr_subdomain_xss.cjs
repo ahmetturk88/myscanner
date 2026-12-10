@@ -43,7 +43,9 @@ function assessment(){return {verdict:payload,assessment_status:'partial',summar
  const url=`https://good.example/?q='"&x=1`;
  qr.ctx.renderURLResult(url,assessment());let buttons=qr.elements['action-buttons'].children;
  assert.equal(buttons.length,5);await buttons[0].handlers.click();assert.equal(qr.copied[1],url);
- assert.equal(qr.opened.length,0);assert.equal(qr.requests.length,0);
+ assert.equal(qr.opened.length,0);
+ // The only request: the decoded text (not a link) sent as data for its plain card; nothing is opened or scanned.
+ assert.deepEqual(qr.requests.map(r=>[r.url,JSON.parse(r.body).text]),[['/api/qr-payload',payload]]);
  const qrStats=qr.elements['assessment-details'].innerHTML;
  for(const unsafe of ['javascript:alert(1)','data:text/html,<script>','https://u:p@good.example','https://good.example/\n']){
   qr.ctx.renderURLResult(unsafe,assessment());buttons=qr.elements['action-buttons'].children;assert.ok(!buttons.some(b=>b.textContent==='Refresh URL evidence'));

@@ -8,18 +8,37 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, Zoo
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HowItWorks } from '@/components/how';
+import { PlainReport } from '@/components/report';
 import { Icon } from '@/components/icon';
 import { Beam, enter, PressableScale } from '@/components/motion';
 import { Screen } from '@/components/screen';
 import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Muted } from '@/components/ui';
 import { t } from '@/lib/i18n';
-import { upload } from '@/lib/api';
+import { api, upload } from '@/lib/api';
+import { hasPlain, type Plain } from '@/lib/report-contract';
 import { startUrlScan } from '@/lib/scan';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
 
 const FRAME = 250;
+/** A printed address without https:// ("www.cafe.com/menu") is still a web link. */
+const BARE_LINK = /^www\.[^\s/]+\.\S+$/i;
+
+/** The code as shown and as sent for its summary: never a Wi-Fi password or a sign-in secret. */
+function masked(code: string) {
+  let text = code.trim();
+  if (/^WIFI:/i.test(text)) text = text.replace(/(^WIFI:|;)(P:)((?:\\.|[^;\\])*)/i, (m, a, b, c) => (c ? a + b + '*' : m));
+  if (/^otpauth:/i.test(text)) text = text.replace(/([?&]secret=)[^&#]*/gi, '$1hidden');
+  return text;
+}
+
+/** Contact cards stay on the phone; everything else that isn't a web link gets a plain summary. */
+function sendable(code: string) {
+  const text = masked(code);
+  if (!text || text.length > 4096 || /^(BEGIN:VCARD|MECARD:)/i.test(text)) return null;
+  return text;
+}
 
 function Corners() {
   const k = useSharedValue(0);
@@ -43,7 +62,26 @@ export default function QrScanner() {
   const [torch, setTorch] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<{ code: string; plain: Plain } | null>(null);
   const locked = useRef(false);
+  const trimmed = code?.trim() ?? '';
+  const isLink = !!code && (/^https?:\/\//i.test(trimmed) || BARE_LINK.test(trimmed));
+
+  // What a code that isn't a web link would do (payment, Wi-Fi, SMS, app): the server only reads the text.
+  useEffect(() => {
+    if (!code || isLink) return;
+    const text = sendable(code);
+    if (!text) return;
+    let alive = true;
+    api.tool('qr-payload', { text })
+      .then((data: any) => { if (alive && hasPlain(data?.plain)) setAnswer({ code, plain: data.plain }); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [code, isLink]);
+  // Only the answer for the code on screen (a late answer for an earlier code is ignored).
+  const card = answer && answer.code === code ? answer.plain : null;
+
+  function again() { locked.current = false; setCode(null); setError(null); setAnswer(null); }
 
   /** A QR code in a photo or a screenshot from the gallery, read on the phone; the image is not uploaded. */
   async function fromImage() {
@@ -82,11 +120,9 @@ export default function QrScanner() {
     );
   }
 
-  const isLink = !!code && /^https?:\/\//i.test(code.trim());
-
   async function scanLink() {
     setBusy(true); setError(null);
-    try { await startUrlScan(code!, true); } catch (e: any) { setError(e.message); setBusy(false); }
+    try { await startUrlScan(BARE_LINK.test(trimmed) ? `https://${trimmed}` : trimmed, true); } catch (e: any) { setError(e.message); setBusy(false); }
   }
 
   if (code) {
@@ -99,13 +135,15 @@ export default function QrScanner() {
           </Animated.View>}>
         <Animated.View entering={enter(1)} style={styles.card}>
           <View style={{ padding: 12, borderRadius: 12, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.line }}>
-            <Text selectable style={{ color: colors.soft, fontSize: 15, lineHeight: 22, fontFamily: fonts.regular }}>{code}</Text>
+            <Text selectable style={{ color: colors.soft, fontSize: 15, lineHeight: 22, fontFamily: fonts.regular }}>{masked(code)}</Text>
           </View>
-          <Muted>{isLink ? t('QR codes are a common way to hide phishing links. Check where it really leads first.') : t('It is not a web link, so there is nothing to scan online.')}</Muted>
+          {isLink ? <Muted>{t('QR codes are a common way to hide phishing links. Check where it really leads first.')}</Muted>
+            : card ? null : <Muted>{t('It is not a web link, so there is nothing to scan online.')}</Muted>}
           <ErrorText>{error}</ErrorText>
           {isLink ? <Button label={t('Inspect this URL')} arrow="→" onPress={scanLink} busy={busy} /> : null}
-          <Button label={t('Scan another code')} icon="qr" kind="secondary" onPress={() => { locked.current = false; setCode(null); setError(null); }} />
+          {card ? null : <Button label={t('Scan another code')} icon="qr" kind="secondary" onPress={again} />}
         </Animated.View>
+        {card ? <PlainReport plain={card} haptic again={{ label: t('Scan another code'), icon: 'qr', onPress: again }} /> : null}
       </Screen>
     );
   }

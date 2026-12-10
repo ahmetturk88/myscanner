@@ -1,7 +1,7 @@
 """Website language: English pages translated after rendering.
 
-Templates stay in English. When a visitor picks Turkish (?lang=tr, kept in a
-cookie, or a Turkish browser), finished HTML has every text node and a few
+Templates stay in English. When a visitor picks Turkish or Arabic (?lang=tr, kept
+in a cookie, or the browser's language), finished HTML has every text node and a few
 attributes (placeholder, aria-label, title, alt, meta content) swapped for the
 catalog translation when one exists. Anything without a translation stays
 English, so a missing entry never breaks a page. Report summaries returned by
@@ -15,23 +15,37 @@ from flask import g, request
 
 from services.report_i18n import CATALOGS as REPORT_CATALOGS, preferred_language, translate_plain
 
-LANGUAGES = ('en', 'tr')
+LANGUAGES = ('en', 'tr', 'ar')
+# Languages offered in the switcher and picked from the browser. Arabic is reachable with ?lang=ar
+# for review, and joins this list once every page has its translation.
+PUBLIC_LANGUAGES = ('en', 'tr')
+RIGHT_TO_LEFT = ('ar',)
 COOKIE = 'lang'
 COOKIE_DAYS = 365
 
 
 def _catalogs():
+    from services.i18n_site_ar import SITE_AR
     from services.i18n_site_tr import SITE_TR
-    return {'tr': SITE_TR}
+    return {'tr': SITE_TR, 'ar': SITE_AR}
 
 
 def _patterns(lang):
-    if lang != 'tr':
+    if lang not in ('tr', 'ar'):
         return [], {}
-    from services.i18n_site_tr import MONTHS, SITE_TR_PATTERNS
-    if not hasattr(_patterns, 'compiled'):
-        _patterns.compiled = [(re.compile(p), r) for p, r in SITE_TR_PATTERNS]
-    return _patterns.compiled, MONTHS
+    compiled = getattr(_patterns, 'compiled', {})
+    if lang not in compiled:
+        if lang == 'tr':
+            from services.i18n_site_tr import MONTHS, SITE_TR_PATTERNS as PATTERNS
+        else:
+            from services.i18n_site_ar import MONTHS, SITE_AR_PATTERNS as PATTERNS
+        compiled[lang] = ([(re.compile(p), r) for p, r in PATTERNS], MONTHS)
+        _patterns.compiled = compiled
+    return compiled[lang]
+
+
+def direction(lang):
+    return 'rtl' if lang in RIGHT_TO_LEFT else 'ltr'
 
 
 def current_language():
@@ -45,7 +59,8 @@ def current_language():
         lang = asked
     else:
         cookie = (request.cookies.get(COOKIE) or '').lower()
-        lang = cookie if cookie in LANGUAGES else ('tr' if preferred_language(request.headers.get('Accept-Language')) == 'tr' else 'en')
+        browser = preferred_language(request.headers.get('Accept-Language'))
+        lang = cookie if cookie in LANGUAGES else (browser if browser in PUBLIC_LANGUAGES else 'en')
     g.site_language = lang
     return lang
 
@@ -121,7 +136,8 @@ def translate_html(page, lang):
         else:
             out.append(_translate_text(part, catalog, lang))
     result = ''.join(out)
-    return re.sub(r'<html lang="en"', f'<html lang="{lang}"', result, count=1)
+    dir_attribute = f' dir="{direction(lang)}"' if lang in RIGHT_TO_LEFT else ''
+    return re.sub(r'<html lang="en"', f'<html lang="{lang}"{dir_attribute}', result, count=1)
 
 
 def _localise_plain(value, lang):

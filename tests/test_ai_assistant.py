@@ -274,7 +274,7 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(post.call_count, 1);self.assertEqual(self.remaining(), 9)
         self.assertEqual(self.client.get(f'/api/ai/contexts/{context}').json['explanations']['en']['summary'],
                          'The domain is new and the page asks for a password.')
-        for other in ('fr', 'ar'):
+        for other in ('fr', 'de'):
             self.assertEqual(self.post(f'/api/ai/contexts/{context}/explain', {'language': other}).status_code, 400)
 
     def test_turkish_explanation_is_asked_in_turkish_and_cached_apart(self):

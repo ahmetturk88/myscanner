@@ -508,9 +508,13 @@ def inject_site_language():
         args = {key: value for key, value in request.args.items() if key != 'lang'}
         args['lang'] = code
         return request.path + '?' + urlencode(args)
+    from services.site_i18n import PUBLIC_LANGUAGES, direction
     lang = current_language()
     catalog = client_catalog(lang) if lang != 'en' else None
-    return {'site_lang': lang, 'lang_url': lang_url, 'i18n_version': catalog[1] if catalog else ''}
+    # A language still in review shows in the switcher only to whoever opened it with ?lang=.
+    languages = PUBLIC_LANGUAGES + ((lang,) if lang not in PUBLIC_LANGUAGES else ())
+    return {'site_lang': lang, 'lang_url': lang_url, 'i18n_version': catalog[1] if catalog else '',
+            'site_languages': languages, 'site_dir': direction(lang)}
 
 
 @app.route('/i18n/<lang>.js')

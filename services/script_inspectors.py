@@ -22,28 +22,27 @@ SCRIPT_EXTENSIONS = {'ps1', 'psm1', 'bat', 'cmd', 'vbs', 'vbe', 'js', 'jse', 'ws
 
 # Programs a shortcut has no business starting when it pretends to be a document.
 COMMAND_RUNNERS = {
-    'powershell.exe': 'PowerShell', 'pwsh.exe': 'PowerShell', 'cmd.exe': 'the Command Prompt', 'mshta.exe': 'mshta',
-    'wscript.exe': 'Windows Script Host', 'cscript.exe': 'Windows Script Host', 'rundll32.exe': 'rundll32',
-    'regsvr32.exe': 'regsvr32', 'msiexec.exe': 'the Windows installer', 'certutil.exe': 'certutil',
-    'bitsadmin.exe': 'bitsadmin', 'curl.exe': 'curl', 'conhost.exe': 'conhost', 'forfiles.exe': 'forfiles',
-    'schtasks.exe': 'schtasks', 'wmic.exe': 'wmic', 'msbuild.exe': 'msbuild', 'explorer.exe': 'Explorer',
+    'powershell.exe', 'pwsh.exe', 'cmd.exe', 'mshta.exe', 'wscript.exe', 'cscript.exe', 'rundll32.exe', 'regsvr32.exe',
+    'msiexec.exe', 'certutil.exe', 'bitsadmin.exe', 'curl.exe', 'conhost.exe', 'forfiles.exe', 'schtasks.exe', 'wmic.exe',
+    'msbuild.exe', 'explorer.exe', 'bash.exe', 'wsl.exe', 'installutil.exe', 'regasm.exe', 'odbcconf.exe', 'hh.exe',
 }
 _URL = re.compile(r'''https?://[^\s'"<>()`^|;,]+''', re.I)
 _DOWNLOAD = re.compile(
     r'Invoke-WebRequest|\biwr\b|\bwget\b|\bcurl(?:\.exe)?\s|DownloadString|DownloadFile|DownloadData|Net\.WebClient|'
     r'Start-BitsTransfer|bitsadmin\b.*?/transfer|certutil\b.*?-urlcache|MSXML2\.(?:Server)?XMLHTTP|WinHttp\.WinHttpRequest|'
-    r'URLDownloadToFile|Invoke-RestMethod|\birm\b', re.I)
+    r'URLDownloadToFile|Invoke-RestMethod|\birm\b|'
+    r'\b(?:mshta|regsvr32|rundll32|msiexec)(?:\.exe)?\b[^\n]*?https?://', re.I)
 _EXECUTE = re.compile(
     r'Invoke-Expression|\biex\b|Start-Process|\bsaps\b|WScript\.Shell|Shell\.Application|ShellExecute|\.Run\s*\(|\.Exec\s*\(|'
     r'\bmshta\b|\brundll32\b|\bregsvr32\b|\bmsiexec\b|\bstart\s+""|\bstart\s+/b\b|\bcmd(?:\.exe)?\s+/[ck]\b|'
-    r'\bpowershell(?:\.exe)?\b', re.I)
+    r'(?:^|[&|(]\s*)start\s+[^\s(]|(?<![/\w.-])powershell(?:\.exe)?\b', re.I | re.M)
 _ENCODED = re.compile(r'(?:^|\s)-e(?:c|nc|ncodedcommand|ncoded)?\s+([A-Za-z0-9+/]{20,}={0,2})', re.I)
 _FROM_BASE64 = re.compile(r'FromBase64String|\[Convert\]::FromBase64|base64\s+-d|atob\s*\(', re.I)
 _PERSIST = re.compile(r'CurrentVersion\\+Run(?:Once)?\b|schtasks(?:\.exe)?\s+/create|Register-ScheduledTask|New-ScheduledTask|'
                       r'\\Start Menu\\Programs\\Startup|shell:startup', re.I)
 _DEFENDER = re.compile(r'Set-MpPreference|Add-MpPreference|DisableRealtimeMonitoring|ExclusionPath|'
                        r'\bsc(?:\.exe)?\s+(?:stop|config)\s+WinDefend', re.I)
-_HIDDEN = re.compile(r'-w(?:indowstyle)?\s+(?:hidden|1)\b|-ExecutionPolicy\s+Bypass|-ep\s+bypass|\bvbHide\b|,\s*0\s*,\s*(?:false|true)\s*\)', re.I)
+_HIDDEN = re.compile(r'-w(?:indowstyle)?\s+(?:hidden|1)\b|-ExecutionPolicy\s+Bypass|-ep\s+bypass|\bvbHide\b|\.Run\b[^\n]*?,\s*0\s*(?:,\s*(?:false|true)\b|\)|$)', re.I | re.M)
 
 
 def _finding(level, title, detail):
@@ -74,7 +73,7 @@ def _obfuscation(text):
         return 'char codes'
     if len(re.findall(r'String\.fromCharCode', text)) >= 3 or len(re.findall(r'\d+\s*,', text)) >= 300 and 'fromCharCode' in text:
         return 'char codes'
-    if len(re.findall(r'\w\^\w', text)) >= 10:
+    if len(re.findall(r'(?<=\w)\^(?=\w)', text)) >= 8:
         return 'carets'
     if len(re.findall(r'%[A-Za-z_]\w*:~-?\d+,-?\d+%', text)) >= 5:
         return 'substrings'
@@ -263,9 +262,11 @@ def inspect_shortcut(content):
         return {'format': 'shortcut', 'status': 'unavailable', 'error': 'Shortcut unreadable', 'facts': {}, 'findings': [],
                 'raises_review': False, 'row': {'name': 'Shortcut target', 'state': 'na', 'result': 'Not checked'}}
     program = _program(link['target'] or link['relative_path'])
-    runner = COMMAND_RUNNERS.get(program)
+    runner = program if program in COMMAND_RUNNERS else None
     arguments = link['arguments']
-    seen = behaviour(arguments + '\n' + link['target'])
+    seen = behaviour(link['target'] + ' ' + arguments)
+    if runner:
+        seen['execute'] = True  # the shortcut itself starts the command
     findings = []
     if runner and (arguments.strip() or program != 'explorer.exe'):
         findings.append(_finding('warn', 'The shortcut runs a command',

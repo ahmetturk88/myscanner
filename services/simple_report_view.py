@@ -373,6 +373,11 @@ def plain_web_report(result, source='link'):
             check('Downloads', 'bad', 'Malware') if 'crawl_malware_download' in codes else
             check('Downloads', 'info', f'{found} files') if found else check('Downloads', 'ok', 'None'),
         ]
+        libraries = mapping(crawl.get('libraries'))
+        if libraries:
+            checks.append(check('JavaScript libraries', 'info', 'Known flaws') if libraries.get('found') else
+                          check('JavaScript libraries', 'ok', 'No known flaws') if libraries.get('status') == 'checked' else
+                          check('JavaScript libraries', 'na', 'Not checked'))
         signs = mapping(crawl.get('hack_signs'))
         if 'hack_signs' in crawl:
             checks.append(check('Signs of hacking', 'warn', 'Spread malware') if 'crawl_malware_host' in codes else

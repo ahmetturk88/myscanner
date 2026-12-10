@@ -158,3 +158,96 @@ class ListTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+REPOSITORY = {
+    'jquery': {'vulnerabilities': [
+        {'below': '1.9.0', 'severity': 'medium', 'identifiers': {'CVE': ['CVE-2012-6708']}},
+        {'below': '3.5.0', 'atOrAbove': '1.2.0', 'severity': 'medium', 'identifiers': {'CVE': ['CVE-2020-11022']}}],
+        'extractors': {'uri': ['/(§§version§§)/jquery(\\.min)?\\.js'], 'filename': ['jquery-(§§version§§)(\\.min)?\\.js']}},
+    'broken': {'vulnerabilities': [{'below': '2'}], 'extractors': {'uri': ['/(§§version§§/(?<=x)y[']}},
+}
+
+
+class LibraryTests(unittest.TestCase):
+    def setUp(self):
+        import json
+        import os
+        import tempfile
+        from services import js_libraries
+        self.js = js_libraries
+        handle, self.path = tempfile.mkstemp(suffix='.json')
+        with os.fdopen(handle, 'w') as out:
+            json.dump(js_libraries.parse(json.dumps(REPOSITORY)), out)
+        self.env = patch.dict(os.environ, {'JS_LIBRARIES_PATH': self.path})
+        self.env.start()
+        js_libraries._loaded.update(mtime=None, libraries=None)
+
+    def tearDown(self):
+        import os
+        self.env.stop()
+        os.remove(self.path)
+
+    def test_old_versions_are_found_from_script_addresses_only(self):
+        found = self.js.check(['https://shop.example/js/jquery-1.8.3.min.js?v=2', 'https://cdn.example/libs/jquery/3.6.0/jquery.min.js'])
+        self.assertEqual(found['status'], 'checked')
+        self.assertEqual([(f['library'], f['version']) for f in found['found']], [('jquery', '1.8.3')])
+        self.assertEqual(found['found'][0]['cves'], ['CVE-2012-6708', 'CVE-2020-11022'])
+        self.assertEqual(self.js.check(['https://cdn.example/libs/jquery/3.5.0/jquery.js'])['found'], [])
+
+    def test_a_missing_copy_is_not_checked(self):
+        import os
+        os.remove(self.path)
+        open(self.path, 'w').close()
+        self.js._loaded.update(mtime=None, libraries=None)
+        self.assertEqual(self.js.check(['https://x.example/jquery-1.8.3.js'])['status'], 'unavailable')
+
+    def test_versions_compare_like_retire(self):
+        self.assertTrue(self.js.older('3.5.0-rc1', '3.5.0'))
+        self.assertFalse(self.js.older('1.12.4', '1.9.0'))
+        self.assertTrue(self.js.older('2.0', '2.0.1'))
+        self.assertEqual(self.js.clean_version('3.5.1.slim.min'), '3.5.1')
+
+    def test_the_report_names_the_library(self):
+        with patch('services.usom.check', return_value={'status': 'not_found'}), \
+                patch('services.urlhaus_feed.check', return_value={'status': 'not_found'}), \
+                patch('services.urlhaus_feed.check_host', return_value={'status': 'not_found'}):
+            page = found([{'url': SITE, 'status': 'read'}])
+            page['scripts'] = ['https://magazam.com.tr/js/jquery-1.8.3.min.js']
+            evidence, findings = site_crawl.assess(page, 3000, lambda url: {'status': 'not_found', 'threat_types': []}, lambda b: {})
+        item = next(f for f in findings if f['code'] == 'crawl_old_library')
+        self.assertEqual(item['severity'], 'info')
+        self.assertEqual(item['detail'], 'jQuery 1.8.3 has publicly known security flaws. If it is your site, update them.')
+        self.assertNotEqual(translate(item['detail'], 'tr'), item['detail'])
+        report = {'url': SITE, 'verdict': 'clean', 'findings': findings, 'crawl': evidence, 'http': {}, 'tls': {}}
+        checks = {c['name']: (c['state'], c['result']) for c in plain_web_report(report, source='site')['checks']}
+        self.assertEqual(checks['JavaScript libraries'], ('info', 'Known flaws'))
+
+
+class CloakingTests(unittest.TestCase):
+    def run_cloaking(self, bot_body=b'<title>Shop</title>Welcome', bot_url=SITE, search_url=SITE):
+        import requests
+
+        def chain(session, url, deadline, headers=None):
+            headers = headers or {}
+            body, final = b'<title>Shop</title>Welcome', SITE
+            if 'Googlebot' in headers.get('User-Agent', ''):
+                body, final = bot_body, bot_url
+            elif headers.get('Referer'):
+                final = search_url
+            response = requests.Response()
+            response.status_code, response._content, response._content_consumed = 200, body, True
+            response.headers['Content-Type'] = 'text/html'
+            return response, [{'url': final}], None
+        with patch('services.web_assessment.response_chain', side_effect=chain):
+            import time
+            return site_crawl._cloaking(None, SITE, time.monotonic() + 10)
+
+    def test_the_same_page_for_everyone_is_fine(self):
+        self.assertEqual(self.run_cloaking(), [])
+
+    def test_spam_only_for_google_and_redirects_only_for_searchers(self):
+        spam = b'<title>deneme bonusu veren siteler</title>casino slot bahis casino jackpot poker'
+        self.assertEqual([s['code'] for s in self.run_cloaking(bot_body=spam)], ['cloaking'])
+        self.assertEqual(self.run_cloaking(search_url='https://spam-pharmacy.top/')[0],
+                         {'code': 'search_redirect', 'host': 'spam-pharmacy.top'})

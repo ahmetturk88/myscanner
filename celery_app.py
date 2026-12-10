@@ -24,7 +24,7 @@ BULK_TASKS = ('batch_scan_task', 'bulk_email_task', 'business_monitor_due', 'bus
               'business_weekly_due', 'business_send_digests', 'business_lookalike_due',
               'business_monthly_reports', 'business_uptime_due', 'business_telegram_poll', 'business_test_alert', 'business_admin_notice',
               'judge_url_scan', 'refresh_urlhaus_feed')
-TIP_TASKS = ('refresh_usom_list', 'refresh_ip_lists', 'refresh_disposable_domains', 'refresh_intermediate_certs', 'learn_brand_icons', 'refresh_yara_rules', 'fetch_ioc_source_task', 'fetch_all_ioc_sources', 'cleanup_expired_iocs',
+TIP_TASKS = ('refresh_usom_list', 'refresh_ip_lists', 'refresh_disposable_domains', 'refresh_intermediate_certs', 'refresh_js_libraries', 'learn_brand_icons', 'refresh_yara_rules', 'fetch_ioc_source_task', 'fetch_all_ioc_sources', 'cleanup_expired_iocs',
              'misp_pull_task', 'misp_push_task', 'initialize_tip_sources')
 
 
@@ -94,6 +94,8 @@ def celery_settings(environ=None):
             # CCADB's public intermediate certificates (CDLA-Permissive-2.0), to complete chains servers send
             # without their intermediate, once a day (services/intermediate_certs.py).
             'refresh-intermediate-certs': {'task': 'refresh_intermediate_certs', 'schedule': 86400, 'options': {'queue': 'tip'}},
+            # Retire.js repository of JavaScript library flaws (Apache-2.0), once a day (services/js_libraries.py).
+            'refresh-js-libraries': {'task': 'refresh_js_libraries', 'schedule': 86400, 'options': {'queue': 'tip'}},
             # The icons of the brands scam pages copy: checked daily, learned again once a week (services/brand_icons.py).
             'learn-brand-icons': {'task': 'learn_brand_icons', 'schedule': 86400, 'options': {'queue': 'tip'}},
             # YARA Forge's malware rules: checked daily, downloaded again once a week (services/yara_forge.py; shadow mode).

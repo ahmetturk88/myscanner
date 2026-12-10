@@ -94,9 +94,20 @@ HACK_SIGNS = {
                      'A script on {url} reads card fields and sends data to {host}. Card-stealing code works like this.'),
     'code_after_page': ('Code added after the page',
                         'On {url}, a script sits after the end of the page. Injected code often ends up there.'),
+    'cloaking': ('It shows search engines something else',
+                 '{url} showed Google’s crawler spam or another site that visitors don’t see. Hacked sites hide spam this way.'),
     'search_redirect': ('It may send search visitors elsewhere',
                         'A script on {url} redirects visitors who arrive from a search engine. Hacked sites do this to send traffic to spam.'),
 }
+
+
+LIBRARY_NAMES = {'jquery': 'jQuery', 'jquery-ui': 'jQuery UI', 'jquery-migrate': 'jQuery Migrate', 'bootstrap': 'Bootstrap',
+                 'angularjs': 'AngularJS', 'vue': 'Vue', 'react': 'React', 'lodash': 'Lodash', 'moment.js': 'Moment.js',
+                 'handlebars': 'Handlebars', 'tinyMCE': 'TinyMCE', 'ckeditor': 'CKEditor', 'dompurify': 'DOMPurify'}
+
+
+def display_library(name):
+    return LIBRARY_NAMES.get(name, name)[:40]
 
 
 def _registrable(url):
@@ -106,6 +117,51 @@ def _registrable(url):
     except ValueError:
         return ''
     return split_host(host)[1] if host else ''
+
+
+GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
+BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+CLOAK_SECONDS = 12
+
+
+def _cloaking(session, url, deadline):
+    """[signs] from three reads of the start page: as us, as Google's crawler, and as a visitor from a Google search.
+
+    Hacked sites show spam only to search engines, or send only search visitors away, so the owner never sees it.
+    Only spam and the destination site are compared, never the rest of the page (sites legitimately serve
+    search engines a lighter page). Our server is not Google's, so a site that checks Google's addresses
+    won't show itself: no sign is not proof of none."""
+    from services.scam_content import gambling_site
+    from services.site_compromise import SPAM
+    from services.web_assessment import response_chain
+    seen = {}
+    for name, headers in (('plain', {}), ('bot', {'User-Agent': GOOGLEBOT}),
+                          ('search', {'User-Agent': BROWSER, 'Referer': 'https://www.google.com/'})):
+        if time.monotonic() >= deadline:
+            return []
+        try:
+            response, chain, _ = response_chain(session, url, deadline, headers=headers)
+        except Exception:
+            return []
+        if response is None:
+            return []
+        try:
+            text = ''
+            if 'html' in response.headers.get('Content-Type', '').lower() and response.status_code < 400:
+                soup = BeautifulSoup(response.content[:PAGE_LIMIT], 'html.parser')
+                text = ((soup.title.get_text(' ', strip=True) if soup.title else '') + ' ' + soup.get_text(' ', strip=True))[:200_000]
+        finally:
+            response.close()
+        final = chain[-1]['url']
+        seen[name] = {'site': _registrable(final), 'final': final,
+                      'spam': len(SPAM.findall(text)) + (5 if gambling_site(text, final) else 0)}
+    plain, bot, search = seen['plain'], seen['bot'], seen['search']
+    signs = []
+    if bot['site'] != plain['site'] or (bot['spam'] >= 5 and plain['spam'] == 0):
+        signs.append({'code': 'cloaking', 'host': (urlsplit(bot['final']).hostname or '')[:100]})
+    if search['site'] != plain['site']:
+        signs.append({'code': 'search_redirect', 'host': (urlsplit(search['final']).hostname or '')[:100]})
+    return signs
 
 
 def _robots(session, origin, deadline):
@@ -137,7 +193,7 @@ def crawl(start_url, budget=BUDGET_SECONDS, max_pages=MAX_PAGES, pause=PAUSE):
     site = _registrable(start_url)
     parts = urlsplit(start_url)
     origin = f'{parts.scheme}://{parts.netloc}'
-    result = {'policy': 'site-crawl-v1', 'pages': [], 'external': {}, 'downloads': [], 'skipped_by_robots': 0,
+    result = {'policy': 'site-crawl-v1', 'pages': [], 'external': {}, 'downloads': [], 'scripts': [], 'skipped_by_robots': 0,
               'contacts': {'phone_links': 0, 'email_links': 0, 'whatsapp_links': 0}, 'stopped': None}
     texts, seen = [], set()
     queue = deque([(start_url, 0)])
@@ -145,6 +201,7 @@ def crawl(start_url, budget=BUDGET_SECONDS, max_pages=MAX_PAGES, pause=PAUSE):
     with PublicHTTPSession(response_limit=PAGE_LIMIT, deadline=deadline) as session:
         session.headers.update({'User-Agent': USER_AGENT, 'Accept-Language': ACCEPT_LANGUAGE})
         robots = _robots(session, origin, deadline)
+        result['cloaking'] = _cloaking(session, start_url, min(deadline, time.monotonic() + CLOAK_SECONDS))
         while queue:
             if len(result['pages']) >= max_pages:
                 result['stopped'] = 'page_limit'
@@ -211,6 +268,13 @@ def crawl(start_url, budget=BUDGET_SECONDS, max_pages=MAX_PAGES, pause=PAUSE):
             schema = ' '.join(tag.get_text() for tag in soup.find_all('script', attrs={'type': 'application/ld+json'}, limit=20))[:200_000]
             if SHOP_SCHEMA.search(schema):
                 result['shop_schema_pages'] = result.get('shop_schema_pages', 0) + 1
+            for tag in soup.find_all('script', src=True, limit=100):  # addresses only; no script is downloaded
+                try:
+                    source = urljoin(final, str(tag.get('src')))[:500]
+                except ValueError:
+                    continue
+                if source not in result['scripts'] and len(result['scripts']) < 300:
+                    result['scripts'].append(source)
             if sum(len(t) for t in texts) < TEXT_LIMIT:
                 texts.append(f'{title} {text}')
             for anchor in soup.find_all(['a', 'area'], href=True, limit=600):
@@ -371,8 +435,15 @@ def assess(found, age_days=None, lookup=None, scan=None):
             malware_host = 'unavailable'
         if malware_host == 'matched' and (official_brand(site_host) or _registrable(pages[0]['url']) in FILE_PLATFORMS):
             malware_host = 'official'  # a brand's own platform or a file host (github.com…) holds other people's files
-    from services import site_compromise
+    from services import js_libraries, site_compromise
     hacked = site_compromise.findings(pages)
+    for sign in found.get('cloaking') or []:
+        if isinstance(sign, dict) and sign.get('code') in HACK_SIGNS and sign['code'] not in hacked:
+            hacked[sign['code']] = {'url': pages[0]['url'] if pages else '', 'facts': sign, 'pages': 1}
+    try:
+        libraries = js_libraries.check(found.get('scripts') or [])
+    except Exception:
+        libraries = {'status': 'unavailable', 'found': []}
     hidden_logins = [p['url'] for p in pages if p.get('password_form') and kit_path(p['url'])]
     gambling_pages = [p['url'] for p in pages if 'gambling' in (p.get('signals') or [])]
     downloads = []
@@ -396,6 +467,13 @@ def assess(found, age_days=None, lookup=None, scan=None):
     if malware_host == 'matched':
         finding('crawl_malware_host', 'warning', 'It spread malware recently',
                 'URLhaus, a public list run by abuse.ch, recorded links spreading malware on this site in the past 90 days. This is usually a sign of a hacked site.')
+    if libraries['found']:
+        first = libraries['found'][0]
+        more = len(libraries['found']) - 1
+        finding('crawl_old_library', 'info', 'It uses code with known security flaws',
+                f'{display_library(first["library"])} {first["version"]} has publicly known security flaws'
+                + (f', and {more} more libraries too.' if more > 1 else ', and 1 more library too.' if more == 1 else '.')
+                + ' If it is your site, update them.')
     for code, (title, sentence) in HACK_SIGNS.items():
         if code in hacked:
             item = hacked[code]
@@ -431,7 +509,7 @@ def assess(found, age_days=None, lookup=None, scan=None):
     evidence = {'policy': 'site-crawl-v1', 'pages_read': found.get('pages_read', 0), 'pages': found['pages'],
                 'external_sites': len(found['external']), 'links_checked': len(statuses) - len(pages[1:1 + WEB_RISK_INTERNAL]),
                 'web_risk': risk_status, 'local_lists': 'unavailable' if 'unavailable' in local else 'checked',
-                'malware_host': malware_host, 'hack_signs': {c: {'url': v['url'], 'pages': v['pages']} for c, v in hacked.items()},
+                'malware_host': malware_host, 'libraries': libraries, 'cloaking': found.get('cloaking') or [], 'hack_signs': {c: {'url': v['url'], 'pages': v['pages']} for c, v in hacked.items()},
                 'listed_links': listed, 'listed_pages': listed_pages, 'lookalike_links': lookalikes[:10],
                 'betting_links': betting[:10], 'hidden_logins': hidden_logins[:5], 'gambling_pages': gambling_pages[:10],
                 'downloads': downloads, 'downloads_found': len(found['downloads']), 'shop': shop,

@@ -54,6 +54,12 @@ class ShadowReportTests(unittest.TestCase):
         for private in ('private-shadow', 'Secret Bank', 'ab' * 32, '9001', '9003'):
             self.assertNotIn(private, text)
 
+    def test_reads_the_server_secrets_like_the_web_service(self):
+        with mock.patch.dict('os.environ', {'VPS_STACK': '1'}), mock.patch('scripts.vps_runtime.configure') as configure, \
+                mock.patch('sys.argv', ['shadow_report.py']), mock.patch('app.app', self.app), contextlib.redirect_stdout(io.StringIO()):
+            shadow_report.main()
+        configure.assert_called_once_with('web')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -277,7 +277,7 @@
         const id = await ensureContext();
         output.replaceChildren(typing());
         output.hidden = false;
-        const final = await stream(`/api/ai/contexts/${encodeURIComponent(id)}/explain`, {language: document.documentElement.lang === 'tr' ? 'tr' : 'en'}, (text) => {
+        const final = await stream(`/api/ai/contexts/${encodeURIComponent(id)}/explain`, {language: ['tr', 'ar'].includes(document.documentElement.lang) ? document.documentElement.lang : 'en'}, (text) => {
           status.textContent = '';
           renderExplanation(output, parseExplanation(text));
         });

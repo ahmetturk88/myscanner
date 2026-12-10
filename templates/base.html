@@ -25,11 +25,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+    {% if site_lang is defined and site_lang == 'ar' %}<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">{% endif %}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.dataTables.min.css">
     {% if request is defined %}<link rel="alternate" hreflang="en" href="{{ site_url }}{{ request.path }}?lang=en">
     <link rel="alternate" hreflang="tr" href="{{ site_url }}{{ request.path }}?lang=tr">
+    {% if site_languages is defined and 'ar' in site_languages %}<link rel="alternate" hreflang="ar" href="{{ site_url }}{{ request.path }}?lang=ar">{% endif %}
     <link rel="alternate" hreflang="x-default" href="{{ site_url }}{{ request.path }}">{% endif %}
     <link rel="icon" href="{{ url_for('static', filename='brand/myscanner-favicon.svg', v='20261016') }}" type="image/svg+xml">
     <link rel="icon" href="{{ url_for('static', filename='brand/myscanner-favicon-48.png', v='20261017') }}" type="image/png" sizes="48x48">
@@ -69,6 +71,10 @@
         .shell-lang-menu{display:none}
         .shell-nav-links>a,.shell-explore{white-space:nowrap}
         html[lang=tr] .shell-explore kbd{display:none}
+        /* Arabic: letters join, so no letter spacing; Arabic glyphs come from IBM Plex Sans Arabic. */
+        html[lang=ar]{--sans:'DM Sans','IBM Plex Sans Arabic',sans-serif;--mono:'Space Mono','IBM Plex Sans Arabic',monospace}
+        html[lang=ar] body *{letter-spacing:0!important}
+        html[lang=ar] .shell-explore kbd{display:none}
         @media(max-width:860px){.shell-account .shell-lang{display:none}.shell-lang-menu{display:flex;width:max-content;margin:4px 0 12px}}
         main{padding:80px 24px 0;min-height:calc(100vh - 200px);}
         @media(max-width:768px){main{padding-left:16px;padding-right:16px;}}
@@ -85,7 +91,7 @@
     window.MYSCANNER_AI_LOGIN = {{ url_for('login')|tojson }};
     window.MYSCANNER_AI_REGISTER = {{ url_for('register')|tojson }};</script>
     <link rel="stylesheet" href="{{ url_for('static', filename='ai_assistant.css', v='20261031-2') }}">
-    <script src="{{ url_for('static', filename='ai_assistant.js', v='20261130-1') }}" defer></script>{% endif %}
+    <script src="{{ url_for('static', filename='ai_assistant.js', v='20261210-1') }}" defer></script>{% endif %}
     <link rel="apple-touch-icon" href="{{ url_for('static',filename='brand/myscanner-apple-touch.png',v='20261016') }}">
     <link rel="stylesheet" href="{{ url_for('static',filename='icons.css',v='20261031-1') }}">
     <link rel="stylesheet" href="{{ url_for('static',filename='platform_shell.css',v='20261130-1') }}">

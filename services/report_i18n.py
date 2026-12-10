@@ -2,16 +2,17 @@
 
 The English builders (services/*_report_view.py) stay the single source of
 what a report says; this module only maps their finished sentences onto the
-catalog in services/i18n_tr.py. Codes (tone, state) and the scanned address
+catalogs in services/i18n_tr.py and services/i18n_ar.py. Codes (tone, state) and the scanned address
 (url.prefix/host/rest) are never translated, and text with no catalog entry is
 returned unchanged, so a missing entry shows English rather than nothing.
 """
 import copy
 import re
 
+from services.i18n_ar import AR
 from services.i18n_tr import TR
 
-CATALOGS = {'tr': TR}
+CATALOGS = {'tr': TR, 'ar': AR}
 TEXT_FIELDS = ('label', 'headline', 'summary', 'why_title', 'checked', 'share_text', 'not_visited', 'no_preview')
 TALLY_SEPARATOR = ' · '
 

@@ -113,6 +113,17 @@ class AlertTests(unittest.TestCase):
         self.assertIn('a change that needs your attention', outbox.sent[0]['subject'])
         self.assertIn('is on a threat list', outbox.sent[0]['text'])
 
+    def test_arabic_alerts_are_right_to_left_with_the_right_noun_forms(self):
+        self.workspace.alert_lang = 'ar'
+        db.session.commit()
+        self.event('registration_bad', 'bad', {'days': 3})
+        outbox = Outbox()
+        alerts.send_instant(self.domain, sender=outbox, now=T0)
+        self.assertIn('تغيير يحتاج إلى انتباهك', outbox.sent[0]['subject'])
+        self.assertIn('ينتهي النطاق خلال 3 أيام', outbox.sent[0]['text'])
+        self.assertIn('dir="rtl"', outbox.sent[0]['html'])
+        self.assertIn('border-right:3px', outbox.sent[0]['html'])
+
     # ------------------------------------------------------------------ digest
 
     def test_daily_digest_sends_everything_left_once(self):
@@ -173,6 +184,13 @@ class AlertTests(unittest.TestCase):
         client.post('/isletme/panel/settings', data={'csrf_token': token, 'alert_lang': 'en', 'daily_digest': 'on'})
         db.session.refresh(self.workspace)
         self.assertEqual((self.workspace.alert_lang, self.workspace.instant_alerts, self.workspace.daily_digest), ('en', False, True))
+        self.assertNotIn('value="ar"', page.get_data(as_text=True))  # offered on the Arabic site only
+        from flask import g
+        g.pop('site_language', None)  # this test keeps one app context open, so the page language would stick
+        self.assertIn('value="ar"', client.get('/isletme/panel?lang=ar').get_data(as_text=True))
+        client.post('/isletme/panel/settings', data={'csrf_token': token, 'alert_lang': 'ar'})
+        db.session.refresh(self.workspace)
+        self.assertEqual(self.workspace.alert_lang, 'ar')
         client.post('/isletme/panel/settings', data={'csrf_token': token, 'alert_lang': 'xx'})
         db.session.refresh(self.workspace)
         self.assertEqual(self.workspace.alert_lang, 'tr')

@@ -134,7 +134,7 @@
 
   <header class="bzp-head pg-reveal">
     <div>
-      <span class="pg-eyebrow"><span class="pg-live"></span>MyScanner İşletme · {{ workspace.name }}</span>
+      <span class="pg-eyebrow"><span class="pg-live"></span>{{ 'MyScanner للأعمال' if lang == 'ar' else 'MyScanner İşletme' }} · {{ workspace.name }}</span>
       <h1 style="font-size:clamp(34px,4.6vw,56px);margin-top:18px">{{ t.panel_title }} <span class="pg-pill" style="vertical-align:middle;font-size:14px">{{ t.pilot_badge }}</span></h1>
       <p>{{ t.panel_lead }}</p>
     </div>
@@ -320,7 +320,7 @@
       <label class="bzs-row"><input type="checkbox" name="instant_alerts" {{ 'checked' if workspace.instant_alerts }}><span>{{ t.instant_label }}</span></label>
       <label class="bzs-row"><input type="checkbox" name="daily_digest" {{ 'checked' if workspace.daily_digest }}><span>{{ t.digest_label }}</span></label>
       <div class="bzs-line"><label for="bzs-lang">{{ t.settings_lang }}</label>
-        <select class="pg-input" name="alert_lang" id="bzs-lang"><option value="tr" {{ 'selected' if workspace.alert_lang == 'tr' }}>Türkçe</option><option value="en" {{ 'selected' if workspace.alert_lang == 'en' }}>English</option></select>
+        <select class="pg-input" name="alert_lang" id="bzs-lang"><option value="tr" {{ 'selected' if workspace.alert_lang == 'tr' }}>Türkçe</option><option value="en" {{ 'selected' if workspace.alert_lang == 'en' }}>English</option>{% if lang == 'ar' or workspace.alert_lang == 'ar' %}<option value="ar" {{ 'selected' if workspace.alert_lang == 'ar' }}>العربية</option>{% endif %}</select>
         <button class="pg-btn primary" type="submit">{{ t.save }}</button></div>
     </form>
     <form method="post" action="{{ url_for('business.test_alert') }}" class="bzs-line" style="margin-top:16px">

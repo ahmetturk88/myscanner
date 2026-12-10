@@ -1,4 +1,4 @@
-"""Text for MyScanner İşletme (Business): the public page and the company workspace, in both languages.
+"""Text for MyScanner İşletme (Business): the public page and the company workspace, in Turkish, English and Arabic.
 
 Every promise here matches what the service really does or clearly says "coming".
 Nothing is sold: the service is free during early access.
@@ -717,3 +717,6 @@ CONTENT = {
         },
     },
 }
+
+from services.business_page_ar import CONTENT_AR  # noqa: E402  (Arabic lives in its own file)
+CONTENT['ar'] = CONTENT_AR

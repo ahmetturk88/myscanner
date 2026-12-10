@@ -15,8 +15,8 @@ NOTICE = 'business_notice'
 
 
 def _text():
-    # İşletme is written in Turkish and English only; other languages get the English text and reports.
-    lang = 'tr' if current_language() == 'tr' else 'en'
+    lang = current_language()
+    lang = lang if lang in business_page.CONTENT else 'en'
     return lang, business_page.CONTENT[lang]
 
 
@@ -247,7 +247,7 @@ def save_settings():
     if blocked:
         return blocked
     lang = request.form.get('alert_lang')
-    workspace.alert_lang = lang if lang in ('tr', 'en') else 'tr'
+    workspace.alert_lang = lang if lang in business_page.CONTENT else 'tr'
     workspace.instant_alerts = request.form.get('instant_alerts') == 'on'
     workspace.daily_digest = request.form.get('daily_digest') == 'on'
     name = ' '.join((request.form.get('company') or '').split())[:80]
@@ -316,11 +316,13 @@ def invite_member():
 def _send_invitation(workspace, member):
     import os
     from services.email_templates import action_email
-    words = (business_page.CONTENT.get(workspace.alert_lang) or business_page.CONTENT['tr'])['invite_mail']
+    text = business_page.CONTENT.get(workspace.alert_lang) or business_page.CONTENT['tr']
+    words = text['invite_mail']
     owner = current_user.email or current_user.username
     paragraphs = [p.format(owner=owner, workspace=workspace.name) for p in words['paragraphs']]
     link = os.getenv('BASE_URL', 'https://myscanners.com').rstrip('/') + url_for('business.accept_invitation', token=member.token)
-    html, plain = action_email(words['title'], words['greeting'], paragraphs, words['button'], link, words['note'])
+    html, plain = action_email(words['title'], words['greeting'], paragraphs, words['button'], link, words['note'],
+                               lang=text['lang'])
     try:
         from app import send_email
         return bool(send_email(member.email, words['subject'], plain, html))

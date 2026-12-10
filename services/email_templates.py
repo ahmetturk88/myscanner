@@ -2,7 +2,7 @@
 from html import escape
 
 
-def action_email(title, greeting, paragraphs, button_label=None, link=None, note=None, tone='#77dcff'):
+def action_email(title, greeting, paragraphs, button_label=None, link=None, note=None, tone='#77dcff', lang='en'):
     """Return (html, text) for a simple branded message with one optional button."""
     safe = lambda value: escape(str(value), quote=True)
     body = ''.join(f'<p style="margin:0 0 16px;color:#a9bbd2;font-size:15px;line-height:1.7">{safe(p)}</p>' for p in paragraphs)
@@ -13,7 +13,7 @@ def action_email(title, greeting, paragraphs, button_label=None, link=None, note
                   f'<p style="margin:0 0 6px;color:#7f93ad;font-size:12.5px">If the button does not work, paste this link into your browser:</p>'
                   f'<p style="margin:0 0 20px;color:#77dcff;font:12px Consolas,monospace;word-break:break-all">{safe(link)}</p>')
     footer_note = f'<p style="margin:20px 0 0;padding:14px 16px;border-radius:10px;background:#0b1626;border:1px solid #1f3348;color:#9fb3cb;font-size:13px;line-height:1.6">{safe(note)}</p>' if note else ''
-    html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>
+    html = f"""<!DOCTYPE html><html lang="{escape(lang)}" dir="{'rtl' if lang == 'ar' else 'ltr'}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>
 <body style="margin:0;padding:0;background:#070d18">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070d18;padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0e1828;border:1px solid #213650;border-radius:20px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">

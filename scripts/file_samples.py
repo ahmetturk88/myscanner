@@ -80,6 +80,26 @@ def rar(name, data):
     return b'Rar!\x1a\x07\x00' + header(0x73, 0, b'\0' * 6) + header(0x74, 0x8000, body) + data + header(0x7b, 0)
 
 
+def shortcut(target, arguments='', icon='', show=1):
+    """A Windows shortcut (MS-SHLLINK) to target with Unicode string data; it is never run."""
+    flags = 0x02 | 0x80 | (0x20 if arguments else 0) | (0x40 if icon else 0)
+    header = b'L\0\0\0' + bytes.fromhex('0114020000000000c000000000000046') + struct.pack('<II', flags, 0x20)
+    header += b'\0' * 24 + struct.pack('<IIII', 0, 0, show, 0) + b'\0' * 8
+    base = target.encode('cp1252') + b'\0'
+    volume = struct.pack('<IIII', 16, 3, 0x1234, 0) + b'\0'  # fixed drive, empty label
+    info_header = 0x1C
+    volume_at, base_at = info_header, info_header + len(volume)
+    suffix_at = base_at + len(base)
+    body = volume + base + b'\0'
+    info = struct.pack('<IIIIIII', info_header + len(body), info_header, 1, volume_at, base_at, 0, suffix_at) + body
+    strings = b''.join(struct.pack('<H', len(text)) + text.encode('utf-16-le') for text in (arguments, icon) if text)
+    return header + info + strings
+
+
+def script(text, encoding='utf-8'):
+    return text.encode(encoding)
+
+
 def samples():
     """(file name, bytes, expected verdicts)"""
     accessibility = 'android.permission.BIND_ACCESSIBILITY_SERVICE'

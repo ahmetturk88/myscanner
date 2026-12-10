@@ -394,6 +394,11 @@ class FileDeepAnalyzer:
                     result["actual_type"] = "zip"
                     result["mime_type"] = "application/zip"
                     result["description"] = "ZIP archive"
+            # Windows shortcut (MS-SHLLINK): header size 0x4C and the shell link class id.
+            elif file_content[:20] == b'L\x00\x00\x00\x01\x14\x02\x00\x00\x00\x00\x00\xc0\x00\x00\x00\x00\x00\x00F':
+                result["actual_type"] = "lnk"
+                result["mime_type"] = "application/x-ms-shortcut"
+                result["description"] = "Windows shortcut"
             # OLE (doc, xls, ppt old format)
             elif file_content[:8] == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1':
                 header = file_content[:200].decode('latin-1', errors='ignore')
@@ -469,6 +474,12 @@ class FileDeepAnalyzer:
             try:
                 file_content.decode('utf-8-sig')
                 result.update(actual_type='txt', mime_type='text/plain', description='UTF-8 text; language is inferred separately from the filename')
+            except UnicodeDecodeError:
+                pass
+        elif result['actual_type'] == 'unknown' and file_content[:2] in (b'\xff\xfe', b'\xfe\xff') and len(file_content) % 2 == 0:
+            try:  # Windows tools such as PowerShell save text as UTF-16 with a byte order mark.
+                if '\x00' not in file_content.decode('utf-16'):
+                    result.update(actual_type='txt', mime_type='text/plain', description='UTF-16 text; language is inferred separately from the filename')
             except UnicodeDecodeError:
                 pass
         result['detection_scope'] = 'Magic bytes, container directory or UTF-8 text; not execution or authenticity verification.'
@@ -1061,13 +1072,19 @@ class FileDeepAnalyzer:
                     metadata.pop('error', None)
                     metadata['coverage_status'] = 'assessed'
                     metadata['scope'] = 'Office macros inspected with olevba; nothing was executed.'
+            if inspection.get('format') in ('shortcut', 'script') and inspection.get('status') == 'assessed':
+                # The shortcut and script reader is the structural parser for these formats (script-inspection-v1).
+                if metadata.get('error') == 'No structural parser selected for the observed format':
+                    metadata.pop('error')
+                metadata['parser'] = ('Windows shortcut layout (MS-SHLLINK) read; nothing was executed.' if inspection['format'] == 'shortcut'
+                                      else 'Script read as text; encoded commands decoded; nothing was executed.')
 
         # 4. exiftool metadata (اختياري)
         exiftool_data = self.extract_metadata_via_exiftool(file_content, filename) if self.use_exiftool else {}
         
         # 5. المؤشرات (IoCs)
         # Compressed container bytes and member names are not decoded payload evidence.
-        patterns_apply = bool(file_type.get('is_executable') or file_type.get('is_office') or file_type.get('actual_type') == 'txt')
+        patterns_apply = bool(file_type.get('is_executable') or file_type.get('is_office') or file_type.get('actual_type') in ('txt', 'lnk'))
         iocs = self.extract_iocs(file_content) if patterns_apply else {key: [] for key in self.IOC_PATTERNS}
         if not patterns_apply and not file_type.get('is_pdf'):
             metadata['ioc_scope'] = PATTERN_SCOPE

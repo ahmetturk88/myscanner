@@ -188,6 +188,8 @@ def plain_file_report(report):
              'archive': 'Install apps only from Google Play, never from a link or a message.' if (inspection.get('row') or {}).get('result') == 'Android app' else None,
              'image': 'Check the QR code’s link with the URL scanner before you open it.' if (inspection.get('facts') or {}).get('qr_links') else None,
              'email': 'Don’t open attachments or links in this email unless you expected it.',
+             'shortcut': 'Don’t open shortcuts that come by email or download. Open documents from the app they belong to.',
+             'script': 'Don’t run scripts you didn’t write or ask for.',
              'html': 'Never type a password into a page that came as a file.' if (inspection.get('facts') or {}).get('password_fields') else None}.get(inspected)
     if first and not eicar:
         actions = [first] + [a for a in actions if a != first][:2]

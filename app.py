@@ -537,10 +537,12 @@ def robots_txt():
 
 @app.route('/sitemap.xml')
 def sitemap_xml():
-    # Each page in English and in Turkish (?lang=tr); see services/site_i18n.py.
+    # Each page in every public language (English without ?lang=); see services/site_i18n.py.
     from services.scam_guides import GUIDES
     pages = [url_for(name) for name in PUBLIC_PAGES] + [url_for('scam_guide', slug=guide['slug']) for guide in GUIDES]
-    urls = ''.join(f'<url><loc>{SITE_URL}{page}{suffix}</loc></url>' for page in pages for suffix in ('', '?lang=tr'))
+    from services.site_i18n import PUBLIC_LANGUAGES
+    suffixes = [''] + [f'?lang={code}' for code in PUBLIC_LANGUAGES if code != 'en']
+    urls = ''.join(f'<url><loc>{SITE_URL}{page}{suffix}</loc></url>' for page in pages for suffix in suffixes)
     body = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return Response(body, mimetype='application/xml')
 

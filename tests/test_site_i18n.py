@@ -58,15 +58,14 @@ class SiteLanguageTests(unittest.TestCase):
         body = self.client.get('/page', headers={'Accept-Language': 'tr-TR,tr;q=0.9,en;q=0.8'}).get_data(as_text=True)
         self.assertIn('Giriş yap', body)
 
-    def test_arabic_is_right_to_left_and_reachable_by_link_only_until_it_is_public(self):
+    def test_arabic_is_right_to_left_and_picked_from_the_browser(self):
         body = self.client.get('/page?lang=ar').get_data(as_text=True)
         self.assertIn('<html lang="ar" dir="rtl"', body)
         self.assertIn('<a href="/login">تسجيل الدخول</a>', body)
         self.assertIn('var label = "Sign in";', body)
-        # While Arabic is in review, an Arabic browser keeps English.
-        self.assertNotIn('ar', site_i18n.PUBLIC_LANGUAGES)
+        self.assertIn('ar', site_i18n.PUBLIC_LANGUAGES)
         fresh = make_app().test_client()
-        self.assertIn('Sign in</a>', fresh.get('/page', headers={'Accept-Language': 'ar-SA,ar;q=0.9'}).get_data(as_text=True))
+        self.assertIn('تسجيل الدخول</a>', fresh.get('/page', headers={'Accept-Language': 'ar-SA,ar;q=0.9'}).get_data(as_text=True))
 
     def test_report_summaries_in_json_are_translated_and_other_fields_kept(self):
         data = json.loads(self.client.get('/api/report?lang=tr').get_data(as_text=True))
@@ -126,9 +125,12 @@ class RealPagesTests(unittest.TestCase):
         self.assertIn('>العربية</a>', arabic)
         self.assertIn('الرئيسية', arabic)
         english = client.get('/?lang=en').get_data(as_text=True)
-        self.assertNotIn('>العربية</a>', english)  # still in review: only shown to whoever opened it
-        self.assertNotIn('hreflang="ar"', english)
-        self.assertNotIn('IBM+Plex+Sans+Arabic', english)
+        self.assertIn('>العربية</a>', english)  # public: in every page's switcher
+        self.assertIn('hreflang="ar"', english)
+        self.assertNotIn('IBM+Plex+Sans+Arabic', english)  # the Arabic font loads only for Arabic pages
+        sitemap = client.get('/sitemap.xml').get_data(as_text=True)
+        self.assertIn('/?lang=ar</loc>', sitemap)
+        self.assertIn('/scams/qr-code-scam?lang=ar</loc>', sitemap)
 
     def test_every_page_opens_in_every_language(self):
         import test_task_ownership  # noqa: F401

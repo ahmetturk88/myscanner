@@ -408,8 +408,8 @@ class MobileApiLanguageTests(unittest.TestCase):
         self.assertIn('Accept-Language', turkish.headers.get('Vary', ''))
         self.assertEqual(self.check(token, **{'Accept-Language': 'en-GB'}).json['plain']['headline'], 'This password is easy to guess')
 
-    def test_arabic_waits_until_it_is_public(self):
-        # The catalog is complete, but the app's own screens are not Arabic yet: no mixed Arabic and English screens.
+    def test_arabic_waits_for_the_app_update(self):
+        # Arabic is public on the site, but the app's own screens are not Arabic yet: no mixed Arabic and English screens.
         arabic = self.check(self.token(), **{'Accept-Language': 'ar-SA,ar;q=0.9'})
         self.assertEqual(arabic.status_code, 200)
         self.assertEqual(arabic.json['plain']['headline'], 'This password is easy to guess')

@@ -55,17 +55,55 @@ def _value(name, text, lang, depth):
     return translate(text, lang, depth + 1)
 
 
+# Arabic counted nouns: (one, two, 3-10, 11-99); 100, 200... take the plain singular.
+ARABIC_COUNTS = {
+    'يوم': ('يوم واحد', 'يومين', 'أيام', 'يومًا'),
+    'شهر': ('شهر واحد', 'شهرين', 'أشهر', 'شهرًا'),
+    'سنة': ('سنة واحدة', 'سنتين', 'سنوات', 'سنة'),
+    'ساعة': ('ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة'),
+    'دقيقة': ('دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة'),
+    'ثانية': ('ثانية واحدة', 'ثانيتين', 'ثوانٍ', 'ثانية'),
+}
+_ARABIC_COUNT = re.compile(r'(?<![\d,.])(\d[\d,]*) (' + '|'.join(ARABIC_COUNTS) + r')(?![\u064b-\u065f\w])')
+
+
+def _arabic_count(match):
+    digits, unit = match.groups()
+    number = int(digits.replace(',', ''))
+    one, two, few, many = ARABIC_COUNTS[unit]
+    if number == 1:
+        return one
+    if number == 2:
+        return two
+    rest = number % 100
+    if 3 <= rest <= 10:
+        return f'{digits} {few}'
+    if rest >= 11:
+        return f'{digits} {many}'
+    return f'{digits} {unit}'
+
+
+def arabic_counts(text):
+    """'3 يوم' -> '3 أيام', '15 يوم' -> '15 يومًا': the catalog writes '{n} يوم' and the number decides the form."""
+    return _ARABIC_COUNT.sub(_arabic_count, text)
+
+
 def translate(text, lang, _depth=0):
     """The catalog translation of one finished English sentence, or the sentence unchanged."""
     catalog = CATALOGS.get(lang)
     if not catalog or not isinstance(text, str) or not text or _depth > 3:
         return text
+    result = _translate(text, catalog, lang, _depth)
+    return arabic_counts(result) if lang == 'ar' and _depth == 0 else result
+
+
+def _translate(text, catalog, lang, depth):
     if text in catalog:
         return catalog[text]
     for pattern, _, target in TEMPLATES[lang]:
         match = pattern.fullmatch(text)
         if match:
-            values = {name: _value(name, value, lang, _depth) for name, value in match.groupdict().items()}
+            values = {name: _value(name, value, lang, depth) for name, value in match.groupdict().items()}
             return target.format(**values)
     return text
 

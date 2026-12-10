@@ -71,6 +71,32 @@ def _hides_code(call):
     return bool(re.search(r'https?://', text, re.I))
 
 
+def _after_page(html, site):
+    """The outside host (or 'inline') of code after </html> that the page itself doesn't use; '' when there is none.
+
+    Sloppy templates put their own analytics after </html> (seen on a big Turkish news site), so only code from a
+    host the page loads nowhere else, an outside frame, or scrambled inline code counts."""
+    from bs4 import BeautifulSoup
+    lower = html.lower()
+    end = lower.rfind('</html>')
+    if end == -1 or not re.search(r'<\s*(?:script|iframe)\b', lower[end + 7:]):
+        return ''
+    before, tail = lower[:end], BeautifulSoup(html[end + 7:end + 7 + 50_000], 'html.parser')
+    for tag in tail.find_all(['script', 'iframe'], limit=20):
+        source = str(tag.get('src') or '').strip()
+        if not source:
+            text = tag.get_text()[:20000]
+            if tag.name == 'script' and (OBFUSCATED.search(text) or HEX_ESCAPES.search(text) or MINER.search(text)):
+                return 'inline'
+            continue
+        host = (urlsplit(source if '//' in source else 'https://' + site + '/' + source).hostname or '').lower()
+        if not host or _registrable(host) == site:
+            continue
+        if tag.name == 'iframe' or _registrable(host) not in before:
+            return host[:100]
+    return ''
+
+
 def page_signs(soup, html, page_url):
     """[{'code', ...facts}] for one fetched page. Never raises for odd HTML."""
     try:
@@ -131,10 +157,9 @@ def _signs(soup, html, page_url):
         if outside:
             signs.append({'code': 'card_skimmer', 'host': outside[0][:100]})
 
-    lower = html.lower()
-    end = lower.rfind('</html>')
-    if end != -1 and re.search(r'<\s*(?:script|iframe)\b', lower[end + 7:]):
-        signs.append({'code': 'code_after_page'})
+    after = _after_page(html, site)
+    if after:
+        signs.append({'code': 'code_after_page', 'host': after})
 
     if SEARCH_REFERRER.search(code) and LOCATION.search(code):
         signs.append({'code': 'search_redirect'})

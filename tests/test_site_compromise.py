@@ -46,7 +46,11 @@ class SignTests(unittest.TestCase):
         self.assertIn('obfuscated_script', signs('<script>var s="' + '\\x41' * 250 + '"</script>'))
         self.assertEqual(signs('<script src="https://coinhive.com/lib/coinhive.min.js"></script>')['cryptominer']['name'], 'Coinhive')
         self.assertIn('search_redirect', signs('<script>if(document.referrer.indexOf("google")>-1){window.location="https://x.top"}</script>'))
-        self.assertIn('code_after_page', signs('<html><body>hi</body></html>\n<script src="https://evil.top/x.js"></script>'))
+        self.assertEqual(signs('<html><body>hi</body></html>\n<script src="https://evil.top/x.js"></script>')['code_after_page']['host'], 'evil.top')
+        # a sloppy template repeating its own analytics after </html> is not injected code
+        sloppy = ('<html><head><script src="https://www.googletagmanager.com/gtm.js"></script></head><body>hi</body></html>'
+                  '<script src="https://www.googletagmanager.com/gtm.js?id=2"></script><script src="/js/site.js"></script><script>ga("send")</script>')
+        self.assertNotIn('code_after_page', signs(sloppy))
 
     def test_character_codes_that_spell_an_email_link_are_not_scrambled_code(self):
         # turkiye.gov.tr hides its email address from spam robots this way: '<a href="mailto:...'

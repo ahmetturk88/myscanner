@@ -2459,3 +2459,6 @@ SITE_AR_PATTERNS = [
 
 # Standalone arrows ("Get started →") point the other way on right-to-left pages.
 MIRRORED = {'→': '←', '←': '→'}
+
+from services.i18n_site_ar_lab import LAB_AR  # noqa: E402  (Sandbox and vulnerability workspaces)
+SITE_AR.update(LAB_AR)

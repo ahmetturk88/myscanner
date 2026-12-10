@@ -16,7 +16,24 @@ PATTERNS = {
     'sequence': ('It contains a sequence', 'Runs like “abc” or “123” are easy to predict.'),
     'regex': ('It contains a familiar pattern', 'Things like a year are among the first guesses.'),
     'date': ('It contains a date', 'Birthdays and other dates are easy to guess.'),
+    'turkish': ('It uses common Turkish words', 'Team names, cities, first names and words like “şifre” are among the first guesses in Türkiye.'),
+    'personal': ('It contains your name or email', 'Anyone who knows you, or has your email address, tries these first.'),
 }
+
+
+def guess_time(log10_guesses):
+    """How long a guess model's estimate takes at 10,000 guesses a second (a stolen, properly hashed password database)."""
+    if not isinstance(log10_guesses, (int, float)) or isinstance(log10_guesses, bool):
+        return None
+    seconds = 10 ** min(float(log10_guesses), 30) / 1e4
+    for size, unit in ((60 * 60 * 24 * 365 * 100, None), (60 * 60 * 24 * 365, 'year'), (60 * 60 * 24 * 30, 'month'),
+                       (60 * 60 * 24, 'day'), (60 * 60, 'hour'), (60, 'minute'), (1, 'second')):
+        if seconds >= size:
+            if unit is None:
+                return 'Centuries'
+            n = int(seconds // size)
+            return f'{n} {unit}' + ('' if n == 1 else 's')
+    return 'Less than a second'
 
 
 def check(name, state, value):
@@ -88,6 +105,9 @@ def plain_password_report(result):
     ]
     if length is not None:
         checks.append(check('Length', 'warn' if length < 12 else 'ok', f'{length} characters'))
+    took = guess_time(local.get('guesses_log10')) if estimated else None
+    if took:
+        checks.append(check('Time to guess', 'warn' if rank < 3 else 'ok', took))
     return {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
             'url': {'prefix': '', 'host': 'Your password', 'rest': f' · {length} characters' if length else ''},
             'reasons': ordered(reasons), 'actions': actions, 'checks': checks, 'tally': tally(checks),

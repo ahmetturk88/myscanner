@@ -142,6 +142,13 @@ TOOLS_TR = {
     'Check Pwned Passwords with a hash prefix': "Pwned Passwords'ü hash önekiyle kontrol et",
     'Your input is sent over HTTPS to MyScanner for processing. It is not saved in the report. The breach lookup is on by default (untick it to skip) and sends only the first five SHA-1 hash characters to Have I Been Pwned. Avoid entering a real password on shared or untrusted devices.':
         "Girdiğin değer işlenmek üzere HTTPS ile MyScanner'a gönderilir ve rapora kaydedilmez. Sızıntı sorgusu varsayılan olarak açıktır (atlamak için işareti kaldır) ve Have I Been Pwned'e yalnızca SHA-1 hash'inin ilk beş karakterini gönderir. Paylaşılan ya da güvenmediğin cihazlarda gerçek şifreni girme.",
+    'Leak check by hash prefix': 'Hash önekiyle sızıntı kontrolü',
+    'Never leaves your device': 'Cihazından hiç çıkmaz',
+    'Your password is checked in this browser and never sent to MyScanner. The leak check (on by default; untick it to skip) sends only the first five characters of its SHA-1 hash directly to Have I Been Pwned. MyScanner receives only the results: the length, the strength estimate, the kinds of pattern and the leak count. Avoid entering a real password on shared or untrusted devices.':
+        "Şifren bu tarayıcıda kontrol edilir ve MyScanner'a hiç gönderilmez. Sızıntı kontrolü (varsayılan olarak açık; atlamak için işareti kaldır) Have I Been Pwned'e doğrudan yalnızca SHA-1 hash'inin ilk beş karakterini gönderir. MyScanner yalnızca sonuçları alır: uzunluk, güç tahmini, kalıp türleri ve sızıntı sayısı. Ortak veya güvenmediğin cihazlarda gerçek şifreni girme.",
+    'Generate memorable passphrase': 'Akılda kalan parola cümlesi oluştur',
+    'Both generators use this device’s cryptographic randomness. Generated passwords are not automatically submitted. No copy of your password is included in exported results.':
+        'İki oluşturucu da bu cihazın kriptografik rastgeleliğini kullanır. Oluşturulan şifreler otomatik gönderilmez. Dışa aktarılan sonuçlarda şifrenin kopyası yer almaz.',
     'Generate random password': 'Rastgele şifre oluştur',
     'Clear workspace': 'Çalışma alanını temizle',
     'Generator uses browser cryptographic randomness. Generated passwords are not automatically submitted. No copy of your password is included in exported results.':

@@ -1703,7 +1703,29 @@ def api_site_scan():
 @app.route('/password-check')
 @login_required
 def password_check():
-    return render_template('password_check.html')
+    # The person's own name and email name, so the check (run in their browser) can warn when the password contains them.
+    email = current_user.email if isinstance(getattr(current_user, 'email', None), str) else ''
+    hints = [h for h in (current_user.username, email.split('@')[0]) if isinstance(h, str) and len(h) >= 3]
+    return render_template('password_check.html', hints=hints)
+
+
+@app.route('/api/password-summary', methods=['POST'])
+@login_required
+def api_password_summary():
+    """The report for a password checked on the person's own device: we receive only the results
+    (length, strength estimate, pattern kinds, leak count), never the password or its hash. No AI."""
+    from services.password_analyzer import device_summary
+    from services.simple_report_view import plain_password_report
+    try:
+        result = device_summary(request.get_json(silent=True))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    failure = reserve_request_quota('password_check')
+    if failure is not None:
+        return failure
+    result['plain'] = plain_password_report(result)
+    log_activity(current_user.username, 'password_check', 'Checked password strength on the device')
+    return jsonify(result), 200, {'Cache-Control': 'no-store'}
 
 
 @app.route('/api/check-password', methods=['POST'])

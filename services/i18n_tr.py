@@ -1812,3 +1812,15 @@ TR.update({
     'Warning: this QR code is dangerous. MyScanner found a threat in it. Don’t scan it. Check QR codes free at https://myscanners.com':
         'Uyarı: bu QR kod tehlikeli. MyScanner içinde bir tehdit buldu. Taramayın. QR kodları ücretsiz kontrol edin: https://myscanners.com',
 })
+
+# Password check: Turkish and personal patterns, and the time to guess (simple_report_view.guess_time).
+TR.update({
+    'It uses common Turkish words': 'Yaygın Türkçe kelimeler içeriyor',
+    'Team names, cities, first names and words like “şifre” are among the first guesses in Türkiye.':
+        "Takım adları, şehirler, isimler ve “şifre” gibi kelimeler Türkiye'de ilk denenen tahminler arasındadır.",
+    'It contains your name or email': 'Adınızı veya e-postanızı içeriyor',
+    'Anyone who knows you, or has your email address, tries these first.': 'Sizi tanıyan ya da e-posta adresinizi bilen biri önce bunları dener.',
+    'Time to guess': 'Tahmin süresi', 'Less than a second': 'Bir saniyeden az', 'Centuries': 'Yüzyıllar',
+    '{n} second': '{n} saniye', '{n} seconds': '{n} saniye', '{n} minute': '{n} dakika', '{n} minutes': '{n} dakika',
+    '{n} hour': '{n} saat', '{n} hours': '{n} saat', '{n} month': '{n} ay', '{n} year': '{n} yıl',
+})

@@ -118,7 +118,8 @@ def plain_file_report(report):
         add('warn', 'The PDF contains code', 'Some forms use it, but malicious PDFs use it to run code or open websites.')
     if meta.get('has_actions') is True and not benign:
         add('warn', 'It does something when opened', 'The file is set to run an action automatically as soon as it is opened.')
-    if remote:
+    template = any(isinstance(f, dict) and f.get('title') == 'It loads a template from the internet' for f in inspection.get('findings') or [])
+    if remote and not template:  # the inspector names the template, which says more
         add('warn', 'It loads content from the internet', 'The document pulls in content from an outside address when it is opened.')
     if meta.get('has_path_traversal') is True:
         add('warn', 'The archive tries to escape its folder', 'Some names inside try to write files elsewhere on your device, a known attack trick.')
@@ -190,6 +191,7 @@ def plain_file_report(report):
              'email': 'Don’t open attachments or links in this email unless you expected it.',
              'shortcut': 'Don’t open shortcuts that come by email or download. Open documents from the app they belong to.',
              'script': 'Don’t run scripts you didn’t write or ask for.',
+             'onenote': 'Don’t click “View” or “Open” buttons in OneNote files that came by email.',
              'html': 'Never type a password into a page that came as a file.' if (inspection.get('facts') or {}).get('password_fields') else None}.get(inspected)
     if first and not eicar:
         actions = [first] + [a for a in actions if a != first][:2]

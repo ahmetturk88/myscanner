@@ -291,3 +291,88 @@ def inspect_shortcut(content):
                       'linked_sites': _hosts(seen['urls'])[:MAX_LIST]},
             'urls': seen['urls'], 'findings': findings, 'raises_review': review,
             'row': {'name': 'Shortcut target', 'state': 'warn' if review else 'info', 'result': result}}
+
+
+# ---------------------------------------------------------------- OneNote sections and virtual disks
+
+# FileDataStoreObject (MS-ONESTORE 2.6.13): a GUID, a 64-bit length, 12 reserved bytes, then the embedded file.
+ONENOTE_FILE = bytes.fromhex('e716e3bd65261145a4c48d4d0b7a9eac')
+MAX_EMBEDDED = 20
+RISKY_NAMES = re.compile(r'\.(exe|scr|com|pif|bat|cmd|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|hta|sct|lnk|msi|cpl|dll|jar|iso|img|vhdx?|chm)$', re.I)
+
+
+def _embedded_names(data):
+    """File names stored as UTF-16 text in a OneNote section."""
+    names = []
+    for match in re.finditer(rb'(?:[\x20-\x7e]\x00){3,120}', data[:50 * 1024 * 1024]):
+        text = match.group().decode('utf-16-le', 'replace')
+        if re.search(r'\.[A-Za-z0-9]{2,5}$', text) and not re.search(r'[\\/:*?"<>|]', text) and text not in names:
+            names.append(text)
+        if len(names) >= 200:
+            break
+    return names
+
+
+def _embedded_kind(blob):
+    """'program', 'shortcut', 'script' or None for an embedded file's bytes."""
+    if blob[:2] == b'MZ':
+        return 'program'
+    if is_shortcut(blob):
+        return 'shortcut'
+    if b'\x00' not in blob[:4096] or blob[:2] in (b'\xff\xfe', b'\xfe\xff'):
+        seen = behaviour(_script_text(blob))
+        if seen['download'] or seen['encoded'] or seen['obfuscation'] or seen['defender'] or seen['persist']:
+            return 'script'
+    return None
+
+
+def inspect_onenote(content):
+    data = content[:50 * 1024 * 1024]
+    blobs, at = [], data.find(ONENOTE_FILE)
+    while at >= 0 and len(blobs) < MAX_EMBEDDED:
+        try:
+            size = struct.unpack_from('<Q', data, at + 16)[0]
+        except struct.error:
+            break
+        start = at + 36
+        if 0 < size <= len(data) - start:
+            blobs.append(data[start:start + size])
+        at = data.find(ONENOTE_FILE, start + max(size, 0) if 0 < size <= len(data) - start else start)
+    names = [n for n in _embedded_names(data) if RISKY_NAMES.search(n)]
+    findings, urls, kinds = [], [], []
+    for blob in blobs:
+        kind = _embedded_kind(blob)
+        if not kind:
+            continue
+        kinds.append(kind)
+        inner = inspect_shortcut(blob) if kind == 'shortcut' else inspect_script(blob, 'txt') if kind == 'script' else None
+        if inner:
+            findings += [f for f in inner.get('findings') or [] if f['level'] == 'warn' and f not in findings]
+            urls += [u for u in inner.get('urls') or [] if u not in urls]
+    # A risky name alone may be page text ("run setup.exe"); it counts when a file that isn't a picture,
+    # PDF or Office document is embedded too.
+    media = (b'\x89PNG', b'\xff\xd8', b'GIF8', b'BM', b'%PDF', b'PK\x03\x04', b'\xd0\xcf\x11\xe0', b'RIFF', b'\x00\x00\x00')
+    hidden = bool(kinds) or (bool(names) and any(not blob.startswith(media) for blob in blobs))
+    if hidden:
+        shown = names[0][:120] if names else ''
+        findings.insert(0, _finding('warn', 'The notebook hides a program',
+                                    f'“{shown}” is hidden inside this OneNote page, usually behind a fake “Click to view” button. Opening it runs it.'
+                                    if shown else
+                                    'A program is hidden inside this OneNote page, usually behind a fake “Click to view” button. Opening it runs it.'))
+    elif blobs:
+        findings.append(_finding('info', 'It has attachments', 'The page holds embedded files; none of them is a program.'))
+    return {'format': 'onenote', 'status': 'assessed', 'policy': POLICY,
+            'facts': {'embedded_files': len(blobs), 'program_kinds': sorted(set(kinds)), 'risky_names': names[:MAX_LIST]},
+            'urls': urls[:200], 'findings': findings, 'raises_review': hidden,
+            'row': {'name': 'Embedded files', 'state': 'warn' if hidden else 'ok',
+                    'result': 'Program hidden' if hidden else 'No programs'}}
+
+
+def inspect_virtual_disk(content):
+    """A VHD or VHDX file: its contents are not opened here."""
+    return {'format': 'virtual_disk', 'status': 'assessed', 'policy': POLICY,
+            'facts': {'kind': 'vhdx' if content[:8] == b'vhdxfile' else 'vhd'}, 'urls': [],
+            'findings': [_finding('warn', 'It is a virtual disk',
+                                  'Virtual disks are almost never sent to people. Scammers use them to hide programs from email filters. '
+                                  'We can’t look inside this one.')],
+            'raises_review': True, 'row': {'name': 'Disk contents', 'state': 'warn', 'result': 'Not opened'}}

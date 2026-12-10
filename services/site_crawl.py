@@ -314,8 +314,13 @@ def assess(found, age_days=None, lookup=None, scan=None):
 
     # Outside links: names that copy a brand, betting sites, then Google for the most suspicious ones.
     lookalikes, betting, others = [], [], []
+    from services.domain_reputation import official_brand
+    first = next((p['url'] for p in found['pages'] if p.get('url')), '')
+    own = official_brand((urlsplit(first).hostname or '').lower()) if first else None
     for host, links in found['external'].items():
         brand = impersonation(links[0])
+        if brand and brand == own:
+            brand = None  # a brand's own site linking to its other domains (akbanklab.com, turkcell.li…)
         if brand:
             lookalikes.append({'host': host, 'brand': brand, 'url': links[0]})
         elif gambling_site('', links[0]):

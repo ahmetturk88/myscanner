@@ -203,9 +203,11 @@ def assess(report, resolve=None):
     mail = mail_security(domain, resolve)
 
     copied = []
+    from services.domain_reputation import official_brand
+    own = official_brand(host) if host else None
     for item in observed.get('outside_scripts') or []:
         brand = impersonation(item['url'])
-        if brand:
+        if brand and brand != own:  # a brand's own site may load code from its other domains
             copied.append({'host': item['host'], 'brand': brand})
     if copied:
         finding('script_lookalike', 'warning', 'It loads code from a copied address',

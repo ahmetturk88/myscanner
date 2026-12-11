@@ -27,6 +27,8 @@ MAX_LINKS = 3
 # ------------------------------------------------------------------ 1. personal data
 
 _MASKS = (
+    # A Turkish IBAN as a screenshot reads it: an O for a 0 ("TROO 0000…"), wrapped onto the next line.
+    ('iban', re.compile(r'\bTR[\dOo]{2}(?:\s?[\dOo]{4}){5}(?:\s?[\dOo]{1,2})?(?![\w])'), '[IBAN]'),
     ('iban', re.compile(r'\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,4})?\b'), '[IBAN]'),
     ('card', re.compile(r'\b(?:\d[ -]?){13,19}\b'), '[card number]'),
     ('email', re.compile(r'\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b'), '[email]'),
@@ -93,7 +95,7 @@ def redact(text):
         else:
             text, n = pattern.subn(label, text)
         if n:
-            counts[kind] = n
+            counts[kind] = counts.get(kind, 0) + n
     return text, counts
 
 
@@ -131,7 +133,9 @@ def find_links(text, limit=10):
 
 
 def as_url(link):
-    return link if re.match(r'^https?://', link, re.I) else 'http://' + link
+    # A bare "site.com/path" is tried over HTTPS first, as browsers do now: most sites have it, and an http:// guess
+    # makes a real site look like it has no secure connection.
+    return link if re.match(r'^https?://', link, re.I) else 'https://' + link
 
 
 def defang(link):
@@ -150,12 +154,13 @@ SIGNALS = (
                     r'(?:share|forward|tell me) (?:the|that|your) code|'
                     r'(?:أرسل|ارسل|ابعت|ابعتلي|أعطني)\w*\s+(?:لي\s+)?(?:الرمز|الكود|رمز|كود)|(?:الرمز|الكود) (?:اللي|الذي) وصل'),
     ('secret', 2, r'şifre|parola|doğrulama kodu|onay kodu|tek kullanımlık|sms kodu|kart bilgi|cvv|\bpin\b|password|'
-                  r'verification code|one[- ]time code|card details|كلمة (?:السر|المرور)|رمز التحقق|الرمز'),
+                  r'verification code|one[- ]time code|card details|كلمة (?:السر|المرور)|رمز التحقق|(?<!امسح )(?<!مسح )الرمز(?!\s*(?:الشريطي|QR|المربع))'),
     ('payment', 2, r'\biban\b|\[IBAN\]|ödeme yap|ödeme hazırla|ödeyin|ödeyiniz|\d[\d.,]*\s?(?:tl|₺|lira)\b[^.\n]{0,20}(?:gönder|yolla|öde)|'
                    r'para (?:gönder|yolla|at)|send (?:me )?(?:\$|€|£)?\d|ücret(?:i)? öde|gümrük (?:vergisi|ücreti)|ek ücret|hizmet bedeli|'
                    r'pay (?:a|the) fee|customs fee|transfer (?:the )?money|ادفع|رسوم|تحويل'),
-    ('account', 2, r'hesab(?:ınız|iniz)?\s+(?:askıya|bloke|kapatıl|dondurul|kısıtlan)|kartınız\s+(?:bloke|iptal)|'
-                   r'account (?:has been )?(?:suspended|locked|blocked)|unusual activity|şüpheli işlem|suspicious transaction|تم (?:إيقاف|تعليق) حسابك'),
+    ('account', 2, r'hesab\w*\s+(?:askıya|bloke|kapatıl|dondurul|kısıtlan)|kartınız\s+(?:bloke|iptal)|olağan ?dışı (?:bir )?(?:giriş|işlem|erişim)|'
+                   r'account (?:has been |will be )?(?:suspended|locked|blocked|closed)|unusual (?:activity|sign-?in|login)|şüpheli işlem|'
+                   r'suspicious transaction|(?:تم|سيتم) (?:إيقاف|تعليق|إغلاق|قفل) حسابك|نشاط غير (?:عادي|معتاد)|تسجيل دخول غير (?:عادي|معتاد)'),
     ('prize', 2, r'kazandınız|ödül|hediye çeki|çekiliş|ücretsiz (?:iphone|telefon)|you(?:\'ve| have)? won|prize|'
                  r'gift card|ربحت|جائزة|فزت'),
     ('parcel', 1, r'kargo(?:nuz)?|paket(?:iniz)?|teslimat|adres(?:iniz)? (?:eksik|hatalı)|gönderiniz|gönderiye|\bgönderi\b|\bptt\b|\baras kargo|yurtiçi|'
@@ -164,8 +169,11 @@ SIGNALS = (
                 r'trafik cezası|trafik cezasi|\bicra\b|haciz|unpaid (?:toll|fine|bill)|traffic fine|toll (?:fee|violation)|'
                 r'مخالفة مرور|غرامة|دين مستحق'),
     ('refund', 1, r'iade|e-?devlet|vergi iadesi|sgk|tazminat|refund|tax return|استرداد'),
-    ('urgent', 1, r'son gün|hemen|acil|24 saat|bugün içinde|aksi halde|kapatılacak|iptal edilecek|urgent|immediately|'
-                  r'within 24 hours|last chance|عاجل|فوراً|خلال 24'),
+    ('urgent', 1, r'son gün|hemen|acil|\b\d{1,2} saat içinde|24 saat|bugün içinde|aksi halde|kapatılacak|iptal edilecek|askıya alınacak|'
+                  r'urgent|immediately|within \d{1,2} hours|last chance|عاجل|فوراً|فورا|خلال \d{1,2} ساعة|خلال 24'),
+    # "Update / confirm your details": the usual way into a fake login or card page.
+    ('update_info', 1, r'bilgileri\w*\s+(?:\S+\s+){0,4}?(?:güncelle|doğrula|onayla)|(?:update|verify|confirm) your (?:account|details|information|info|data)|'
+                       r'(?:حدّث|حدث|تحديث|أكّد|أكد|تأكيد) (?:بيانات|معلومات)'),
     ('call', 1, r'\b(?:arayın|arayınız|arayiniz|arayin)\b|call (?:us|this number|the number|now|back)|اتصل (?:بنا|على|بالرقم)'),
     ('click', 1, r'tıkla(?:yın|yınız)?|linke gir|bağlantıya|click (?:here|the link)|اضغط|انقر'),
     # Strangers' romance and "someone near you" lures, fake voice notes and location shares (sextortion, dating scams).
@@ -204,6 +212,8 @@ SIGNAL_TEXT = {
     'parcel': ('Talks about a parcel', 'Fake delivery notices are the most common scam text in Türkiye.'),
     'refund': ('Promises a refund', 'Fake e-Devlet, tax and insurance refunds are a common lure.'),
     'urgent': ('Puts you under time pressure', '“Today only” and “or your account will be closed” are pressure tactics.'),
+    'update_info': ('Asks you to update or confirm your details',
+                    'Real companies don’t ask you to update your details through a message. Open their app or site yourself.'),
     'call': ('Asks you to call a number', 'Scammers often skip links and ask you to call, then talk you into a code or a transfer.'),
     'click': ('Pushes you to tap a link', 'The message is built around getting you to open the link.'),
     'romance': ('A stranger’s friendly or romantic lure', 'Messages from strangers who want to meet or show you photos are a common way into blackmail and dating scams.'),
@@ -219,7 +229,9 @@ SIGNAL_TEXT = {
 
 
 WEIGHT = {key: weight for key, weight, _ in SIGNALS} | {'auth_fail': 2, 'sender_fake': 4, 'sender_lookalike': 2, 'random_subdomains': 2,
-                                                         'premium_number': 2, 'odd_number': 1}
+                                                         'premium_number': 2, 'odd_number': 1, 'sender_freemail': 2}
+SIGNAL_TEXT['sender_freemail'] = ('A company writing from a free email address',
+                                  'It claims to be a known company but comes from a free mailbox (Gmail, Hotmail and the like). Real companies send from their own domain.')
 SIGNAL_TEXT['premium_number'] = ('Asks you to call a premium-rate number', 'Calls to 0900 numbers cost a lot per minute: the call itself is the scam.')
 SIGNAL_TEXT['odd_number'] = ('A company that wants you to call an odd number',
                              'It claims to be a bank or a company but gives a mobile or foreign number. Use the number on the official site.')
@@ -257,6 +269,8 @@ _DONT_SHARE = re.compile(r'kimseyle paylaşma|paylaşmayın|paylasmayin|paylaşm
 
 
 def find_signals(text):
+    # Read as one line: a screenshot's text is cut wherever the bubble wraps, so "لا" and "تشارك" can land on two lines.
+    text = re.sub(r'\s+', ' ', text or '')
     found = [key for key, _, pattern in _SIGNAL_RE if pattern.search(text)]
     if 'secret' in found and 'code_ask' not in found and _DONT_SHARE.search(text):
         found = [k for k in found if k != 'secret'] + ['code_notice']  # a real code message, not a request
@@ -269,8 +283,15 @@ def is_code_notice(signals):
 
 # ------------------------------------------------------------------ 3. links against threat lists
 
-def check_link(link, analyzer):
-    """{'link', 'shown', 'state': bad|warn|ok|na, 'notes': [...]}: lists and URL tricks only; the link is never visited."""
+# URL tricks too common in real addresses to count against a link on their own: "login", "account" or "update" in a
+# path, and any hyphenated word ("gift-claim.") read as a random name.
+WEAK_TRICKS = {'Suspicious keywords', 'Long random subdomain'}
+MISSING = 'this site does not exist'
+
+
+def check_link(link, analyzer, dns=None):
+    """{'link', 'shown', 'state': bad|warn|ok|na, 'notes': [...]}: lists and URL tricks only; the link is never visited.
+    `dns(host)` ('found' / 'not_found' / 'unknown') says whether the site's name exists at all."""
     url = as_url(link)
     host = (urlparse(url).hostname or '').lower()
     notes, state = [], 'ok'
@@ -278,9 +299,9 @@ def check_link(link, analyzer):
         notes.append('short link: the real address is hidden')
         state = 'warn'
     try:
-        tricks = analyzer.check_phishing_indicators(url)
-        if tricks.get('issues'):
-            notes += [str(i) for i in tricks['issues'][:2]]
+        tricks = [str(i) for i in analyzer.check_phishing_indicators(url).get('issues') or [] if str(i) not in WEAK_TRICKS]
+        if tricks:
+            notes += [t for t in tricks if 'shortener' not in t.lower() or not notes][:2]
             state = 'warn'
     except Exception:
         pass
@@ -300,7 +321,16 @@ def check_link(link, analyzer):
         state = 'official'  # the real company's own address (a listed one is still 'bad' above)
     elif state == 'ok' and not answered:
         state = 'na'
-    return {'link': link, 'shown': defang(link), 'host': host, 'state': state, 'notes': notes[:3]}
+    result = {'link': link, 'shown': defang(link), 'host': host, 'state': state, 'notes': notes[:3]}
+    if state != 'bad' and dns is not None and host not in SHORTENERS:
+        try:
+            missing = dns(host) == 'not_found'  # DNS itself says the name doesn't exist; a slow lookup is not that
+        except Exception:
+            missing = False
+        if missing:
+            # Nothing can open there now: not "no threat found", which reads as safe.
+            result.update(state='na', missing=True, notes=[MISSING] + notes[:2])
+    return result
 
 
 # ------------------------------------------------------------------ 4. the reviewer (services.message_ai)
@@ -381,6 +411,7 @@ ASKS = (
     ('id_request', 'Send a photo of your ID'),
     ('secret', 'Give a password, code or card details'),
     ('payment', 'Send money or pay a fee'),
+    ('update_info', 'Give personal details'),
     ('call', 'Call a number'),
     ('click', 'Tap a link'),
 )
@@ -422,7 +453,7 @@ SHARE = {
                'official app, never through the link. Check messages free at https://myscanners.com',
 }
 LURES = ('parcel', 'debt', 'refund', 'prize', 'account', 'romance', 'voice', 'location', 'job_offer', 'new_number')
-PUSHES = ('payment', 'urgent', 'click', 'secret', 'hidden_cta')
+PUSHES = ('payment', 'urgent', 'click', 'secret', 'hidden_cta', 'update_info')
 
 
 def rule_tone(signals, links, found=None):
@@ -452,7 +483,7 @@ def rule_tone(signals, links, found=None):
 
 # Proof that doesn't rest on reading words: a link that hides or imitates, a sender that lies about who it is, the
 # receiving server's failed checks, a premium-rate number, or someone asking for the code sent to your phone.
-HARD = {'sender_fake', 'sender_lookalike', 'auth_fail', 'premium_number', 'random_subdomains', 'code_ask'}
+HARD = {'sender_fake', 'sender_lookalike', 'sender_freemail', 'auth_fail', 'premium_number', 'random_subdomains', 'code_ask'}
 
 
 def hard_evidence(signals, links):
@@ -461,7 +492,7 @@ def hard_evidence(signals, links):
 
 # The message asks the reader to do something: pay, hand over a password, a code or an ID, call, tap, hurry. A message that
 # only talks about parcels and prizes (a warning about scams, news) asks for nothing.
-ASKS_SIGNALS = {'payment', 'secret', 'code_ask', 'id_request', 'call', 'click', 'urgent', 'hidden_cta'}
+ASKS_SIGNALS = {'payment', 'secret', 'code_ask', 'id_request', 'call', 'click', 'urgent', 'hidden_cta', 'update_info'}
 # Asks that the review can't wave away: money, a password or card, a code, an ID.
 GIVES = {'payment', 'secret', 'code_ask', 'id_request'}
 
@@ -507,6 +538,10 @@ PENDING = ('queued', 'running')
 
 def merge_scan(link, status, verdict):
     """Fold the full scan of a link (isolated browser, saved report) into its quick lookup. The worse one wins."""
+    if link.get('missing') and link['state'] != 'bad':
+        if FULL_SCAN.get(verdict) == 'bad' and status not in PENDING and status != 'error':
+            link['scan_verdict'], link['state'] = verdict, 'bad'
+        return link  # a site that doesn't exist stays "doesn't exist", never "no threat found"
     if status in PENDING:
         if link['state'] != 'bad':
             link['state'] = 'scanning'
@@ -606,24 +641,52 @@ def _host(link):
 
 def _lookups(found, analyzer):
     own = None
+    dns = getattr(analyzer, 'host_dns_status', None)  # tests pass their own; never a real lookup there
     if found and analyzer is None:
         import time
-        from services.url_analyzer import URLDeepAnalyzer
+        from services.url_analyzer import URLDeepAnalyzer, host_dns_status
         analyzer = own = URLDeepAnalyzer()
+        dns = getattr(analyzer, 'host_dns_status', None) or host_dns_status
         if hasattr(analyzer.session, 'set_deadline'):
             analyzer.session.set_deadline(time.monotonic() + 30)  # the whole lookup, all links together
     try:
-        return [check_link(link, analyzer) for link in found]
+        return [check_link(link, analyzer, dns) for link in found]
     finally:
         if own is not None:
             own.session.close()
 
 
-def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None, previous=None):
+# Free mailboxes: a person may write from one, a company never does.
+FREE_MAIL = {'gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.com.tr', 'outlook.com', 'outlook.com.tr', 'live.com',
+             'msn.com', 'yahoo.com', 'yahoo.com.tr', 'yandex.com', 'yandex.com.tr', 'yandex.ru', 'mail.ru', 'icloud.com',
+             'me.com', 'aol.com', 'gmx.com', 'gmx.de', 'proton.me', 'protonmail.com', 'zoho.com', 'mynet.com'}
+_ADDRESS = re.compile(r'\b[\w.+-]+@((?:[\w-]+\.)+[a-z]{2,})\b', re.I)
+
+
+def seen_sender_domain(text):
+    """The domain of the first email address in a screenshot: in a mail app that is the sender, shown above the
+    reader's own. Only the part after @ is kept, and it never leaves our server."""
+    match = _ADDRESS.search(re.sub(r'-\s*\n\s*', '-', text or ''))  # "destek@musteri-" / "hizmet.com" on two lines
+    return match.group(1).lower().rstrip('.') if match else None
+
+
+def _letters_only(value):
+    return re.sub(r'[\W_]', '', (value or '').translate(_SQUASH).lower())
+
+
+def named_in(name, text):
+    """Whether a sender name is really written in the message ("OTO PARK" in "OTOPARK"): the reviewer may not invent one."""
+    name = _letters_only(name)
+    return len(name) >= 2 and name in _letters_only(text)
+
+
+def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None, previous=None, qr=()):
     """Read the message: masking, signs, quick link lookups and the reviewer's answer. Returns the state build()
-    needs; it holds only the masked text, never the original or the image."""
+    needs; it holds only the masked text, never the original or the image. `qr` is what QR codes in the picture
+    hold (already added to the text), so their links can be marked."""
     from services import message_ai
     text = (text or '').strip()[:MAX_TEXT]
+    sender_domain = None if email else seen_sender_domain(text)
     # From the original: masking must not change an address that gets checked. One link per site is looked up.
     sites = by_site(find_links(text, limit=30))
     found = [first for first, _, _ in sites]
@@ -634,6 +697,8 @@ def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None,
         signals.append('premium_number')
     if numbers and any(n['kind'] in ('abroad', 'mobile') for n in numbers) and set(signals) & {'bank', 'account', 'parcel', 'debt'}:
         signals.append('odd_number')  # a "bank" or "courier" that wants you to call a mobile or foreign number
+    # Before tidying: a price line ("1.299,90 TL") is mostly digits and would be dropped.
+    shop_page = not email and bool(_SHOP.search(masked) or (_PRICE.search(masked) and _SHOP_WORDS.search(masked)))
     masked = tidy(masked)
     auth = (email or {}).get('auth') or {}
     if any(auth.get(k) in ('fail', 'softfail', 'permerror') for k in ('spf', 'dkim', 'dmarc')):
@@ -662,6 +727,15 @@ def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None,
         opinion = message_ai.review(masked, evidence, language, image=image, ask=ask)
     if opinion and email:
         opinion['hidden_link'] = False  # the original email's links are the real ones
+    if opinion and opinion['claimed_sender'] and not named_in(opinion['claimed_sender'], text + ' ' + ((email or {}).get('sender_name') or '')):
+        opinion['claimed_sender'] = None  # a name the reviewer guessed or translated ("government"), not one in the message
+    if opinion and sender_domain and opinion['claimed_sender'] and opinion['is_message']:
+        # The address in the screenshot against the company the message claims to be: same check as an email file.
+        claim = sender_check(opinion['claimed_sender'], sender_domain)
+        if claim:
+            signals.append(claim)
+        elif sender_domain in FREE_MAIL and known_sender(opinion):
+            signals.append('sender_freemail')
     if opinion:
         # A link on a threat list is kept whatever the reviewer says. Otherwise a web page or an app screen has no
         # message links, and an address the reviewer names as not part of the message (the browser's address bar,
@@ -676,8 +750,12 @@ def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None,
             extra = [l for l in opinion['visible_links'] if _LINKISH.match(l) and _host(l) not in seen and _host(l) not in ignored]
             found += extra
             links += _lookups(extra[:max(0, MAX_LINKS - len(links))], analyzer)
+    qr = [str(c).lower() for c in qr or () if c]
+    for link in links:
+        if any(link['link'].lower() in code for code in qr):
+            link['from_qr'] = True
     return {'lang': language, 'masked': masked, 'masked_counts': masked_counts, 'signals': signals,
-            'found': len(found), 'links': links[:MAX_LINKS], 'opinion': opinion,
+            'found': len(found), 'links': links[:MAX_LINKS], 'opinion': opinion, 'sender_domain': sender_domain, 'shop_page': shop_page,
             'email': {'sender_name': email.get('sender_name'), 'sender_domain': email.get('sender_domain'), 'sender_checks': auth,
                       'attachments_not_opened': email.get('attachments', 0)} if email else None,
             'previous': previous or None, 'numbers': numbers,
@@ -697,6 +775,8 @@ def refresh_review(state, ai=None):
         evidence['original_email'] = state['email']
     again = message_ai.review(state['masked'], evidence, state['lang'], ask=ask)
     if again and again['is_message']:
+        if again['claimed_sender'] and not named_in(again['claimed_sender'], state['masked'] + ' ' + ((state.get('email') or {}).get('sender_name') or '')):
+            again['claimed_sender'] = None
         again['visible_links'], again['hidden_link'] = state['opinion']['visible_links'], state['opinion']['hidden_link']
         again['spam_folder'] = state['opinion']['spam_folder']
         state['opinion'] = again
@@ -708,8 +788,10 @@ PLAYBOOK = (
     ('code', ('code_ask', 'secret', 'code_notice'), ('code', 'password', 'code_theft'),
      'Never share the code with anyone, even someone who says they work for the bank, the police or WhatsApp.'),
     ('friend', ('new_number',), (), 'Call the person on their old number, or ask something only they would know, before sending any money.'),
-    ('bank', ('bank', 'account'), ('bank', 'account_block'),
+    ('bank', ('bank',), ('bank',),
      'Don’t call the number in the message. Open your bank’s own app, or call the number on the back of your card.'),
+    ('account', ('account', 'update_info'), ('account_block',),
+     'Don’t use the button or link in the message. Open the app, or type the site’s address yourself, and check your account there.'),
     ('courier', ('parcel',), ('parcel', 'shopping'),
      'Don’t pay any delivery fee from the message. Open the courier’s own site or app yourself and enter your tracking number.'),
     ('state', ('debt', 'refund'), ('government', 'debt_fine', 'refund'),
@@ -767,6 +849,8 @@ CHECKED_AS = {
            'review': 'smart review', 'private': 'private check', 'rules': 'our checks only'},
     'tr': {'image': 'Ekran görüntüsü', 'email': 'E-posta', 'text': 'Metin', 0: 'bağlantı yok', 1: '1 bağlantı', 'n': '{n} bağlantı',
            'review': 'akıllı inceleme', 'private': 'gizli kontrol', 'rules': 'yalnızca kontrollerimiz'},
+    'ar': {'image': 'لقطة شاشة', 'email': 'بريد إلكتروني', 'text': 'نص', 0: 'بلا روابط', 1: 'رابط واحد', 2: 'رابطان',
+           'n': '{n} روابط', 'many': '{n} رابطًا', 'review': 'مراجعة ذكية', 'private': 'فحص خاص', 'rules': 'فحوصنا فقط'},
 }
 _NAMED = {key for key, *_ in VERIFY} - {'hgs', 'fine', 'court', 'state', 'parcel', 'bank'}
 
@@ -775,7 +859,7 @@ def checked_as(state, found, opinion):
     """('Screenshot · 1 link', ' · smart review') in the reader's language."""
     words = CHECKED_AS.get(state.get('lang'), CHECKED_AS['en'])
     source = words['email'] if state.get('email') else words['image'] if state.get('shown_text') else words['text']
-    count = words[found] if found in (0, 1) else words['n'].format(n=found)
+    count = words[found] if found in words else words['many' if 'many' in words and found > 10 else 'n'].format(n=found)
     mode = words['private'] if state.get('private') else words['review'] if opinion else words['rules']
     return f'{source} · {count}', f' · {mode}'
 
@@ -798,10 +882,43 @@ THIN_ACTIONS = ['Check that the text we read is the whole message, and correct i
 THIN_LETTERS = 20  # letters in words (services.message_ocr.letters): fewer from a screenshot is too little to judge
 NOT_MESSAGE = ('NO MESSAGE FOUND', 'We couldn’t find a message in this image',
                'It looks like a web page or an app screen, not a message someone sent you. Send a screenshot of the SMS, chat or email itself.')
+# A shop's own page: fake shops look just like real ones, so a picture of one is never "no signs found".
+SHOP_PAGE = ('A SHOP OR AN AD', 'This looks like a shop or an ad',
+             'A screenshot can’t show whether a shop is real: fake shops look just like real ones. Check the shop’s web address with our link check before you pay.')
+SHOP_ACTIONS = ['Check the shop’s web address with our link check before you pay.',
+                'Pay by card or with buyer protection, never by bank transfer (IBAN) to a shop you don’t know.',
+                'Look for the shop’s reviews on other sites, not only on its own page.']
+_SHOP = re.compile(r'sepete (?:ekle|at)|add to (?:cart|basket|bag)|أضف (?:إلى|الى) (?:السلة|العربة|سلة)|إضافة إلى السلة', re.I)
+# A price next to a shop's usual promises: a product page even when its "add to cart" button wasn't read.
+_PRICE = re.compile(r'\d{1,3}(?:[.,]\d{3})*[.,]\d{2}\s?(?:TL|₺)|₺\s?\d', re.I)
+_SHOP_WORDS = re.compile(r'ücretsiz kargo|kargo bedava|free (?:shipping|delivery)|\d+ gün (?:içinde )?iade|\bbeden\b|stokta|'
+                         r'satıcı:|شحن مجاني|إرجاع (?:مجاني|خلال)', re.I)
+QR_ACTION = 'Don’t pay through a QR code on a sign or in a message. Pay only in the official app, on a site you type yourself, or at the counter.'
+SCREENSHOT_NOTE = 'read from the picture: check it matches'
+QR_NOTE = 'from a QR code in the picture'
 ASK_TEXT = {'code': 'Send a code that came to your phone', 'password': 'Give a password, code or card details',
             'card': 'Give a password, code or card details', 'money': 'Send money or pay a fee', 'call': 'Call a number',
             'click_link': 'Tap a link', 'personal_data': 'Give personal details', 'install_app': 'Install an app',
             'reply': 'Reply to the message'}
+
+
+# What the payment reason says when the message gives an IBAN.
+IBAN_TEXT = ('Asks you to send money to a bank account (IBAN)',
+             'Real prizes, refunds and deliveries never ask you to pay first, and money sent by IBAN is very hard to get back.')
+# Link notes the app already translates itself; every other note is sent in the reader's language.
+APP_NOTES = {'listed as dangerous by a threat list', 'short link: the real address is hidden'}
+
+
+def matched_words(text, keys, limit=3):
+    """«kargo», «ödül»: the words that matched, as the message wrote them, so the reader sees which ones."""
+    flat = re.sub(r'\s+', ' ', text or '')
+    words = []
+    for key, _, pattern in _SIGNAL_RE:
+        match = pattern.search(flat) if key in keys else None
+        word = match.group(0).strip()[:30] if match else ''
+        if word and word.lower() not in (w.lower() for w in words):
+            words.append(word)
+    return ', '.join(f'«{w}»' for w in words[:limit])
 
 
 def build(state):
@@ -814,12 +931,18 @@ def build(state):
     if previous.get('tone') in RANK and RANK[previous['tone']] > RANK[tone]:
         tone = previous['tone']  # the original email can confirm or raise the screenshot's verdict, never lower it
     not_message = bool(opinion) and not opinion['is_message'] and tone != 'danger'
+    # A shop's product page ("Sepete ekle"), whatever the reviewer called it: we can't judge a shop from its picture.
+    # Only where we would otherwise say "no signs" or "not sure": never in place of a warning.
+    shop = tone in ('safe', 'unknown') and not state.get('email') and (
+        bool(state.get('shop_page')) or bool(not_message and opinion and 'shopping' in opinion['lures']))
+    if shop:
+        not_message, tone = True, 'unknown'
     from services.message_ocr import letters
     thin = tone == 'safe' and bool(state.get('shown_text')) and not state.get('email') and letters(masked) < THIN_LETTERS
     if thin:
         tone = 'unknown'
     unclear = tone == 'unknown' and words_only(signals, links, len(found), opinion) and not previous.get('tone')
-    label, headline, summary = NOT_MESSAGE if not_message else THIN if thin else CANT_TELL if unclear else VERDICTS[tone]
+    label, headline, summary = SHOP_PAGE if shop else NOT_MESSAGE if not_message else THIN if thin else CANT_TELL if unclear else VERDICTS[tone]
     # When the reviewer read it, our word-matching signs are shown only where they agree with its verdict.
     shown = [] if not_message else signals if not opinion or tone in ('danger', 'caution') else \
         [k for k in signals if k == 'code_notice']
@@ -839,7 +962,16 @@ def build(state):
         elif link['state'] == 'scanning':
             reasons.append(reason('na', 'A link is still being scanned', f'{short(link["shown"])} is still being checked. Open its report in a moment.'))
         elif link['state'] == 'warn':
-            reasons.append(reason('warn', 'A link hides where it goes', f'{short(link["shown"])} uses a short link or a look-alike name.'))
+            imitates = next((n[len('Possible typosquatting of '):] for n in link.get('notes') or [] if n.startswith('Possible typosquatting of ')), None)
+            if link.get('host') in SHORTENERS:
+                reasons.append(reason('warn', 'A short link hides where it goes', f'{short(link["shown"])} is a short link: the real address behind it is hidden.'))
+            elif imitates:
+                reasons.append(reason('warn', 'A link imitates a known name', f'{short(link["shown"])} looks like {imitates} but is a different site.'))
+            else:
+                reasons.append(reason('warn', 'A link has warning signs', f'Our quick check found warning signs in {short(link["shown"])}.'))
+        elif link.get('missing'):
+            reasons.append(reason('na', 'A link’s site doesn’t exist', f'{short(link["shown"])} isn’t in DNS, so nothing opens there now. '
+                                                                       'It may be mistyped, or already taken down.'))
         elif link['state'] == 'official':
             reasons.append(reason('ok', 'A link is the real company’s address', f'{short(link["shown"])} is the official site.'))
         elif link['state'] == 'na':
@@ -848,7 +980,7 @@ def build(state):
         reasons.append(reason('na', 'Not every link was checked', f'Its links go to {len(found)} sites; we checked {MAX_LINKS}.'))
     if hidden and not not_message:
         reasons.insert(0, reason('warn', 'The link is hidden behind a button',
-                                 'A screenshot can’t show where the button leads. Send us the original email to check its real links.'))
+                                 'A screenshot can’t show where the button leads, so its link couldn’t be checked.'))
     if opinion and opinion['spam_folder'] and not not_message:
         reasons.append(reason('warn', *SIGNAL_TEXT['spam_mark']))
     for key in shown:
@@ -857,11 +989,14 @@ def build(state):
                                   'It sends you a code and says not to share it, as real ones do. Anyone who asks you for it is a scammer.'))
         elif not (key == 'hidden_cta' and hidden) and not (key == 'spam_mark' and opinion and opinion['spam_folder']):
             # Without the review, words are things to check, not findings.
-            reasons.append(reason('na' if unclear else 'bad' if WEIGHT[key] >= 2 else 'warn', *SIGNAL_TEXT[key]))
+            text = IBAN_TEXT if key == 'payment' and '[IBAN]' in masked else SIGNAL_TEXT[key]
+            reasons.append(reason('na' if unclear else 'bad' if WEIGHT[key] >= 2 else 'warn', *text))
     worded = [k for k in signals if k not in ('code_notice',) and k not in HARD]
     if opinion and worded and tone in ('safe', 'unknown') and not not_message and not hard_evidence(signals, links):
+        words = matched_words(masked, worded)
         reasons.append(reason('info', 'Words checked by the review',
-                              'Some words here also appear in scam messages, but the review found this message doesn’t ask you to pay, tap or share anything.'))
+                              f'Words like {words} also appear in scam messages, but the review found this message doesn’t ask you to pay, tap or share anything.'
+                              if words else 'Some words here also appear in scam messages, but the review found this message doesn’t ask you to pay, tap or share anything.'))
     if opinion and opinion['asks_for']:
         asks = list(dict.fromkeys(ASK_TEXT[a] for a in opinion['asks_for'] if a in ASK_TEXT))
     else:
@@ -876,6 +1011,20 @@ def build(state):
         reasons += [r for r in previous['reasons'] if r.get('title') not in seen]
     if state.get('reviewer') and not opinion:
         reasons.append(reason('na', 'Summary unavailable', 'Our summary could not be written right now, so only our checks decided.'))
+    if opinion and tone in ('danger', 'caution') and not not_message and opinion['verdict'] in ('scam', 'suspicious') \
+            and not any(r['tone'] in ('bad', 'warn') for r in reasons):
+        # The verdict came from the review alone: say why, never "no scam signs found" under a warning.
+        why = (opinion['reasons'] or [opinion['summary']])[0] or 'It reads like a scam message, even without a dangerous link.'
+        reasons.insert(0, reason('bad' if tone == 'danger' else 'warn', 'The smart review found warning signs', why))
+    sender_domain = state.get('sender_domain')
+    if sender_domain and not not_message and tone in ('danger', 'caution', 'unknown') and not set(signals) & {
+            'sender_fake', 'sender_lookalike', 'sender_freemail'} and sender_domain not in FREE_MAIL \
+            and (not opinion or opinion['kind'] == 'email'):
+        reasons.append(reason('na', 'Check the sender’s address', f'It came from an address at {defang(sender_domain)}. '
+                                                                  'Make sure that is the company’s real domain before you trust it.'))
+    if shop:
+        reasons.insert(0, reason('na', 'A shop can’t be judged from a picture',
+                                 'Fake shops copy real ones: the photos, prices and “free delivery” look the same. Only the shop’s web address can be checked.'))
     if thin:
         reasons.insert(0, reason('na', 'Only a little text could be read',
                                  'The screenshot gave us too few words to judge the message, so we don’t call it safe.'))
@@ -898,16 +1047,22 @@ def build(state):
                     'Off: private check' if state.get('private') else 'Off')]
     if masked_counts:
         checks.append(check('Personal data hidden', 'info', str(sum(masked_counts.values()))))
-    if not_message:
+    if shop:
+        actions = SHOP_ACTIONS
+    elif not_message:
         actions = ['Take a screenshot of the message itself and check it again.']
     else:
         actions = THIN_ACTIONS if thin else CODE_NOTICE_ACTIONS if is_code_notice(signals) and tone == 'safe' else \
             CANT_TELL_ACTIONS if unclear else \
             playbook(tone, signals, opinion) if tone in ('danger', 'caution') else ACTIONS[tone]
+    if any(l.get('from_qr') for l in links) and tone in ('danger', 'caution') and not not_message:
+        actions = [QR_ACTION] + [a for a in actions if a != QR_ACTION][:2]
     reasons = ordered(reasons, limit=6)
     for item in reasons:
         if strength(item):
             item['strength'] = strength(item)
+            if item['strength'] == 'sign' and item['tone'] == 'bad':
+                item['tone'] = 'warn'  # the icon's colour matches its label: a warning sign, not proof
     what, how = checked_as(state, len(found), opinion)
     plain = {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
              'url': {'prefix': '', 'host': what, 'rest': how},
@@ -924,7 +1079,14 @@ def build(state):
     sender = known_sender(opinion)
     places = (where_to_check(sender) if sender else []) if opinion else where_to_check(masked)
     verify = [{**v, 'how': say(v['how']), 'name': say(v['name'])} for v in places] if tone != 'safe' and not not_message else []
-    return {'plain': plain, 'links': links, 'signals': [] if not_message else signals, 'masked': masked_counts,
+    # Where each link came from, shown under it: a QR code is read exactly, text read from a picture can be misread.
+    read_from_picture = bool(state.get('shown_text')) and not state.get('email')
+    shown_links = []
+    for link in links:
+        notes = ([QR_NOTE] if link.get('from_qr') else [SCREENSHOT_NOTE] if read_from_picture else []) + list(link.get('notes') or [])
+        shown_links.append({**link, 'notes': [n if n in APP_NOTES or n.startswith('Possible typosquatting of ') else say(n) for n in notes][:3]})
+    return {'plain': plain, 'links': shown_links, 'signals': [] if not_message else signals, 'masked': masked_counts,
+            'check_site': shop,
             'ai': bool(opinion), 'asks': [say(a) for a in asks], 'verify': verify,
             'hidden_link': hidden and not not_message, 'not_message': not_message,
             'sender': opinion['claimed_sender'] if opinion and not not_message else None,

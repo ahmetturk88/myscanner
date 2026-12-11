@@ -45,6 +45,29 @@ class RealOcrTests(unittest.TestCase):
         self.assertLess(whole, ocr.MIN_LETTERS)  # one threshold for the whole picture: the bubble is lost
         self.assertGreater(by_area, 60)
 
+    def test_a_real_code_message_wrapped_after_la_is_not_a_request(self):
+        # "لا" ends one line and "تشارك" starts the next: the check once called this harmless code message suspicious.
+        from services import message_check as mc
+        text = ocr.read_text((FIXTURES / 'code-notice-ar.png').read_bytes())
+        signals = mc.find_signals(mc.redact(text)[0])
+        self.assertIn('code_notice', signals)
+        self.assertNotIn('secret', signals)
+
+    def test_a_shop_page_is_seen_as_one(self):
+        # Its "add to cart" button (white on orange) isn't read; the price and "free delivery" are.
+        from services import message_check as mc
+        text = ocr.read_text((FIXTURES / 'shop-page-tr.png').read_bytes())
+        state = mc.prepare(text, 'en', ai=False)
+        state['shown_text'] = True
+        self.assertTrue(mc.build(state)['check_site'])
+
+    def test_an_email_screenshot_shows_its_threat_and_its_senders_domain(self):
+        from services import message_check as mc
+        text = ocr.read_text((FIXTURES / 'email-button-tr.png').read_bytes())
+        for key in ('account', 'urgent', 'update_info'):
+            self.assertIn(key, mc.find_signals(text))
+        self.assertEqual(mc.seen_sender_domain(text), 'musteri-hizmet.example.invalid')
+
 
 if __name__ == '__main__':
     unittest.main()

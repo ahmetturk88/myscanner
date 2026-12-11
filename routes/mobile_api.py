@@ -70,10 +70,10 @@ def localise_reports(response):
     """Plain-language summaries in the app's language (Accept-Language: tr); English otherwise."""
     try:
         from services.report_i18n import CATALOGS, preferred_language
-        from services.site_i18n import PUBLIC_LANGUAGES
+        from services.site_i18n import APP_LANGUAGES
         lang = preferred_language(request.headers.get('Accept-Language'))
-        # A language reaches the app only once it is public (Arabic waits for the app's own Arabic screens).
-        if (lang not in CATALOGS or lang not in PUBLIC_LANGUAGES or response.status_code != 200 or response.is_streamed
+        # A language reaches the app only with the app's own screens in it (Arabic waits for the app update).
+        if (lang not in CATALOGS or lang not in APP_LANGUAGES or response.status_code != 200 or response.is_streamed
                 or response.mimetype != 'application/json' or response.direct_passthrough):
             return response
         data = json.loads(response.get_data(as_text=True))

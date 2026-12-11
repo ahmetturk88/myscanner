@@ -7,6 +7,13 @@ Turkish names people type or search for (e-Devlet pages, İşletme) are quoted a
 from itertools import combinations
 
 AR = {
+    'We could read only a little of this screenshot': 'لم نقرأ إلا القليل من لقطة الشاشة هذه',
+    'Too little text came out of it to judge the message. Check what we read below, or send a sharper screenshot of just the message.': 'النص الذي قرأناه منها أقل من أن نحكم على الرسالة. راجع ما قرأناه أدناه، أو أرسل لقطة أوضح للرسالة وحدها.',
+    'Check that the text we read is the whole message, and correct it if not.': 'تأكد أن النص الذي قرأناه هو الرسالة كاملة، وصحّحه إن لم يكن كذلك.',
+    'Or take a sharper screenshot of just the message and check it again.': 'أو التقط لقطة أوضح للرسالة وحدها وافحصها مرة أخرى.',
+    'Only a little text could be read': 'لم نقرأ إلا القليل من النص',
+    'The screenshot gave us too few words to judge the message, so we don’t call it safe.': 'أعطتنا اللقطة كلمات أقل من أن نحكم بها على الرسالة، لذلك لا نقول إنها آمنة.',
+    'Too little text': 'نص قليل جدًا',
     'SCAM': 'احتيال',
     'SUSPICIOUS': 'مشبوه',
     'NO SIGNS FOUND': 'لا توجد علامات',

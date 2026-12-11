@@ -1810,24 +1810,30 @@ def api_check_message():
             return jsonify(error=message, code=f'email_{error}'), 400
     if image is not None:
         picture = image.stream.read(MAX_BYTES + 1)
+        # A QR code in the screenshot is checked like a link, so it is read first: a picture that is mostly a code
+        # (a poster, a parking sign) has too few words for the text reading and must still get its link checked.
+        try:
+            from services.qr_image import codes_in
+            codes = codes_in(picture)
+        except Exception:
+            codes = []
         try:
             read = read_text(picture)
         except OCRError as error:
-            messages = {'too_large': 'The image is too large (8 MB at most).', 'bad_image': 'Send a PNG, JPEG or WebP screenshot.',
-                        'no_text': 'No text could be read in this image. Try a sharper screenshot of the whole message.',
-                        'busy': 'Many screenshots are being read right now. Please try again in a moment.',
-                        'unavailable': 'Reading screenshots is unavailable right now. Please try again later.'}
-            status = {'unavailable': 503, 'busy': 429}.get(str(error), 400)
-            refund_after_failure(current_user.id, 'message_check')  # nothing was checked: the try is not counted
-            return jsonify(error=messages[str(error)], code=f'ocr_{error}'), status
+            if str(error) == 'no_text' and codes:
+                read = ''
+            else:
+                messages = {'too_large': 'The image is too large (8 MB at most).', 'bad_image': 'Send a PNG, JPEG or WebP screenshot.',
+                            'no_text': 'We found no message text in this image. Try a sharper screenshot of the whole message.',
+                            'busy': 'Many screenshots are being read right now. Please try again in a moment.',
+                            'unavailable': 'Reading screenshots is unavailable right now. Please try again later.'}
+                status = {'unavailable': 503, 'busy': 429}.get(str(error), 400)
+                refund_after_failure(current_user.id, 'message_check')  # nothing was checked: the try is not counted
+                return jsonify(error=messages[str(error)], code=f'ocr_{error}'), status
         text = (text.strip() + '\n' + read).strip() if text.strip() else read
-        try:
-            from services.qr_image import codes_in
-            codes = [c for c in codes_in(picture) if c not in text]  # a QR code in the screenshot is checked like a link
-        except Exception:
-            codes = []
+        codes = [c for c in codes if c not in text]
         if codes:
-            text = (text + '\n' + '\n'.join(codes))[:6000]
+            text = (text + '\n' + '\n'.join(codes)).strip()[:6000]
     try:
         from services.message_check import as_url, prepare, redact
         from services.site_i18n import current_language

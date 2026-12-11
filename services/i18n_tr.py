@@ -13,6 +13,13 @@ uppercase with Turkish casing. Never stronger or weaker than the English.
 from itertools import combinations
 
 TR = {
+    'We could read only a little of this screenshot': 'Bu ekran görüntüsünden yalnızca az bir kısmı okuyabildik',
+    'Too little text came out of it to judge the message. Check what we read below, or send a sharper screenshot of just the message.': 'Mesajı değerlendirmek için çok az metin okunabildi. Aşağıda okuduğumuzu kontrol et ya da yalnızca mesajın daha net bir ekran görüntüsünü gönder.',
+    'Check that the text we read is the whole message, and correct it if not.': 'Okuduğumuz metnin mesajın tamamı olduğunu kontrol et, değilse düzelt.',
+    'Or take a sharper screenshot of just the message and check it again.': 'Ya da yalnızca mesajın daha net bir ekran görüntüsünü alıp yeniden kontrol et.',
+    'Only a little text could be read': 'Yalnızca az bir metin okunabildi',
+    'The screenshot gave us too few words to judge the message, so we don’t call it safe.': 'Ekran görüntüsünden mesajı değerlendirmeye yetecek kadar kelime çıkmadı, bu yüzden güvenli demiyoruz.',
+    'Too little text': 'Çok az metin',
     # ---------------------------------------------------------------- message check
     'SCAM': 'DOLANDIRICILIK',
     'SUSPICIOUS': 'ŞÜPHELİ',

@@ -220,10 +220,10 @@ class OcrTests(unittest.TestCase):
         from services import message_ocr as ocr
         for data, reason in ((b'%PDF-1.7 not an image', 'bad_image'), (b'x' * (ocr.MAX_BYTES + 1), 'too_large')):
             with self.assertRaises(ocr.OCRError) as caught:
-                ocr.read_text(data, run=lambda path: 'never')
+                ocr.read_text(data, run=lambda path, method='0': 'never')
             self.assertEqual(str(caught.exception), reason)
         with self.assertRaises(ocr.OCRError) as caught:
-            ocr.read_text(png(), run=lambda path: '  ')
+            ocr.read_text(png(), run=lambda path, method='0': '  ')
         self.assertEqual(str(caught.exception), 'no_text')
 
     def test_dark_screenshots_are_inverted_and_the_file_is_gone_after(self):
@@ -231,7 +231,7 @@ class OcrTests(unittest.TestCase):
         from services import message_ocr as ocr
         seen = {}
 
-        def run(path):
+        def run(path, method='0'):
             seen['path'] = path
             with Image.open(path) as image:
                 seen['mean'] = ImageStat.Stat(image).mean[0]
@@ -248,16 +248,62 @@ class OcrTests(unittest.TestCase):
         buffer = io.BytesIO()
         Image.new('RGB', (60, 60), 'red').save(buffer, 'WEBP', save_all=True, append_images=[Image.new('RGB', (60, 60), 'blue')])
         with self.assertRaises(ocr.OCRError) as caught:
-            ocr.read_text(buffer.getvalue(), run=lambda path: 'never')
+            ocr.read_text(buffer.getvalue(), run=lambda path, method='0': 'never')
         self.assertEqual(str(caught.exception), 'bad_image')
         with patch.object(ocr, '_SLOTS') as slots:
             slots.acquire.return_value = False
             with self.assertRaises(ocr.OCRError) as caught:
-                ocr.read_text(png(), run=lambda path: 'never')
+                ocr.read_text(png(), run=lambda path, method='0': 'never')
         self.assertEqual(str(caught.exception), 'busy')
         command = ocr._command('/tmp/x.png')
         if command[0].endswith('prlimit'):
             self.assertIn(f'--as={ocr.MEMORY}', command)
+
+    def test_the_reading_with_more_words_wins_and_stray_marks_are_not_a_message(self):
+        from services import message_ocr as ocr
+        # A dark full-screen screenshot: one threshold for the whole picture loses the bubble, one per area keeps it.
+        readings = {'0': 'Pp & 4 Xx\n1 of 2', '2': 'Hesabınız askıya alındı. Onay için\nhttps://banka-\ndogrula.example.invalid'}
+        text = ocr.read_text(png(), run=lambda path, method='0': readings[method])
+        self.assertEqual(text, 'Hesabınız askıya alındı. Onay için\nhttps://banka-dogrula.example.invalid')
+        with self.assertRaises(ocr.OCRError) as caught:  # only the photo viewer's buttons: never judged as a message
+            ocr.read_text(png(), run=lambda path, method='0': 'Pp & 4 Xx\n1 of 2')
+        self.assertEqual(str(caught.exception), 'no_text')
+        self.assertIn('thresholding_method=2', ocr._command('/tmp/x.png', '2'))
+
+    def test_a_link_the_screenshot_wrapped_is_put_back_together(self):
+        from services.message_ocr import join_cut_links
+        self.assertEqual(join_cut_links(['على https://bank-', 'verify.example.invalid ورسوم التفعيل 5']),
+                         ['على https://bank-verify.example.invalid', 'ورسوم التفعيل 5'])
+        self.assertEqual(join_cut_links(['Bak: www.site.', 'com/x simdi']), ['Bak: www.site.com/x', 'simdi'])
+        self.assertEqual(join_cut_links(['Ali -', 'yarın gel']), ['Ali -', 'yarın gel'])  # not a link: left alone
+        self.assertEqual(join_cut_links(['Visit www.site.', 'tomorrow please']), ['Visit www.site.', 'tomorrow please'])
+
+
+class ThinScreenshotTests(unittest.TestCase):
+    SAFE = {'is_message': True, 'kind': 'sms', 'claimed_sender': None, 'asks_for': [], 'lures': [], 'visible_links': [],
+            'ignored_links': [], 'hidden_link': False, 'spam_folder': False, 'verdict': 'safe',
+            'summary': 'A random message that asks for nothing.', 'reasons': ['No request for money']}
+
+    def built(self, text, **extra):
+        state = mc.prepare(text, analyzer=FakeAnalyzer(), ai=False)
+        state.update(opinion=dict(self.SAFE), shown_text=True, **extra)
+        return mc.build(state)
+
+    def test_a_screenshot_with_a_few_stray_words_is_never_called_safe(self):
+        result = self.built('Pp & 4 Xx\n1 of 2 ally')
+        plain = result['plain']
+        self.assertEqual((plain['tone'], plain['label'], plain['confidence']), ('unknown', 'CAN’T TELL', 'low'))
+        self.assertEqual(plain['headline'], 'We could read only a little of this screenshot')
+        self.assertNotIn('ai_summary', plain)  # the review of a few stray words is not shown as a summary
+        self.assertEqual(plain['reasons'][0]['title'], 'Only a little text could be read')
+        self.assertIn(('Content review', 'Too little text'), [(c['name'], c['result']) for c in plain['checks']])
+        self.assertEqual(translate_plain(plain, 'ar')['headline'], 'لم نقرأ إلا القليل من لقطة الشاشة هذه')
+
+    def test_a_readable_message_typed_or_from_an_email_keeps_its_verdict(self):
+        self.assertEqual(self.built('Merhaba, yarın saat beşte buluşalım mı? Sonra konuşuruz.')['plain']['tone'], 'safe')
+        typed = mc.prepare('Tamam', analyzer=FakeAnalyzer(), ai=False)
+        typed.update(opinion=dict(self.SAFE))
+        self.assertEqual(mc.build(typed)['plain']['tone'], 'safe')  # typed by the reader: nothing was misread
 
 
 class ApiTests(unittest.TestCase):
@@ -338,6 +384,25 @@ class ApiTests(unittest.TestCase):
             refused = self.client.post('/api/check-message', data={'image': (io.BytesIO(png()), 'shot.png')},
                                        content_type='multipart/form-data', headers={'X-CSRFToken': token})
         self.assertEqual((refused.status_code, refused.get_json()['code']), (400, 'ocr_no_text'))
+
+    def test_a_screenshot_that_is_mostly_a_qr_code_still_gets_its_link_checked(self):
+        import io
+        from flask import g
+        from services.message_ocr import OCRError
+        g.pop('csrf_token', None)
+        page = self.client.get('/message-check').get_data(as_text=True)
+        token = page.split('name="csrf-token" content="')[1].split('"')[0]
+        fake = FakeAnalyzer()
+        fake.session = type('S', (), {'close': lambda self: None})()
+        with patch('services.message_ocr.read_text', side_effect=OCRError('no_text')), \
+                patch('services.qr_image.codes_in', return_value=['https://park-pay.example.invalid/odeme']), \
+                patch('services.url_scan_request.start_quietly', return_value=None), \
+                patch('services.url_analyzer.URLDeepAnalyzer', lambda: fake), \
+                patch('services.ai_assistant.enabled', return_value=False):
+            response = self.client.post('/api/check-message', data={'image': (io.BytesIO(png()), 'poster.png')},
+                                        content_type='multipart/form-data', headers={'X-CSRFToken': token})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('park-pay.example.invalid', json.dumps(response.get_json()['links']))
 
     def test_five_checks_a_minute_at_most(self):
         quiet = {'plain': {'tone': 'safe'}, 'links': []}

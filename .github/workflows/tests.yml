@@ -33,6 +33,8 @@ jobs:
         with:
           node-version: '22'
       - run: pip install -r requirements-dev.txt
+      # The message check reads screenshots with Tesseract, as on the server (Dockerfile.vps).
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-ara tesseract-ocr-tur tesseract-ocr-eng
       # Some Python tests evaluate the JavaScript renderers through Node.
       - run: python -m pytest -q -p no:cacheprovider
 

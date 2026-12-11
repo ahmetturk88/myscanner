@@ -790,6 +790,12 @@ def known_sender(opinion):
     return name[:60] if known else None
 
 
+# A screenshot we could read only a few words of: never "no signs found", whatever the words say.
+THIN = ('CAN’T TELL', 'We could read only a little of this screenshot',
+        'Too little text came out of it to judge the message. Check what we read below, or send a sharper screenshot of just the message.')
+THIN_ACTIONS = ['Check that the text we read is the whole message, and correct it if not.',
+                'Or take a sharper screenshot of just the message and check it again.', 'Don’t tap links you weren’t expecting.']
+THIN_LETTERS = 20  # letters in words (services.message_ocr.letters): fewer from a screenshot is too little to judge
 NOT_MESSAGE = ('NO MESSAGE FOUND', 'We couldn’t find a message in this image',
                'It looks like a web page or an app screen, not a message someone sent you. Send a screenshot of the SMS, chat or email itself.')
 ASK_TEXT = {'code': 'Send a code that came to your phone', 'password': 'Give a password, code or card details',
@@ -808,8 +814,12 @@ def build(state):
     if previous.get('tone') in RANK and RANK[previous['tone']] > RANK[tone]:
         tone = previous['tone']  # the original email can confirm or raise the screenshot's verdict, never lower it
     not_message = bool(opinion) and not opinion['is_message'] and tone != 'danger'
+    from services.message_ocr import letters
+    thin = tone == 'safe' and bool(state.get('shown_text')) and not state.get('email') and letters(masked) < THIN_LETTERS
+    if thin:
+        tone = 'unknown'
     unclear = tone == 'unknown' and words_only(signals, links, len(found), opinion) and not previous.get('tone')
-    label, headline, summary = NOT_MESSAGE if not_message else CANT_TELL if unclear else VERDICTS[tone]
+    label, headline, summary = NOT_MESSAGE if not_message else THIN if thin else CANT_TELL if unclear else VERDICTS[tone]
     # When the reviewer read it, our word-matching signs are shown only where they agree with its verdict.
     shown = [] if not_message else signals if not opinion or tone in ('danger', 'caution') else \
         [k for k in signals if k == 'code_notice']
@@ -866,6 +876,9 @@ def build(state):
         reasons += [r for r in previous['reasons'] if r.get('title') not in seen]
     if state.get('reviewer') and not opinion:
         reasons.append(reason('na', 'Summary unavailable', 'Our summary could not be written right now, so only our checks decided.'))
+    if thin:
+        reasons.insert(0, reason('na', 'Only a little text could be read',
+                                 'The screenshot gave us too few words to judge the message, so we don’t call it safe.'))
     if not reasons:
         reasons.append(reason('ok' if tone == 'safe' else 'na', 'No scam signs found', 'No risky link and no request for money, codes or passwords.'))
 
@@ -878,6 +891,7 @@ def build(state):
                     else 'na' if any(l['state'] in ('na', 'scanning') for l in links) or len(found) > MAX_LINKS else 'ok' if links else 'info', link_result),
               check('Scam signs', 'bad' if strong else 'warn' if shown_signals else 'ok',
                     str(len(shown_signals)) if shown_signals else 'None'),
+              check('Content review', 'na', 'Too little text') if thin else
               check('Content review', ('info' if not_message else review_state[FROM_AI[opinion['verdict']]]) if opinion else 'na',
                     ('Not a message' if not_message else {'scam': 'Scam', 'suspicious': 'Suspicious', 'safe': 'Looks fine',
                                                           'unsure': 'Not sure'}[opinion['verdict']]) if opinion else
@@ -887,7 +901,8 @@ def build(state):
     if not_message:
         actions = ['Take a screenshot of the message itself and check it again.']
     else:
-        actions = CODE_NOTICE_ACTIONS if is_code_notice(signals) and tone == 'safe' else CANT_TELL_ACTIONS if unclear else \
+        actions = THIN_ACTIONS if thin else CODE_NOTICE_ACTIONS if is_code_notice(signals) and tone == 'safe' else \
+            CANT_TELL_ACTIONS if unclear else \
             playbook(tone, signals, opinion) if tone in ('danger', 'caution') else ACTIONS[tone]
     reasons = ordered(reasons, limit=6)
     for item in reasons:
@@ -899,7 +914,7 @@ def build(state):
              'confidence': confidence(tone, reasons, opinion, links, len(found), not_message),
              'reasons': reasons, 'actions': list(actions),
              'checks': checks, 'tally': tally(checks), 'share_text': '' if not_message else SHARE.get(tone, '')}
-    if opinion and (opinion['summary'] or opinion['reasons']):
+    if opinion and not thin and (opinion['summary'] or opinion['reasons']):  # not a summary of a few stray words
         plain['ai_summary'] = opinion['summary']
         plain['ai_reasons'] = opinion['reasons']
     from services.report_i18n import translate

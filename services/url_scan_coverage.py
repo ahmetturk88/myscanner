@@ -1,5 +1,17 @@
 """Distinguish a provider failure from a completed URL assessment."""
 import math
+import os
+
+
+def forget_domain_blocklist(cache_dir):
+    """Delete the old phishing_domains.json: it listed whole domains after one bad link on them (github.com
+    included) and added fake risk to every later scan of them. Exact links stay covered by the URLhaus copy,
+    USOM, Google Web Risk and url.vet."""
+    try:
+        os.remove(os.path.join(cache_dir, 'phishing_domains.json'))
+    except OSError:
+        pass
+
 
 PARTIAL_WARNING = 'Scan incomplete: url.vet did not provide a complete assessment. Local checks alone cannot confirm that this URL is safe.'
 
@@ -92,7 +104,7 @@ def url_scan_outcome(local, deep):
 
 
 # Bump when the deep page or reputation checks change what a result contains (cache keys use it).
-ANALYSIS_VERSION = 'deep-2026-10-30-carried-address'
+ANALYSIS_VERSION = 'deep-2026-12-11-no-domain-blocklist'
 
 
 def reputation_settled(result):

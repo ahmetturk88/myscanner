@@ -5,7 +5,7 @@ from services.url_analyzer import URLDeepAnalyzer
 
 class URLhausCoverageTests(unittest.TestCase):
     def analyzer(self):
-        a=URLDeepAnalyzer.__new__(URLDeepAnalyzer);a.session=Mock();a._save_phishing_cache=Mock();a.URLHAUS_RETRY_PAUSE=0;return a
+        a=URLDeepAnalyzer.__new__(URLDeepAnalyzer);a.session=Mock();a.URLHAUS_RETRY_PAUSE=0;return a
     def test_missing_key_skips_network_and_reports_configuration(self):
         a=self.analyzer()
         with patch.dict(os.environ,{'URLHAUS_AUTH_KEY':'','URLHAUS_AUTH_KEY_FILE':''}):r=a.check_urlhaus('https://example.com')

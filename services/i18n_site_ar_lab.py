@@ -157,7 +157,6 @@ LAB_AR.update({
     '🟡 Medium': '🟡 متوسطة',
     '🟢 Low': '🟢 منخفضة',
     'All Types': 'كل الأنواع',
-    '🌐 IP': '🌐 IP',
     '🏠 Domain': '🏠 نطاق',
     '🔗 URL': '🔗 رابط',
     'Search by value...': 'ابحث بالقيمة...',

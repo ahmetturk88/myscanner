@@ -158,6 +158,7 @@ LAB_TR.update({
     '🟢 Low': '🟢 Düşük',
     'All Types': 'Tüm türler',
     '🏠 Domain': '🏠 Alan adı',
+    '🔗 URL': '🔗 Bağlantı',
     'Search by value...': 'Değere göre ara...',
     'Value': 'Değer',
     'Severity': 'Önem',

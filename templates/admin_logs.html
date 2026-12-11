@@ -510,9 +510,9 @@
               {{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
             </td>
             <td>
-              <a href="/admin/logs?user={{ log.username }}"
+              <a href="/admin/logs?user={{ (log.username or '') | urlencode }}"
                  style="color:var(--accent); text-decoration:none; font-size:14.5px; font-weight:600;">
-                {{ log.user }}
+                {{ log.username or '—' }}
               </a>
             </td>
             <td>

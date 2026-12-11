@@ -790,3 +790,9 @@ for _key, _value in REPORTS_TR.items():
 SITE_TR_PATTERNS += REPORTS_TR_PATTERNS
 from services.i18n_site_tr_lab import LAB_TR  # noqa: E402  (Sandbox and vulnerability workspaces)
 SITE_TR.update(LAB_TR)
+from services.i18n_site_messages import MESSAGES_TR, MESSAGES_TR_PATTERNS  # noqa: E402  (notices after a form)
+SITE_TR.update(MESSAGES_TR)
+SITE_TR_PATTERNS += MESSAGES_TR_PATTERNS
+from services.i18n_site_api_errors import API_ERRORS_TR  # noqa: E402  (errors from the tools' endpoints)
+for _key, _value in API_ERRORS_TR.items():
+    SITE_TR.setdefault(_key, _value)

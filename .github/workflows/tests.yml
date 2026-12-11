@@ -55,6 +55,22 @@ jobs:
           done
           exit $status
 
+  site-e2e:
+    name: Website end-to-end (en, tr, ar)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt playwright==1.63.0
+      - run: python -m playwright install --with-deps chromium
+      # Starts its own copy of the site on 127.0.0.1; the browser reaches nothing else and no email is sent.
+      - run: python scripts/site_e2e.py
+
   dependency-audit:
     name: Dependency audit (advisory)
     runs-on: ubuntu-24.04

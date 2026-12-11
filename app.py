@@ -232,16 +232,20 @@ def send_email(to_email: str, subject: str, body: str,
         return False
 
 
+def _email_language():
+    from services.site_i18n import current_language
+    try:
+        return current_language()
+    except RuntimeError:  # outside a request
+        return 'en'
+
+
 def send_verification_email(user):
-    from services.email_templates import action_email
+    from services.account_emails import account_email
     token = serializer.dumps(user.email, salt='email-verify')
     base_url = os.getenv('BASE_URL', 'https://myscanners.com')
-    link = f"{base_url}/verify/{token}"
-    html_body, body = action_email(
-        'Verify your email address', f'Welcome, {user.username}!',
-        ['Confirm this address to activate your MyScanner account and start inspecting links, files and domains.'],
-        'Verify my email', link, 'This link expires in 1 hour. If you did not create an account, you can ignore this email.')
-    send_email(user.email, 'Verify your MyScanner account', body, html_body)
+    subject, html_body, body = account_email('verify', _email_language(), user.username, f"{base_url}/verify/{token}")
+    send_email(user.email, subject, body, html_body)
 
 def _reset_fingerprint(user):
     # Binds a reset link to the current password hash: once the password
@@ -265,28 +269,19 @@ def password_policy_errors(password):
 
 
 def send_reset_email(user):
-    from services.email_templates import action_email
+    from services.account_emails import account_email
     token = serializer.dumps({'email': user.email, 'fp': _reset_fingerprint(user)}, salt='password-reset')
     base_url = os.getenv('BASE_URL', 'https://myscanners.com')
-    link = f"{base_url}/reset-password/{token}"
-    html_body, body = action_email(
-        'Reset your password', f'Hello {user.username},',
-        ['We received a request to reset the password for your MyScanner account. Choose a new one with the button below.'],
-        'Choose a new password', link,
-        'This link works once and expires in 30 minutes. If you did not ask for it, ignore this email: your password stays the same.')
-    send_email(user.email, 'Reset your MyScanner password', body, html_body)
+    subject, html_body, body = account_email('reset', _email_language(), user.username, f"{base_url}/reset-password/{token}")
+    send_email(user.email, subject, body, html_body)
 
 
 def send_password_changed_email(user):
-    from services.email_templates import action_email
+    from services.account_emails import account_email
     base_url = os.getenv('BASE_URL', 'https://myscanners.com')
-    html_body, body = action_email(
-        'Your password was changed', f'Hello {user.username},',
-        [f'The password for your MyScanner account was changed on {datetime.utcnow():%d %b %Y at %H:%M} UTC.'],
-        'Sign in', f'{base_url}/login',
-        'If this was not you, reset your password immediately from the sign-in page and contact info@myscanners.com.',
-        tone='#fbbf24')
-    send_email(user.email, 'Your MyScanner password was changed', body, html_body)
+    subject, html_body, body = account_email('changed', _email_language(), user.username, f'{base_url}/login',
+                                             when=datetime.utcnow(), tone='#fbbf24')
+    send_email(user.email, subject, body, html_body)
 
 # ================================================================
 # Database Models
@@ -374,7 +369,7 @@ def register():
         # التحقق من قوة كلمة المرور
         password_errors = password_policy_errors(password)
         if password_errors:
-            flash(f'Password must contain: {", ".join(password_errors)}', 'danger')
+            flash('Password must have at least 8 characters, an uppercase letter, a lowercase letter, a number and a symbol.', 'danger')
             return redirect(url_for('register'))
 
         # التحقق من وجود المستخدم
@@ -658,7 +653,7 @@ def reset_password(token):
 
         password_errors = password_policy_errors(password)
         if password_errors:
-            flash(f'Password must contain: {", ".join(password_errors)}', 'danger')
+            flash('Password must have at least 8 characters, an uppercase letter, a lowercase letter, a number and a symbol.', 'danger')
             return redirect(request.url)
 
         # ✅ استخدم bcrypt من extensions

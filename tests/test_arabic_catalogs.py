@@ -92,3 +92,23 @@ class BusinessArabicTests(unittest.TestCase):
         message = alert_text(CONTENT['ar'], [('shop.com', 90, [('bad', line, None)])], 'https://example.invalid/isletme/panel')
         self.assertIn('MyScanner للأعمال · shop.com', message)
         self.assertIn('مساحة العمل: https://example.invalid', message)
+
+
+class ServerMessageTests(unittest.TestCase):
+    def test_email_errors_are_our_own_translated_sentences(self):
+        from services.email_checker import EMAIL_ERRORS, plain_email_error
+        from services.i18n_site_ar import SITE_AR
+        from services.i18n_site_tr import SITE_TR
+        self.assertEqual(plain_email_error('An email address must have an @-sign.'),
+                         'An email address needs one @ with text before and after it, like name@company.com.')
+        self.assertEqual(plain_email_error('Something the validator says one day.'), 'This is not a valid email address.')
+        for sentence in [s for _, s in EMAIL_ERRORS] + ['This is not a valid email address.']:
+            self.assertIn(sentence, SITE_TR)
+            self.assertIn(sentence, SITE_AR)
+
+    def test_flash_and_tool_errors_have_both_languages(self):
+        from services.i18n_site_api_errors import API_ERRORS
+        from services.i18n_site_messages import MESSAGES_AR, MESSAGES_TR
+        self.assertEqual(set(MESSAGES_TR), set(MESSAGES_AR))
+        for english, (turkish, arabic) in API_ERRORS.items():
+            self.assertTrue(turkish and arabic and turkish != english, english)

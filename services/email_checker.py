@@ -12,6 +12,24 @@ import dns.exception
 import dns.resolver
 import Levenshtein
 from email_validator import validate_email, EmailNotValidError
+
+# The validator's own wording varies and carries details; visitors get one of these fixed sentences,
+# which the site translates.
+EMAIL_ERRORS = (
+    (('must have an @-sign', 'something before the @-sign', 'something after the @-sign', 'anything after the email address'),
+     'An email address needs one @ with text before and after it, like name@company.com.'),
+    (('should have a period', 'top-level domain', 'special-use or reserved'), 'The part after @ is not a valid domain name.'),
+    (('two periods in a row', 'period and a hyphen'), 'An email address cannot have two periods in a row or a period next to a hyphen.'),
+    (('too long',), 'This email address is too long.'),
+    (('character',), 'The email address contains characters that are not allowed.'),
+)
+
+
+def plain_email_error(message):
+    for needles, sentence in EMAIL_ERRORS:
+        if any(needle in message for needle in needles):
+            return sentence
+    return 'This is not a valid email address.'
 from constants import DISPOSABLE_DOMAINS, FREE_DOMAINS
 # DNS query zones, not provider website domains.
 # Address signals (services.url_tricks) that also mean something in an email domain.
@@ -125,7 +143,7 @@ class AdvancedEmailChecker:
             return True, normalized, {"suggestions": suggestions}
             
         except EmailNotValidError as e:
-            return False, email, {"error": str(e), "suggestions": []}
+            return False, email, {"error": plain_email_error(str(e)), "suggestions": []}
     
     def check_smtp(self, email: str, timeout: int = 5):
         logger.debug(f"Checking SMTP for: {email}")

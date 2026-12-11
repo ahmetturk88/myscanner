@@ -5,7 +5,7 @@
 # =================================================================
 
 import re
-from services.url_scan_coverage import apply_url_coverage, reputation_settled, urlvet_available, ANALYSIS_VERSION
+from services.url_scan_coverage import forget_domain_blocklist as _forget_domain_blocklist, apply_url_coverage, reputation_settled, urlvet_available, ANALYSIS_VERSION
 import socket
 import ssl
 import dns.resolver
@@ -85,8 +85,9 @@ class URLDeepAnalyzer:
         self.cache_ttl = cache_ttl
         os.makedirs(cache_dir, exist_ok=True)
 
-        # تحميل قاعدة بيانات التصيد المحلية
-        self.PHISHING_DOMAINS = self._load_phishing_cache()
+        # A former local list of whole domains, filled from single URLhaus links, wrongly flagged shared hosts
+        # (github.com among them). Exact links are covered by the URLhaus copy, USOM, Web Risk and url.vet.
+        _forget_domain_blocklist(cache_dir)
 
         # تهيئة url.vet client (lazy loading)
         self._urlvet_client = None
@@ -150,24 +151,6 @@ class URLDeepAnalyzer:
                 }, f, ensure_ascii=False, indent=2)
         except Exception:
             pass
-
-    def _load_phishing_cache(self) -> set:
-        """تحميل قاعدة بيانات النطاقات الخبيثة المحلية"""
-        cache_file = os.path.join(self.cache_dir, 'phishing_domains.json')
-        if os.path.exists(cache_file):
-            try:
-                with open(cache_file, 'r', encoding='utf-8') as f:
-                    return set(json.load(f))
-            except Exception:
-                pass
-        return set()
-
-    def _save_phishing_cache(self, domain: str):
-        """حفظ نطاق خبيث في قاعدة البيانات المحلية"""
-        cache_file = os.path.join(self.cache_dir, 'phishing_domains.json')
-        self.PHISHING_DOMAINS.add(domain)
-        with open(cache_file, 'w', encoding='utf-8') as f:
-            json.dump(list(self.PHISHING_DOMAINS), f, ensure_ascii=False, indent=2)
 
     # ================================================================
     # 2. تحليل بنية الرابط (URL Structure)
@@ -541,10 +524,6 @@ class URLDeepAnalyzer:
                     result["details"] = f"Malicious URL detected - Type: {result['threat']}"
 
                     logger.warning(f"🚨 Malicious URL detected in URLhaus: {url} - {result['threat']}")
-
-                    # حفظ في القائمة المحلية
-                    domain = urlparse(url).netloc
-                    self._save_phishing_cache(domain)
                 elif data.get('query_status') == 'no_results':
                     result["details"] = "URL not found in URLhaus database"
                 else:
@@ -568,8 +547,6 @@ class URLDeepAnalyzer:
             "details": []
         }
 
-        domain = urlparse(url).netloc
-
         # فحص URLhaus
         urlhaus_result = self.check_urlhaus(url)
         if urlhaus_result["is_malicious"]:
@@ -582,11 +559,6 @@ class URLDeepAnalyzer:
             }
             result["osint_risk_score"] += 60
             result["details"].append(f"Found in URLhaus - {urlhaus_result.get('threat', 'Malicious')}")
-
-        # فحص القائمة المحلية
-        if domain in self.PHISHING_DOMAINS:
-            result["osint_risk_score"] += 30
-            result["details"].append("Domain found in local phishing database")
 
         return result
 
@@ -731,10 +703,6 @@ class URLDeepAnalyzer:
                     result["behavior_risk_score"] += 20
                 elif result["redirect_count"] > 1:
                     result["behavior_risk_score"] += 10
-
-            final_domain = urlparse(result["final_url"]).netloc
-            if final_domain in self.PHISHING_DOMAINS:
-                result["behavior_risk_score"] += 40
         except UnsafeTargetError:
             raise
         except Exception as e:

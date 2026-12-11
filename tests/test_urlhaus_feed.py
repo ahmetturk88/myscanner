@@ -103,7 +103,7 @@ class UrlhausFeedTests(unittest.TestCase):
         from services.url_analyzer import URLDeepAnalyzer
         urlhaus_feed.refresh(Session(dump()), 'full')
         analyzer = URLDeepAnalyzer.__new__(URLDeepAnalyzer)
-        analyzer.session, analyzer._save_phishing_cache, analyzer.URLHAUS_RETRY_PAUSE = Mock(), Mock(), 0
+        analyzer.session, analyzer.URLHAUS_RETRY_PAUSE = Mock(), 0
         listed = analyzer.check_urlhaus('http://evil.example/bin.sh')
         self.assertEqual((listed['coverage_status'], listed['is_malicious']), ('matched', True))
         analyzer.session.post.assert_not_called()  # a listed link is never sent to URLhaus

@@ -15,6 +15,7 @@ import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Field, Muted } from '@/components/ui';
 import { Working } from '@/components/working';
 import { api, openPdf, waitForTask } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { notifyIfAway } from '@/lib/notify-done';
 import { t } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
@@ -31,6 +32,7 @@ const steps = () => [t('Sending the request securely'), t('Collecting the eviden
 export default function ToolScreen() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const tool = toolByName(name);
+  const { user } = useAuth();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -39,14 +41,17 @@ export default function ToolScreen() {
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
-  if (!tool || !tool.field || !tool.body) return <Screen back title={t('Tool')}><ErrorText>{t('Unknown tool.')}</ErrorText></Screen>;
-  const { field, body } = tool;
+  if (!tool || !tool.field || !(tool.body || tool.local)) return <Screen back title={t('Tool')}><ErrorText>{t('Unknown tool.')}</ErrorText></Screen>;
+  const { field, body, local } = tool;
+  // A password is used exactly as typed; other fields drop stray spaces.
+  const input = () => (field.secure ? value : value.trim());
 
   async function run() {
     if (!value.trim()) return;
     setBusy(true); setError(null); setResult(null); setProgress(null);
     try {
-      let data: any = await api.tool(tool!.name, body(value.trim()));
+      const hints = [user?.username, user?.email?.split('@')[0]].filter((h): h is string => typeof h === 'string');
+      let data: any = local ? await api.tool(local.endpoint, await local.prepare(input(), hints)) : await api.tool(tool!.name, body!(input()));
       if (data?.task_id) data = await waitForTask(data.task_id, setProgress, () => alive.current);
       if (field.secure) setValue('');
       data = reportOf(data);
@@ -69,7 +74,7 @@ export default function ToolScreen() {
           secureTextEntry={field.secure} autoCapitalize="none" autoCorrect={false} keyboardType={field.keyboard ?? 'default'}
           onSubmitEditing={run} returnKeyType="go" editable={!busy} />
         <Button label={tool.action ?? t('Analyze')} arrow="→" onPress={run} busy={busy} disabled={!value.trim()} />
-        {field.secure ? <Muted>{t('Sent over HTTPS and never stored. Only a short hash prefix is used for the breach check.')}</Muted> : null}
+        {field.secure ? <Muted>{t('Checked on this phone. Only the first five characters of its hash go to Have I Been Pwned for the leak check; MyScanner receives only the results.')}</Muted> : null}
         <ErrorText>{error}</ErrorText>
       </Animated.View>
       {busy ? <Working steps={steps()} status={progress} every={3500} /> : null}

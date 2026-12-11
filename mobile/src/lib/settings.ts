@@ -38,10 +38,11 @@ const KEY = 'myscanner.settings';
 const DEFAULTS: Settings = { haptics: true, evidenceOpen: false, language: 'en', skippedBuild: 0, minBuild: 0, simpleView: false, reminders: false, remindersAsked: false,
   appLock: false, privateByDefault: false, clipboardSuggest: false, notifyDone: false };
 
-/** The phone's own language on a first start: Turkish phones start in Turkish, every other one in English. */
+/** The phone's own language on a first start: Turkish and Arabic phones start in their language, others in English. */
 function phoneLanguage(): Language {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+    const phone = Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase();
+    return phone.startsWith('tr') ? 'tr' : phone.startsWith('ar') ? 'ar' : 'en';
   } catch {
     return 'en';
   }
@@ -61,7 +62,7 @@ export async function loadSettings() {
     current = {
       haptics: typeof saved.haptics === 'boolean' ? saved.haptics : DEFAULTS.haptics,
       evidenceOpen: typeof saved.evidenceOpen === 'boolean' ? saved.evidenceOpen : DEFAULTS.evidenceOpen,
-      language: saved.language === 'tr' || saved.language === 'en' ? saved.language : phoneLanguage(),
+      language: saved.language === 'tr' || saved.language === 'en' || saved.language === 'ar' ? saved.language : phoneLanguage(),
       skippedBuild: Number.isInteger(saved.skippedBuild) ? saved.skippedBuild : 0,
       minBuild: Number.isInteger(saved.minBuild) ? saved.minBuild : 0,
       simpleView: saved.simpleView === true,

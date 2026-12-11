@@ -99,6 +99,20 @@ class MobileApiTests(unittest.TestCase):
             db.session.commit()
         self.assertEqual(self.client.get('/api/mobile/v1/me', headers=self.auth(tokens[-2])).status_code, 401)
 
+    def test_app_sends_only_the_password_results(self):
+        """Since app 0.9.0 the password is measured on the phone; the server gets results, never the password."""
+        token = self.token()
+        summary = {'length': 12, 'rank': 1, 'guesses_log10': 5.2, 'patterns': ['dictionary', 'turkish'],
+                   'pwned': {'status': 'found', 'count': 42}}
+        response = self.client.post('/api/mobile/v1/tools/password-summary', headers=self.auth(token), json=summary)
+        self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
+        self.assertEqual(response.json['pwned']['status'], 'found')
+        self.assertIn('plain', response.json)
+        refused = self.client.post('/api/mobile/v1/tools/password-summary', headers=self.auth(token),
+                                   json={'password': 'hunter2', 'length': 7})
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(self.client.post('/api/mobile/v1/tools/password-summary', json=summary).status_code, 401)
+
     def test_tools_run_the_website_endpoints_without_a_csrf_token(self):
         token = self.token()
         response = self.client.post('/api/mobile/v1/tools/password', headers=self.auth(token),

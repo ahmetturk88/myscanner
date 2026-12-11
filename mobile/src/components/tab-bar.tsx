@@ -11,6 +11,7 @@ import { PressableScale, Pulse } from '@/components/motion';
 import { useKeyboardVisible } from '@/components/screen';
 import { t } from '@/lib/i18n';
 import { colors, fonts, gradients } from '@/lib/theme';
+import { sideways } from '@/lib/direction';
 
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -46,7 +47,7 @@ export function TabBar({ state, navigation }: BarProps) {
   const hidden = useSharedValue(0);
   useEffect(() => { x.value = withSpring(SLOT[state.index] * slot, SPRING); }, [state.index, slot, x]);
   useEffect(() => { hidden.value = withTiming(keyboard ? 1 : 0, { duration: 180 }); }, [keyboard, hidden]);
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * sideways }] }));
   const wrap = useAnimatedStyle(() => ({ opacity: 1 - hidden.value, transform: [{ translateY: hidden.value * 120 }] }));
 
   const tabs = state.routes.map((route, index) => {

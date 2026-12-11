@@ -1,5 +1,6 @@
 import type { IconName } from '@/components/icon';
 import { lang, t } from '@/lib/i18n';
+import { measurePassword } from '@/lib/password';
 
 export type ToolField = { label: string; placeholder: string; secure?: boolean; keyboard?: 'default' | 'email-address' | 'url' };
 export type Tool = {
@@ -7,6 +8,8 @@ export type Tool = {
   icon: IconName; aiTool: string; route?: '/qr' | '/file' | '/message' | 'url';
   kicker: string; heading: string; accent?: string; lead: string; chips: string[]; steps: [string, string][];
   field?: ToolField; body?: (value: string) => unknown; action?: string;
+  /** Work done on the phone before anything is sent; its result goes to `endpoint` instead of `body(value)`. */
+  local?: { endpoint: string; prepare: (value: string, hints: string[]) => Promise<unknown> };
 };
 
 export const categories = () => [
@@ -46,9 +49,10 @@ function build(): Tool[] {
   { name: 'password', title: t('Password Security'), short: t('Password'), menu: t('Guess resistance & breach exposure'), category: 'identity', icon: 'key', aiTool: 'password',
     kicker: t('Password security / private by design'), heading: t('Strength is more than a symbol.'), accent: t('than a symbol.'),
     lead: t('Understand predictable patterns, modelled guess resistance and breach exposure, each with its own evidence.'),
-    chips: [t('Pattern-aware estimate'), t('Opt-in exposure check'), t('No password in reports')],
+    chips: [t('Checked on this phone'), t('Pattern-aware estimate'), t('No password leaves the phone')],
     steps: [[t('Guess resistance'), t('Words, keyboard paths, repetitions and sequences influence the estimate.')], [t('Exposure'), t('A confirmed dataset match requires replacement regardless of strength.')], [t('Account protection'), t('Use unique credentials, a password manager, and MFA or passkeys.')]],
-    field: { label: t('Password to assess · 1–128 characters'), placeholder: t('Never stored'), secure: true }, body: (v) => ({ password: v, check_breaches: true }), action: t('Assess password') },
+    field: { label: t('Password to assess · 1–128 characters'), placeholder: t('Never sent'), secure: true },
+    local: { endpoint: 'password-summary', prepare: measurePassword }, action: t('Assess password') },
   { name: 'file', title: t('File Scanner'), short: t('File Scanner'), menu: t('Static inspection & hash reputation'), category: 'files', icon: 'file', aiTool: 'file', route: '/file',
     kicker: t('File intelligence'), heading: t('Every file has a hidden story.'), accent: t('hidden story.'),
     lead: t('Look beyond the filename. Explore its structure, embedded indicators and hash reputation in one evidence-led report.'),

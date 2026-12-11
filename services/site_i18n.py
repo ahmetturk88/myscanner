@@ -18,8 +18,9 @@ from services.report_i18n import ARABIC_COUNTS, CATALOGS as REPORT_CATALOGS, ara
 LANGUAGES = ('en', 'tr', 'ar')
 # Languages offered in the switcher and picked from the browser.
 PUBLIC_LANGUAGES = ('en', 'tr', 'ar')
-# Languages the mobile app gets report summaries in: Arabic joins with the app update that brings its Arabic screens.
-APP_LANGUAGES = ('en', 'tr')
+# Languages the mobile app gets report summaries in. The app sends its own language setting, and only app 0.9.0
+# and later can choose Arabic, so older versions never receive Arabic summaries next to English screens.
+APP_LANGUAGES = ('en', 'tr', 'ar')
 RIGHT_TO_LEFT = ('ar',)
 COOKIE = 'lang'
 COOKIE_DAYS = 365

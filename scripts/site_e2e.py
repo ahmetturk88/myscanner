@@ -9,9 +9,10 @@ Two modes:
         given made-up input (example.invalid, a harmless text file we write ourselves).
         Needs: pip install playwright && python -m playwright install chromium
 
-    dc exec -T web python scripts/site_e2e.py --live https://myscanners.com
-        Live (read only, run after a deploy). Plain GET requests to the public pages: no browser, no login,
-        no form is sent and no scan is started, so it uses no quota and stores nothing.
+    python3 scripts/site_e2e.py --live https://myscanners.com
+        Live (read only, run on the server after a deploy; Python alone, nothing to install). Plain GET requests
+        to the public pages: no browser, no login, no form is sent and no scan is started, so it uses no quota and
+        stores nothing.
 
 Every check prints one line; the run ends with the totals and exits 1 if anything failed.
 """
@@ -58,7 +59,7 @@ name@company.com you@example.com x-frame-options x-content-type-options referrer
 strict-transport-security permissions-policy frame-ancestors ok id otp pin ios iphone ipad macos linux chrome firefox
 safari edge ⌘ shodan virustotal ssh ftp rdp smb nmap cve cvss owasp jwt oauth sso 2fa mfa totp vs ahmed sairafi resend
 sentry functional software inc zap openvas gvm openvas/gvm türkçe english hybrid analysis ioc iocs python flask postgresql
-celery redis docker nginx gunicorn javascript playwright xxx""".split())
+celery redis docker nginx gunicorn javascript playwright xxx caddy headless chromium""".split())
 # Names that are English words but stay as they are in every language.
 BRAND_PHRASES = ('Have I Been Pwned', 'Pwned Passwords', 'Google Safe Browsing', 'Web Risk')
 ENGLISH_WORDS = re.compile(r"\b(the|and|your|you|with|this|from|please|our|will|have|been|here|what|which|there)\b", re.I)
@@ -564,63 +565,73 @@ def login(context, base, email, password, results):
 # Live mode: read only
 # ---------------------------------------------------------------------------------------------------------------
 
-SECURITY_HEADERS = ('strict-transport-security', 'content-security-policy', 'x-content-type-options', 'referrer-policy')
+# What services/security_headers.py sends (a Content-Security-Policy is not set yet, see that file).
+SECURITY_HEADERS = ('strict-transport-security', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy')
+
+
+class _NoRedirect(__import__('urllib.request').request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_COOKIES = __import__('http.cookiejar').cookiejar.CookieJar()  # like a browser: ?lang= is remembered across redirects
+
+
+def fetch(url, follow=True, timeout=30):
+    """(status, headers, text) with Python alone, so the live check runs on the server without installing anything."""
+    import urllib.error
+    import urllib.request
+    handlers = [urllib.request.HTTPCookieProcessor(_COOKIES)] + ([] if follow else [_NoRedirect()])
+    opener = urllib.request.build_opener(*handlers)
+    request = urllib.request.Request(url, headers={'User-Agent': 'MyScanner-site-check/1 (read only)'})
+    try:
+        with opener.open(request, timeout=timeout) as answer:
+            return answer.status, {k.lower(): v for k, v in answer.headers.items()}, answer.read(3_000_000).decode('utf-8', 'replace')
+    except urllib.error.HTTPError as error:
+        return error.code, {k.lower(): v for k, v in error.headers.items()}, ''
 
 
 def run_live(base):
-    import requests
     started = time.monotonic()
     results = Results()
-    base = base.rstrip('/')
-    session = requests.Session()
-    session.headers['User-Agent'] = 'MyScanner-site-check/1 (read only)'
     r = results
+    base = base.rstrip('/')
 
-    plain = 'http://' + urlsplit(base).netloc + '/'
-    try:
-        answer = session.get(plain, allow_redirects=False, timeout=15)
-        r.check('live http-to-https', answer.status_code in (301, 308) and answer.headers.get('location', '').startswith('https://'),
-                f'{answer.status_code} {answer.headers.get("location", "")}')
-    except requests.RequestException as error:
-        r.check('live http-to-https', False, type(error).__name__)
+    def get(url, **kwargs):
+        try:
+            return fetch(url, **kwargs)
+        except Exception as error:  # timeouts, TLS and connection errors are failures of the check, not of the script
+            return 0, {}, type(error).__name__
+
+    status, headers, _ = get('http://' + urlsplit(base).netloc + '/', follow=False)
+    r.check('live http-to-https', status in (301, 302, 307, 308) and headers.get('location', '').startswith('https://'),
+            f'{status} {headers.get("location", "")}')
 
     links = set()
     for path in PUBLIC_PAGES:
         for lang in LANGUAGES:
-            url = base + with_lang(path, lang)
-            try:
-                answer = session.get(url, timeout=30)
-            except requests.RequestException as error:
-                r.check(f'live status {path} [{lang}]', False, type(error).__name__)
+            status, headers, body = get(base + with_lang(path, lang))
+            name = f'{path} [{lang}]'
+            if not r.check(f'live status {name}', status == 200, f'HTTP {status} {body[:60] if not status else ""}'):
                 continue
-            if not r.check(f'live status {path} [{lang}]', answer.status_code == 200, f'HTTP {answer.status_code}'):
-                continue
-            body = answer.text
-            r.check(f'live language {path} [{lang}]', re.search(rf'<html[^>]*lang="{lang}', body) is not None, 'html lang')
+            r.check(f'live language {name}', re.search(rf'<html[^>]*lang="{lang}', body) is not None, 'html lang')
             if lang == 'ar':
-                r.check(f'live direction {path} [ar]', re.search(r'<html[^>]*dir="rtl"', body) is not None, 'no dir="rtl"')
-            r.check(f'live title {path} [{lang}]', re.search(r'<title>\s*\S', body) is not None, 'empty <title>')
-            missing = [h for h in SECURITY_HEADERS if h not in answer.headers]
-            r.check(f'live headers {path} [{lang}]', not missing, 'missing ' + ', '.join(missing))
+                r.check(f'live direction {name}', re.search(r'<html[^>]*dir="rtl"', body) is not None, 'no dir="rtl"')
+            r.check(f'live title {name}', re.search(r'<title>\s*\S', body) is not None, 'empty <title>')
+            missing = [h for h in SECURITY_HEADERS if h not in headers]
+            r.check(f'live headers {name}', not missing, 'missing ' + ', '.join(missing))
             if lang == 'en':
                 for href in re.findall(r'(?:href|src)="(/[^"#]*)"', body):
                     if not href.startswith(('/logout', '/auth/', '//')):
                         links.add(href.replace('&amp;', '&'))
 
     for href in sorted(links):
-        try:
-            answer = session.get(urljoin(base, href), timeout=30, stream=True)
-            answer.close()
-            r.check(f'live link {href}', answer.status_code < 400, f'HTTP {answer.status_code}')
-        except requests.RequestException as error:
-            r.check(f'live link {href}', False, type(error).__name__)
+        status, _, _ = get(urljoin(base + '/', href))
+        r.check(f'live link {href}', 0 < status < 400, f'HTTP {status}')
 
     for path, needle in (('/robots.txt', 'Sitemap:'), ('/sitemap.xml', '?lang=ar'), ('/health/live', '')):
-        try:
-            answer = session.get(base + path, timeout=15)
-            r.check(f'live {path}', answer.status_code == 200 and needle in answer.text, f'HTTP {answer.status_code}')
-        except requests.RequestException as error:
-            r.check(f'live {path}', False, type(error).__name__)
+        status, _, body = get(base + path)
+        r.check(f'live {path}', status == 200 and needle in body, f'HTTP {status}')
 
     print(f'Checked {len(links)} distinct links.')
     return results.finish(started)

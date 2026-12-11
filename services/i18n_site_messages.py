@@ -46,6 +46,7 @@ MESSAGES_TR = {
     'public ✓': 'herkese açık ✓',
     'valid ✓': 'geçerli ✓',
     'target': 'hedef',
+    'url.vet engine': 'url.vet motoru',
 }
 
 MESSAGES_AR = {
@@ -90,6 +91,7 @@ MESSAGES_AR = {
     'public ✓': 'عام ✓',
     'valid ✓': 'صالح ✓',
     'target': 'الهدف',
+    'url.vet engine': 'محرك url.vet',
 }
 
 MESSAGES_TR_PATTERNS = [

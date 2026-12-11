@@ -74,6 +74,26 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.sent[-1][0][1], 'Your MyScanner password was changed')
         self.assertIn('/forgot-password', self.client.get(path).headers['Location'])
 
+    def test_account_emails_follow_the_site_language(self):
+        """A visitor on the Arabic site gets the reset link and the change notice in Arabic, right to left."""
+        self.client.post('/forgot-password?lang=ar', data={'email': 'person@example.com', 'csrf_token': self.token})
+        subject, text, html = self.sent[0][0][1], self.sent[0][0][2], self.sent[0][0][3]
+        self.assertEqual(subject, 'إعادة تعيين كلمة مرور MyScanner')
+        self.assertIn('dir="rtl"', html)
+        self.assertIn('الصق هذا الرابط', html)
+        self.assertNotIn('If the button does not work', html)
+        path = '/reset-password/' + text.split('/reset-password/')[1].split()[0]
+        self.client.post(path + '?lang=tr', data={'password': 'Changed#2026x', 'confirm_password': 'Changed#2026x', 'csrf_token': self.token})
+        self.assertEqual(self.sent[-1][0][1], 'MyScanner şifreniz değiştirildi')
+
+    def test_notices_after_a_form_are_translated(self):
+        for lang, expected in (('tr', 'Şifreler eşleşmiyor.'), ('ar', 'كلمتا المرور غير متطابقتين.')):
+            page = self.client.post(f'/register?lang={lang}', data={'username': 'new', 'email': 'new@example.com', 'password': 'Aa#45678',
+                                                                    'confirm_password': 'Aa#45679', 'csrf_token': self.token},
+                                    follow_redirects=True).get_data(as_text=True)
+            self.assertIn(expected, page)
+            self.assertNotIn('Passwords do not match.', page)
+
     def test_contact_reply_goes_to_the_visitor(self):
         self.client.post('/contact', data={'csrf_token': self.token, 'form_token': form_token(self.app.config['SECRET_KEY'], time.time() - 10), 'name': 'Visitor', 'email': 'visitor@example.com',
                                            'subject': 'Feedback', 'message': 'Hi'}, headers={'X-Requested-With': 'XMLHttpRequest'})

@@ -2462,3 +2462,6 @@ MIRRORED = {'→': '←', '←': '→'}
 
 from services.i18n_site_ar_lab import LAB_AR  # noqa: E402  (Sandbox and vulnerability workspaces)
 SITE_AR.update(LAB_AR)
+from services.i18n_site_messages import MESSAGES_AR, MESSAGES_AR_PATTERNS  # noqa: E402  (notices after a form)
+SITE_AR.update(MESSAGES_AR)
+SITE_AR_PATTERNS += MESSAGES_AR_PATTERNS

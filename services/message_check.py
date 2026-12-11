@@ -674,10 +674,36 @@ def _letters_only(value):
     return re.sub(r'[\W_]', '', (value or '').translate(_SQUASH).lower())
 
 
+_ARABIC_LETTER = re.compile(r'[\u0600-\u06ff]')
+_LATIN_LETTER = re.compile(r'[A-Za-z]')
+
+
 def named_in(name, text):
-    """Whether a sender name is really written in the message ("OTO PARK" in "OTOPARK"): the reviewer may not invent one."""
-    name = _letters_only(name)
-    return len(name) >= 2 and name in _letters_only(text)
+    """Whether a sender name is really written in the message ("OTO PARK" in "OTOPARK"): the reviewer may not invent one.
+    Text read from an Arabic screenshot holds stray Latin letters ("منك أبداً" read as "clio"): there a Latin name in
+    lower case only is that noise, not a sender (real ones are written "PTT", "Getir", "WhatsApp")."""
+    squashed = _letters_only(name)
+    if len(squashed) < 2 or squashed not in _letters_only(text):
+        return False
+    arabic = len(_ARABIC_LETTER.findall(text or '')) > len(_LATIN_LETTER.findall(text or ''))
+    latin_name = bool(_LATIN_LETTER.search(name or '')) and not _ARABIC_LETTER.search(name or '')
+    if arabic and latin_name:
+        written = re.findall(re.escape((name or '').strip()), text or '', re.I)
+        return any(any(c.isupper() or c.isdigit() for c in w) for w in written)
+    return True
+
+
+def drop_invented_sender(opinion, text):
+    """Forget a sender the reviewer named but the message doesn't, with the sentences that repeat it."""
+    name = opinion.get('claimed_sender') if opinion else None
+    if not name or named_in(name, text):
+        return opinion
+    opinion['claimed_sender'] = None
+    said = re.compile(re.escape(name), re.I)
+    if said.search(opinion.get('summary') or ''):
+        opinion['summary'] = ''
+    opinion['reasons'] = [r for r in opinion.get('reasons') or [] if not said.search(r)]
+    return opinion
 
 
 def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None, previous=None, qr=()):
@@ -727,8 +753,8 @@ def prepare(text, language='en', analyzer=None, ai=None, image=None, email=None,
         opinion = message_ai.review(masked, evidence, language, image=image, ask=ask)
     if opinion and email:
         opinion['hidden_link'] = False  # the original email's links are the real ones
-    if opinion and opinion['claimed_sender'] and not named_in(opinion['claimed_sender'], text + ' ' + ((email or {}).get('sender_name') or '')):
-        opinion['claimed_sender'] = None  # a name the reviewer guessed or translated ("government"), not one in the message
+    if opinion:  # a name the reviewer guessed, translated ("government") or took from misread letters ("clio")
+        drop_invented_sender(opinion, text + '\n' + ((email or {}).get('sender_name') or ''))
     if opinion and sender_domain and opinion['claimed_sender'] and opinion['is_message']:
         # The address in the screenshot against the company the message claims to be: same check as an email file.
         claim = sender_check(opinion['claimed_sender'], sender_domain)
@@ -775,8 +801,7 @@ def refresh_review(state, ai=None):
         evidence['original_email'] = state['email']
     again = message_ai.review(state['masked'], evidence, state['lang'], ask=ask)
     if again and again['is_message']:
-        if again['claimed_sender'] and not named_in(again['claimed_sender'], state['masked'] + ' ' + ((state.get('email') or {}).get('sender_name') or '')):
-            again['claimed_sender'] = None
+        drop_invented_sender(again, state['masked'] + '\n' + ((state.get('email') or {}).get('sender_name') or ''))
         again['visible_links'], again['hidden_link'] = state['opinion']['visible_links'], state['opinion']['hidden_link']
         again['spam_folder'] = state['opinion']['spam_folder']
         state['opinion'] = again
@@ -1038,7 +1063,7 @@ def build(state):
     review_state = {'danger': 'bad', 'caution': 'warn', 'safe': 'ok', 'unknown': 'info'}
     checks = [check('Links', 'bad' if any(l['state'] == 'bad' for l in links) else 'warn' if any(l['state'] == 'warn' for l in links)
                     else 'na' if any(l['state'] in ('na', 'scanning') for l in links) or len(found) > MAX_LINKS else 'ok' if links else 'info', link_result),
-              check('Scam signs', 'bad' if strong else 'warn' if shown_signals else 'ok',
+              check('Scam signs', 'bad' if strong else 'warn' if shown_signals else 'info' if not_message else 'ok',  # not a message: no green tick
                     str(len(shown_signals)) if shown_signals else 'None'),
               check('Content review', 'na', 'Too little text') if thin else
               check('Content review', ('info' if not_message else review_state[FROM_AI[opinion['verdict']]]) if opinion else 'na',

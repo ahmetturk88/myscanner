@@ -343,6 +343,17 @@ class ScreenshotFindingsTests(unittest.TestCase):
         result = screenshot('Vergi iadeniz hazır', ai=reviewer(claimed_sender='government', verdict='suspicious'))
         self.assertIsNone(result['sender'])
 
+    def test_stray_latin_letters_in_an_arabic_screenshot_are_not_a_sender(self):
+        # What the phone's copy of a real code message gave: Arabic words read as Latin letters.
+        text = 'رمز التحقق الخاص بك هو 482913. لا\nتشارك هذا الرمز مع أي شخص، ولن نطلبه\nTal clio\n11:30'
+        result = screenshot(text, ai=reviewer(claimed_sender='clio', summary='رسالة من clio تحتوي على رمز تحقق',
+                                              reasons=['رسالة clio لا تطلب شيئًا', 'لا يوجد رابط']))
+        self.assertIsNone(result['sender'])
+        self.assertNotIn('clio', json.dumps(result['plain'], ensure_ascii=False))
+        self.assertEqual(result['plain']['ai_reasons'], ['لا يوجد رابط'])
+        kept = screenshot('PTT: شحنتك بانتظارك، ادفع الرسوم', ai=reviewer(claimed_sender='PTT', verdict='suspicious'))
+        self.assertEqual(kept['sender'], 'PTT')
+
     def test_a_warning_from_the_review_alone_says_why(self):
         result = screenshot('OTOPARK\nÖdeme\nhttps://park.example.com/odeme', ai=reviewer(verdict='suspicious', reasons=['Asks to pay parking through a link']))
         plain = result['plain']
@@ -392,6 +403,7 @@ class ScreenshotFindingsTests(unittest.TestCase):
         self.assertTrue(result['check_site'])
         self.assertIn('Check the shop’s web address with our link check before you pay.', plain['actions'])
         self.assertTrue(screenshot('Sepete Ekle', ai=False)['check_site'])
+        self.assertNotIn('ok', [c['state'] for c in plain['checks']])  # nothing green about a page we can't judge
 
     def test_a_shop_never_hides_a_warning(self):
         text = 'Siparişiniz 1.299,90 TL. Ücretsiz kargo için kart bilgilerinizi ve şifrenizi girin: odeme-al.example.com/x'

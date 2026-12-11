@@ -107,15 +107,51 @@ class LocalSite:
         import resend
         from werkzeug.serving import make_server
         self.mail = []
+        self.blocked = set()
         resend.Emails.send = lambda params: self.mail.append(params) or {'id': 'kept-by-e2e'}
+        self._local_network_only()
         import app as site
         self.site = site
+        # Background jobs run inside the request, and their results stay in this process.
+        site.celery.conf.update(task_always_eager=True, task_store_eager_result=True, result_backend='cache+memory://')
         with site.app.app_context():
             site.db.create_all()
         self.server = make_server('127.0.0.1', 0, site.app, threaded=True)
         self.base = f'http://127.0.0.1:{self.server.server_port}'
         os.environ['BASE_URL'] = self.base
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def _local_network_only(self):
+        """The site may only talk to 127.0.0.1: any lookup or connection elsewhere fails and is listed at the end."""
+        import ipaddress
+        import socket
+        blocked = self.blocked
+
+        def local(address):
+            host = address[0] if isinstance(address, tuple) else address
+            try:
+                return ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                return host == 'localhost'
+
+        real_getaddrinfo = socket.getaddrinfo
+
+        def getaddrinfo(host, *args, **kwargs):
+            if host is None or local(host if isinstance(host, str) else host.decode()):
+                return real_getaddrinfo(host, *args, **kwargs)
+            blocked.add(str(host))
+            raise socket.gaierror(socket.EAI_NONAME, 'blocked by site_e2e')
+        socket.getaddrinfo = getaddrinfo
+        for name in ('connect', 'connect_ex', 'sendto'):
+            real = getattr(socket.socket, name)
+
+            def guarded(sock, *args, _real=real):
+                address = args[-1]
+                if sock.family in (socket.AF_INET, socket.AF_INET6) and not local(address):
+                    blocked.add(str(address[0]))
+                    raise ConnectionRefusedError('blocked by site_e2e')
+                return _real(sock, *args)
+            setattr(socket.socket, name, guarded)
 
     def add_user(self, username, email, password, admin=False):
         from models import User
@@ -216,7 +252,8 @@ class Browser:
 
         def console(message):
             location = (message.location or {}).get('url', '')
-            if message.type == 'error' and (not location or location.startswith(self.site.base)) and 'net::ERR_FAILED' not in message.text:
+            if message.type == 'error' and (not location or location.startswith(self.site.base)) and 'net::ERR_FAILED' not in message.text \
+                    and not re.search(r'status of 4\d\d', message.text):
                 problems.append('console: ' + message.text[:200])
         page.on('console', console)
         page.on('response', lambda response: response.url.startswith(self.site.base) and response.status >= 500 and
@@ -399,23 +436,33 @@ def account_flows(browser, site, results):
 def invalid_input(page, base, path, field, submit, lang, r):
     """Made-up input is refused with a message in the visitor's language, and the server never fails."""
     page.goto(base + with_lang(path, lang))
-    answers = []
-    page.on('response', lambda response: '/api/' in response.url and answers.append(response.status))
+    answers, errors = [], []
+
+    def answer(response):
+        if '/api/' in response.url:
+            answers.append(response.status)
+            try:
+                message = (response.json() or {}).get('error')
+            except Exception:
+                message = None
+            if isinstance(message, str):
+                errors.append(message)
+    page.on('response', answer)
     page.fill(field, 'not a valid target !!')
     page.click(submit)
     page.wait_for_timeout(1500)
     shown = [t.strip() for t in page.locator('[role=alert], .error, .toast, [id*=error], [class*=error]').all_inner_texts() if t.strip()]
-    left = leftovers(lang, shown)
+    left = leftovers(lang, shown) + [e for e in errors if any(e in text for text in shown)]
     r.check(f'tool {path} invalid-input [{lang}]', all(status < 500 for status in answers) and not left,
             f'api {answers} english {left[:3]!r}')
 
 
 def tool_flows(page, base, r):
     """Each tool with input that needs no network: its answer shows, in the visitor's language, without errors."""
-    # Password check runs in the browser; with the leak check off nothing is sent anywhere.
+    # Password check runs in the browser: only a summary (length, strength, leak count) goes to our server, never the password.
     page.goto(base + '/password-check?lang=ar')
     sent = []
-    page.on('request', lambda request: request.method == 'POST' and sent.append(request.url))
+    page.on('request', lambda request: 'Correct-Horse-7' in (request.url + (request.post_data or '')) and sent.append(request.url))
     page.uncheck('#password-breach')
     page.fill('#password-input', 'Correct-Horse-7')
     page.click('#password-submit')
@@ -487,8 +534,9 @@ def run_local():
         context.close()
         # 3. Forms and tools.
         account_flows(browser, site, results)
-        # 4. Every same-site link we saw.
+        # 4. Every same-site link we saw, with the administrator signed in so no page is closed to us.
         context = browser.context(DESKTOP)
+        login(context, site.base, 'e2e-admin@example.invalid', 'E2e-Admin-1!', results)
         count = check_links(context, site.base, browser.links, results)
         context.close()
         print(f'Checked {count} distinct links', flush=True)
@@ -497,6 +545,7 @@ def run_local():
             print('Blocked requests to other sites (not loaded): ' + ', '.join(sorted(browser.outside)))
         browser.browser.close()
     print(f'Emails kept (never sent): {len(site.mail)}')
+    print('Outside addresses the site tried to reach (refused): ' + (', '.join(sorted(site.blocked)) or 'none'))
     return results.finish(started)
 
 

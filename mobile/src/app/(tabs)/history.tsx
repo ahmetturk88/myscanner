@@ -10,6 +10,7 @@ import { ErrorText, Skeleton, styles as ui } from '@/components/ui';
 import { api, historyNeedsLoading } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { colors, fonts, tone, type Tone } from '@/lib/theme';
+import { sideways } from '@/lib/direction';
 
 const filters = (): { key: 'all' | Tone; label: string }[] => [
   { key: 'all', label: t('All') }, { key: 'risk', label: t('Threats') }, { key: 'review', label: t('Review') }, { key: 'safe', label: t('Clean') },
@@ -22,7 +23,7 @@ function Segments({ value, onChange }: { value: string; onChange: (key: 'all' | 
   const x = useSharedValue(0);
   const index = FILTERS.findIndex((f) => f.key === value);
   useEffect(() => { x.value = withSpring(index * (width / FILTERS.length), { damping: 18, stiffness: 220 }); }, [index, width, x, FILTERS.length]);
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * sideways }] }));
   return (
     <View style={s.segments} onLayout={(e) => setWidth(e.nativeEvent.layout.width - 8)}>
       {width ? <Animated.View style={[s.segPill, { width: width / FILTERS.length }, pill]} /> : null}

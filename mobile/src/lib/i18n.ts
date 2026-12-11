@@ -1,15 +1,17 @@
 /**
  * UI translations. English source strings are the keys: t('Scan link') returns the
- * Turkish text when the app language is Turkish, otherwise the English text.
+ * Turkish or Arabic text when the app is in that language, otherwise the English text.
  * `{name}` placeholders are filled from `vars` in both languages.
- * Run `npm run i18n:check` after adding strings: every literal passed to t() needs an entry in TR.
+ * Run `npm run i18n:check` after adding strings: every literal passed to t() needs an entry in TR and AR.
  */
+import { AR } from '@/lib/i18n-ar';
 import { TR } from '@/lib/i18n-tr';
 import { getSettings, useSettings } from '@/lib/settings';
 
-export type Lang = 'en' | 'tr';
+export type Lang = 'en' | 'tr' | 'ar';
 
-const asLang = (value: string): Lang => (value === 'tr' ? 'tr' : 'en');
+const asLang = (value: string): Lang => (value === 'tr' || value === 'ar' ? value : 'en');
+const DICTIONARIES: Record<Lang, Record<string, string> | null> = { en: null, tr: TR, ar: AR };
 
 /** The language the UI is shown in right now. */
 export function lang(): Lang {
@@ -22,14 +24,15 @@ export function useLang(): Lang {
 }
 
 export function t(english: string, vars?: Record<string, string | number>): string {
-  const text = lang() === 'tr' ? TR[english] ?? english : english;
+  const text = DICTIONARIES[lang()]?.[english] ?? english;
   if (!vars) return text;
   return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
 }
 
-/** Locale for numbers and letter case. */
+/** Locale for numbers, dates and letter case. Arabic keeps Western digits, as the website does. */
 export function locale() {
-  return lang() === 'tr' ? 'tr-TR' : 'en-US';
+  const current = lang();
+  return current === 'tr' ? 'tr-TR' : current === 'ar' ? 'ar-u-nu-latn' : 'en-US';
 }
 
 /** Upper case that respects Turkish letters (i → İ). Use it for kickers and mono labels. */

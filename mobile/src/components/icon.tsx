@@ -1,4 +1,5 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { rtl } from '@/lib/direction';
 
 /** Line icons drawn on a 24-unit grid, matching the website's icon set. */
 const PATHS: Record<string, React.ReactNode> = {
@@ -55,9 +56,12 @@ const PATHS: Record<string, React.ReactNode> = {
 
 export type IconName = keyof typeof PATHS;
 
+// Icons that point the reading way; they are mirrored right-to-left.
+const POINTING: Set<IconName> = new Set(['chevron']);
+
 export function Icon({ name, size = 22, color = '#67e8f9', stroke = 2 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} style={rtl && POINTING.has(name) ? { transform: [{ scaleX: -1 }] } : undefined} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
       {PATHS[name]}
     </Svg>
   );

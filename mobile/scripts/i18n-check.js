@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Checks the Turkish dictionary against the code:
- *  - every string literal passed to t(...) under src/ has an entry in src/lib/i18n-tr.ts;
+ * Checks the Turkish and Arabic dictionaries against the code:
+ *  - every string literal passed to t(...) under src/ has an entry in src/lib/i18n-tr.ts and src/lib/i18n-ar.ts;
+ *  - every Arabic entry has Arabic letters, unless it is kept as is (a name, an address, a language's own name);
  *  - each entry keeps the same {placeholders} as its English key;
  *  - t() is only called with a plain string literal (so it can be checked).
  * Unused entries are listed as a warning. Exits with 1 on any error.
@@ -13,7 +14,8 @@ const vm = require('vm');
 
 const root = path.join(__dirname, '..', 'src');
 const dictFile = path.join(root, 'lib', 'i18n-tr.ts');
-const skip = new Set([dictFile, path.join(root, 'lib', 'i18n.ts')]);
+const arFile = path.join(root, 'lib', 'i18n-ar.ts');
+const skip = new Set([dictFile, arFile, path.join(root, 'lib', 'i18n.ts')]);
 
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -24,10 +26,16 @@ function files(dir) {
 }
 
 // The dictionary is one object literal: evaluate it as plain JavaScript.
-const source = fs.readFileSync(dictFile, 'utf8');
-const start = source.indexOf('{', source.indexOf('TR'));
-const end = source.lastIndexOf('}');
-const TR = vm.runInNewContext(`(${source.slice(start, end + 1)})`);
+function dictionary(file, name) {
+  const source = fs.readFileSync(file, 'utf8');
+  const start = source.indexOf('{', source.indexOf(name));
+  const end = source.lastIndexOf('}');
+  return vm.runInNewContext(`(${source.slice(start, end + 1)})`);
+}
+const TR = dictionary(dictFile, 'TR');
+const AR = dictionary(arFile, 'AR');
+// Kept as they are in Arabic: addresses, and the language names shown in their own language.
+const KEPT = new Set(['you@example.com', 'name@company.com', 'English', 'Türkçe']);
 
 /** Reads the string literal that starts at `i`; returns [value, endIndex] or null. */
 function literal(text, i) {
@@ -69,11 +77,14 @@ for (const file of files(root)) {
     used.add(key);
     if (!(key in TR)) errors.push(`${rel}:${line}  missing Turkish text for ${JSON.stringify(key)}`);
     else if (placeholders(key) !== placeholders(TR[key])) errors.push(`${rel}:${line}  placeholders differ for ${JSON.stringify(key)}`);
+    if (!(key in AR)) errors.push(`${rel}:${line}  missing Arabic text for ${JSON.stringify(key)}`);
+    else if (placeholders(key) !== placeholders(AR[key])) errors.push(`${rel}:${line}  Arabic placeholders differ for ${JSON.stringify(key)}`);
+    else if (!/[\u0600-\u06ff]/.test(AR[key]) && !KEPT.has(AR[key])) errors.push(`${rel}:${line}  no Arabic letters in the Arabic text for ${JSON.stringify(key)}`);
   }
 }
 
-const unused = Object.keys(TR).filter((k) => !used.has(k));
+const unused = [...new Set([...Object.keys(TR), ...Object.keys(AR)])].filter((k) => !used.has(k));
 for (const k of unused) console.warn(`warning: unused entry ${JSON.stringify(k)}`);
 for (const e of unique()) console.error(e);
-console.log(`${calls} t() calls, ${used.size} distinct strings, ${Object.keys(TR).length} Turkish entries, ${unique().length} problems, ${unused.length} unused.`);
+console.log(`${calls} t() calls, ${used.size} distinct strings, ${Object.keys(TR).length} Turkish and ${Object.keys(AR).length} Arabic entries, ${unique().length} problems, ${unused.length} unused.`);
 process.exit(errors.length ? 1 : 0);

@@ -13,6 +13,7 @@ import { LockGate } from '@/components/lock-gate';
 import { ReminderPrompt } from '@/components/reminder-prompt';
 import { UpdateCard, UpdateRequired } from '@/components/update-prompt';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { applyDirection } from '@/lib/direction';
 import { reminderRoute, scheduleReminders } from '@/lib/reminders';
 import { loadSettings, useSettings, useSettingsReady } from '@/lib/settings';
 import { colors } from '@/lib/theme';
@@ -55,6 +56,10 @@ function Navigator() {
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
+  // Keep the phone's layout direction in step with the language (it takes effect from the next start).
+  useEffect(() => {
+    if (settingsReady) applyDirection(language);
+  }, [settingsReady, language]);
   // The reminders card, once, a moment after sign-in; never on top of an update prompt.
   useEffect(() => {
     if (!loaded || !user || remindersAsked || Platform.OS === 'web' || appUpdate.kind !== 'none') return;

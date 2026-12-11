@@ -16,16 +16,18 @@ import { dropAllShots } from '@/lib/shots';
 import { setReminders } from '@/lib/reminders';
 import { type Language, updateSettings, useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
+import { applyDirection, directionPending } from '@/lib/direction';
 
 const languages = (): { code: Language; name: string; native: string; ready: boolean }[] => [
   { code: 'en', name: t('English'), native: 'English', ready: true },
   { code: 'tr', name: t('Turkish'), native: 'Türkçe', ready: true },
-  { code: 'ar', name: t('Arabic'), native: 'العربية', ready: false },
+  { code: 'ar', name: t('Arabic'), native: 'العربية', ready: true },
 ];
 
 /** Switch the language. The app redraws from its first screen, so come back here. */
 function choose(code: Language) {
   updateSettings({ language: code });
+  applyDirection(code);
   setTimeout(() => router.navigate('/settings'), 0);
 }
 
@@ -141,7 +143,7 @@ export default function SettingsScreen() {
               onPress={() => { if (!selected) choose(lang.code); }} style={[s.row, i < LANGUAGES.length - 1 && s.line, !lang.ready && { opacity: 0.55 }]}>
               <View style={[s.radio, selected && { borderColor: colors.teal }]}>{selected ? <View style={s.radioDot} /> : null}</View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[s.label, { textAlign: 'left', writingDirection: 'ltr' }]}>{lang.native}</Text>
+                <Text style={[s.label, { writingDirection: lang.code === 'ar' ? 'rtl' : 'ltr' }]}>{lang.native}</Text>
                 {lang.native !== lang.name ? <Text style={s.hint}>{lang.name}</Text> : null}
               </View>
               {!lang.ready ? <View style={s.soon}><Text style={s.soonText}>{t('COMING SOON')}</Text></View> : null}
@@ -150,8 +152,11 @@ export default function SettingsScreen() {
         })}
       </Section>
       <Text style={[s.hint, { marginTop: -6, paddingHorizontal: 4 }]}>
-        {t('Your choice switches the whole app, reports included. Arabic is coming soon. The AI assistant already answers in the language you write in.')}
+        {t('Your choice switches the whole app, reports included. The AI assistant answers in the language you write in.')}
       </Text>
+      {directionPending(settings.language) ? (
+        <View style={s.notice}><Text style={[s.label, { color: colors.text }]}>{t('Close MyScanner and open it again to turn the layout to the new reading direction.')}</Text></View>
+      ) : null}
 
       <Section title={t('Experience')}>
         <Toggle icon="vibrate" label={t('Vibration')} hint={t('A short buzz when a result arrives and on taps.')}
@@ -207,6 +212,7 @@ const s = StyleSheet.create({
   chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.line2 },
   chipOn: { borderColor: colors.teal, backgroundColor: 'rgba(94,234,212,.12)' },
   chipText: { color: colors.soft, fontSize: 13.5, fontFamily: fonts.semibold },
+  notice: { padding: 14, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(103,232,249,.35)', backgroundColor: 'rgba(103,232,249,.07)' },
   soon: { paddingVertical: 4, paddingHorizontal: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.line2 },
   soonText: { color: colors.soft, fontSize: 9.5, letterSpacing: 1, fontFamily: fonts.monoBold },
 });

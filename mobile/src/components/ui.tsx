@@ -6,6 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTim
 
 import { Icon, type IconName } from '@/components/icon';
 import { colors, fonts, gradients, radius, verdictStyle } from '@/lib/theme';
+import { arrow as pointing } from '@/lib/direction';
 
 export function Chips({ items }: { items: string[] }) {
   return (
@@ -36,7 +37,7 @@ export function Button({ label, onPress, busy, kind = 'primary', disabled, icon,
     <View style={styles.buttonRow}>
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
       <Text style={[styles.buttonText, { color: fg }, kind === 'link' && styles.linkText]}>{label}</Text>
-      {arrow ? <Text style={[styles.buttonText, { color: fg }]}>{arrow}</Text> : null}
+      {arrow ? <Text style={[styles.buttonText, { color: fg }]}>{pointing(arrow)}</Text> : null}
     </View>
   );
   return (

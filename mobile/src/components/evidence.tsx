@@ -9,6 +9,7 @@ import { enter, PressableScale } from '@/components/motion';
 import { locale, t } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
+import { sideways } from '@/lib/direction';
 
 // Page markup, images and internal bookkeeping: noise in a phone report, and sometimes megabytes.
 const HIDDEN = /(^|_)(html|base64|screenshot|image|status_url|task_id|csrf|receipt)($|_)|^plain$|^result_html$|^schema_version$/i;
@@ -105,7 +106,7 @@ function Group({ title, meta, depth, children, initiallyOpen = false }: { title:
   const [open, setOpen] = useState(initiallyOpen);
   const turn = useSharedValue(initiallyOpen ? 1 : 0);
   useEffect(() => { turn.value = withTiming(open ? 1 : 0, { duration: 220 }); }, [open, turn]);
-  const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 90}deg` }] }));
+  const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 90 * sideways}deg` }] }));
   return (
     <Animated.View layout={LinearTransition.duration(220)} style={[depth > 0 && st.nested]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => { Haptics.selectionAsync().catch(() => {}); setOpen(!open); }}
@@ -228,7 +229,7 @@ export function Evidence({ data, start = 0, title = t('Full technical evidence')
   const [copied, setCopied] = useState(false);
   const turn = useSharedValue(open ? 1 : 0);
   useEffect(() => { turn.value = withTiming(open ? 1 : 0, { duration: 260 }); }, [open, turn]);
-  const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${90 + turn.value * 180}deg` }] }));
+  const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${(90 + turn.value * 180) * sideways}deg` }] }));
   if (!isObject(data)) return null;
   const sections = entries(data);
   if (!sections.length) return null;

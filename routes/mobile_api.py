@@ -34,6 +34,8 @@ TOOLS = {
     'domain': 'api_domain_lookup', 'subdomain': 'api_subdomain_finder', 'ssl': 'api_ssl_checker',
     'message': 'api_check_message', 'message-feedback': 'api_message_feedback',
     'message-finish': 'api_message_finish', 'qr-image': 'api_qr_image', 'qr-payload': 'api_qr_payload',
+    # Since app 0.9.0 the password is checked on the phone; only the results come here.
+    'password-summary': 'api_password_summary',
 }
 
 
@@ -67,12 +69,12 @@ def _localise_plain(value, lang):
 
 @mobile_bp.after_request
 def localise_reports(response):
-    """Plain-language summaries in the app's language (Accept-Language: tr); English otherwise."""
+    """Plain-language summaries in the app's language (Accept-Language: tr or ar); English otherwise."""
     try:
         from services.report_i18n import CATALOGS, preferred_language
         from services.site_i18n import APP_LANGUAGES
         lang = preferred_language(request.headers.get('Accept-Language'))
-        # A language reaches the app only with the app's own screens in it (Arabic waits for the app update).
+        # A language reaches the app only with the app's own screens in it (see APP_LANGUAGES).
         if (lang not in CATALOGS or lang not in APP_LANGUAGES or response.status_code != 200 or response.is_streamed
                 or response.mimetype != 'application/json' or response.direct_passthrough):
             return response

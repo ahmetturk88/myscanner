@@ -1,5 +1,6 @@
 """The website's password check runs in the browser; the server builds the report from results only."""
 import unittest
+from pathlib import Path
 
 import test_task_ownership  # noqa: F401  (sets up the test database)
 from extensions import db
@@ -91,6 +92,31 @@ class EndpointTests(unittest.TestCase):
             refused = client.post('/api/password-summary', json={'password': 'hunter2'}, headers={'X-CSRFToken': token})
             self.assertEqual(refused.status_code, 400)
             db.session.remove()
+
+
+class DevicePasswordParityTests(unittest.TestCase):
+    """The app (since 0.9.0) and the website measure a password the same way on the device."""
+
+    def test_app_uses_the_websites_estimator_and_word_list(self):
+        import hashlib
+        import json
+        root = Path(__file__).resolve().parent.parent
+        app_zxcvbn = root / 'mobile' / 'node_modules' / 'zxcvbn' / 'dist' / 'zxcvbn.js'
+        if app_zxcvbn.exists():  # only where the app's packages are installed
+            site = hashlib.sha256((root / 'static' / 'vendor' / 'zxcvbn-4.4.2.js').read_bytes()).hexdigest()
+            self.assertEqual(hashlib.sha256(app_zxcvbn.read_bytes()).hexdigest(), site)
+        package = json.loads((root / 'mobile' / 'package.json').read_text())
+        self.assertEqual(package['dependencies']['zxcvbn'], '4.4.2')
+        site_words = json.loads((root / 'static' / 'password_words.json').read_text())['turkish']
+        app_words = json.loads((root / 'mobile' / 'src' / 'lib' / 'password-words.json').read_text())['turkish']
+        self.assertEqual(app_words, site_words)
+
+    def test_the_app_never_sends_the_password(self):
+        root = Path(__file__).resolve().parent.parent
+        tools = (root / 'mobile' / 'src' / 'lib' / 'tools.ts').read_text()
+        password_tool = tools[tools.index("name: 'password'"):tools.index("name: 'file'")]
+        self.assertIn("endpoint: 'password-summary'", password_tool)
+        self.assertNotIn('body:', password_tool)
 
 
 if __name__ == '__main__':

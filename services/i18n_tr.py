@@ -1920,3 +1920,52 @@ TR.update({
     '{n} second': '{n} saniye', '{n} seconds': '{n} saniye', '{n} minute': '{n} dakika', '{n} minutes': '{n} dakika',
     '{n} hour': '{n} saat', '{n} hours': '{n} saat', '{n} month': '{n} ay', '{n} year': '{n} yıl',
 })
+
+# Message check: shop pages, links read from a picture or a QR code, sites that don't exist, the sender's address.
+TR.update({
+    'A screenshot can’t show where the button leads, so its link couldn’t be checked.':
+        'Ekran görüntüsü butonun nereye gittiğini göstermiyor, bu yüzden bağlantısı kontrol edilemedi.',
+    'Asks you to update or confirm your details': 'Bilgilerini güncellemeni ya da onaylamanı istiyor',
+    'Real companies don’t ask you to update your details through a message. Open their app or site yourself.':
+        'Gerçek şirketler bilgilerini bir mesajla güncellemeni istemez. Uygulamasını ya da sitesini kendin aç.',
+    'A company writing from a free email address': 'Ücretsiz bir e-posta adresinden yazan bir şirket',
+    'It claims to be a known company but comes from a free mailbox (Gmail, Hotmail and the like). Real companies send from their own domain.':
+        'Bilinen bir şirket olduğunu söylüyor ama ücretsiz bir posta kutusundan (Gmail, Hotmail gibi) geliyor. Gerçek şirketler kendi alan adlarından gönderir.',
+    'Don’t use the button or link in the message. Open the app, or type the site’s address yourself, and check your account there.':
+        'Mesajdaki butonu ya da bağlantıyı kullanma. Uygulamayı aç ya da sitenin adresini kendin yaz ve hesabını orada kontrol et.',
+    'this site does not exist': 'bu site yok',
+    'read from the picture: check it matches': 'resimden okundu: aynı olduğunu kontrol et',
+    'from a QR code in the picture': 'resimdeki QR koddan',
+    'A SHOP OR AN AD': 'MAĞAZA YA DA REKLAM',
+    'This looks like a shop or an ad': 'Bu bir mağaza ya da reklam gibi görünüyor',
+    'A screenshot can’t show whether a shop is real: fake shops look just like real ones. Check the shop’s web address with our link check before you pay.':
+        'Bir mağazanın gerçek olup olmadığı ekran görüntüsünden anlaşılmaz: sahte mağazalar gerçeklerinin aynısı gibi görünür. Ödeme yapmadan önce mağazanın web adresini bağlantı kontrolümüzle kontrol et.',
+    'Check the shop’s web address with our link check before you pay.': 'Ödeme yapmadan önce mağazanın web adresini bağlantı kontrolümüzle kontrol et.',
+    'Pay by card or with buyer protection, never by bank transfer (IBAN) to a shop you don’t know.':
+        'Kartla ya da alıcı korumalı bir yolla öde; tanımadığın bir mağazaya asla IBAN ile para gönderme.',
+    'Look for the shop’s reviews on other sites, not only on its own page.': 'Mağazanın yorumlarına yalnızca kendi sayfasında değil, başka sitelerde de bak.',
+    'A shop can’t be judged from a picture': 'Bir mağaza resminden değerlendirilemez',
+    'Fake shops copy real ones: the photos, prices and “free delivery” look the same. Only the shop’s web address can be checked.':
+        'Sahte mağazalar gerçeklerini kopyalar: fotoğraflar, fiyatlar ve “ücretsiz kargo” aynı görünür. Kontrol edilebilen tek şey mağazanın web adresidir.',
+    'Don’t pay through a QR code on a sign or in a message. Pay only in the official app, on a site you type yourself, or at the counter.':
+        'Bir tabelaya yapıştırılmış ya da mesajla gelen bir QR kodla ödeme yapma. Yalnızca resmi uygulamadan, adresini kendin yazdığın bir siteden ya da gişede öde.',
+    'A short link hides where it goes': 'Kısaltılmış bir bağlantı nereye gittiğini gizliyor',
+    '{url} is a short link: the real address behind it is hidden.': '{url} kısaltılmış bir bağlantı: arkasındaki gerçek adres gizli.',
+    'A link imitates a known name': 'Bir bağlantı bilinen bir adı taklit ediyor',
+    '{url} looks like {domain} but is a different site.': '{url}, {domain} gibi görünüyor ama başka bir site.',
+    'A link has warning signs': 'Bir bağlantıda uyarı işaretleri var',
+    'Our quick check found warning signs in {url}.': 'Hızlı kontrolümüz {url} içinde uyarı işaretleri buldu.',
+    'A link’s site doesn’t exist': 'Bir bağlantının sitesi yok',
+    '{url} isn’t in DNS, so nothing opens there now. It may be mistyped, or already taken down.':
+        "{url} DNS'te yok, yani şu an orada hiçbir şey açılmıyor. Yanlış yazılmış ya da kapatılmış olabilir.",
+    'Asks you to send money to a bank account (IBAN)': 'Bir banka hesabına (IBAN) para göndermeni istiyor',
+    'Real prizes, refunds and deliveries never ask you to pay first, and money sent by IBAN is very hard to get back.':
+        'Gerçek ödüller, iadeler ve teslimatlar önce ödeme yapmanı istemez; IBAN ile gönderilen parayı geri almak da çok zordur.',
+    'Words like {words} also appear in scam messages, but the review found this message doesn’t ask you to pay, tap or share anything.':
+        '{words} gibi kelimeler dolandırıcı mesajlarda da geçiyor, ama inceleme bu mesajın senden ödeme yapmanı, bir yere dokunmanı ya da bir şey paylaşmanı istemediğini buldu.',
+    'The smart review found warning signs': 'Akıllı inceleme uyarı işaretleri buldu',
+    'It reads like a scam message, even without a dangerous link.': 'Tehlikeli bir bağlantı olmasa da dolandırıcı bir mesaj gibi okunuyor.',
+    'Check the sender’s address': 'Gönderenin adresini kontrol et',
+    'It came from an address at {domain}. Make sure that is the company’s real domain before you trust it.':
+        '{domain} alan adındaki bir adresten geldi. Güvenmeden önce bunun şirketin gerçek alan adı olduğundan emin ol.',
+})

@@ -122,6 +122,7 @@
     <p>A screenshot can’t show where an email’s button leads. Send us the original email and we will check its real links and its sender.</p>
     <ol><li>Gmail on a computer: open the email, then ⋮ › Download message.</li><li>Outlook: open the email, then ⋯ › Save as (or Download).</li><li>On a phone, open Gmail in the browser, or forward the email to yourself and download it on a computer.</li></ol>
     <button type="button" id="mc-eml-pick">Choose the email file (.eml)</button></div>
+  <div class="mc-block" id="mc-shop" hidden><h3>Check the shop’s web address</h3><p>Copy the address from your browser’s address bar and check it with our link check before you pay.</p><a href="/">Open the link check →</a></div>
   <div class="mc-block" id="mc-links" hidden><h3>Links in the message</h3><div id="mc-link-list"></div></div>
   <div class="mc-block" id="mc-numbers" hidden><h3>Phone numbers in the message</h3><p>Read from their shape only: never looked up or called. Don’t call them; use the number on the official site.</p><div id="mc-number-list"></div></div>
   <div class="mc-block mc-asks" id="mc-asks" hidden><h3>What the message asks you to do</h3><ul id="mc-asks-list"></ul></div>
@@ -141,4 +142,4 @@
   <div class="mc-fb" id="mc-fb"><span>Was this result right?</span><button type="button" data-answer="real">The message was real</button><button type="button" data-answer="scam">It was a scam</button><p class="mc-fb-reply" id="mc-fb-reply" hidden></p></div>
 </section>
 <div class="site-bottom"><article><b>01 / Read</b><p>The screenshot is read on our server, personal data is hidden and the image is deleted at once.</p></article><article><b>02 / Scan</b><p>Every link is scanned in our isolated browser and checked against threat lists. Tap a link to open its full report.</p></article><article><b>03 / Explain</b><p>We look at who the message claims to come from and what it wants, and tell you plainly what to do.</p></article></div>
-</main><script src="{{ url_for('static', filename='plain_report.js', v='20261129-1') }}" defer></script><script src="{{ url_for('static', filename='saved_view.js', v='20261129-1') }}" defer></script><script src="{{ url_for('static',filename='message_check.js',v='20261130-1') }}" defer></script>{% endblock %}
+</main><script src="{{ url_for('static', filename='plain_report.js', v='20261129-1') }}" defer></script><script src="{{ url_for('static', filename='saved_view.js', v='20261129-1') }}" defer></script><script src="{{ url_for('static',filename='message_check.js',v='20261211-1') }}" defer></script>{% endblock %}

@@ -1799,7 +1799,7 @@ def api_check_message():
     failure = reserve_request_quota('message_check')
     if failure is not None:
         return failure
-    picture, email_info = None, None
+    picture, email_info, qr_codes = None, None, []
     if original_email is not None:
         try:
             text, email_info = read_email(original_email.stream.read(MAX_BYTES + 1))
@@ -1831,6 +1831,7 @@ def api_check_message():
                 refund_after_failure(current_user.id, 'message_check')  # nothing was checked: the try is not counted
                 return jsonify(error=messages[str(error)], code=f'ocr_{error}'), status
         text = (text.strip() + '\n' + read).strip() if text.strip() else read
+        qr_codes = list(codes)
         codes = [c for c in codes if c not in text]
         if codes:
             text = (text + '\n' + '\n'.join(codes)).strip()[:6000]
@@ -1857,7 +1858,7 @@ def api_check_message():
         state = prepare(text, language=lang if lang in ('tr', 'en', 'ar') else current_language(),
                         ai=False if privacy == 'private' else None,
                         image=picture if privacy == 'vision' and vision_for(current_user) else None,
-                        email=email_info, previous=previous)
+                        email=email_info, previous=previous, qr=qr_codes)
         state['private'] = privacy == 'private'
         picture = None  # the image is not kept or passed on
         state['shown_text'] = image is not None or email_info is not None  # what was read, personal data hidden
@@ -1865,7 +1866,8 @@ def api_check_message():
             state['shown'] = redact(email_info['shown'])[0]  # sender, subject and body: the links have their own list
         # Every link also gets the full scan (isolated browser, saved report), from the link-scan allowance.
         for link in state['links']:
-            link['scan_id'] = start_quietly(as_url(link['link']))
+            # A site that doesn't exist has nothing to scan, and the scan would cost the reader a link check.
+            link['scan_id'] = None if link.get('missing') else start_quietly(as_url(link['link']))
         state['user'] = current_user.id
         if any(link.get('scan_id') for link in state['links']):
             return jsonify(status='scanning', token=_message_token().dumps(state),

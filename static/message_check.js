@@ -223,6 +223,7 @@
     $('mc-from').hidden = !data.sender;
     $('mc-from').textContent = data.sender ? say('Claims to be from: ', 'Gönderen olarak görünen: ') + data.sender : '';
     $('mc-eml').hidden = !data.hidden_link;
+    $('mc-shop').hidden = !data.check_site;
     const links = Array.isArray(data.links) ? data.links : [];
     $('mc-links').hidden = !links.length;
     $('mc-link-list').innerHTML = links.map((l) => {

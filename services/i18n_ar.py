@@ -1645,3 +1645,53 @@ _HIDDEN_CODE = (('Macros', 'ماكرو'), ('Script', 'سكربت'), ('Auto-run a
 for _size in range(1, len(_HIDDEN_CODE) + 1):
     for _combo in combinations(_HIDDEN_CODE, _size):
         AR[', '.join(en for en, _ in _combo)] = '، '.join(ar for _, ar in _combo)
+
+# Message check: shop pages, links read from a picture or a QR code, sites that don't exist, the sender's address.
+AR.update({
+    'The link is hidden behind a button': 'الرابط مخفي وراء زر',
+    'A screenshot can’t show where the button leads, so its link couldn’t be checked.':
+        'لقطة الشاشة لا تُظهر إلى أين يؤدي الزر، لذلك لم نتمكن من فحص رابطه.',
+    'Asks you to update or confirm your details': 'يطلب منك تحديث بياناتك أو تأكيدها',
+    'Real companies don’t ask you to update your details through a message. Open their app or site yourself.':
+        'الشركات الحقيقية لا تطلب تحديث بياناتك عبر رسالة. افتح تطبيقها أو موقعها بنفسك.',
+    'A company writing from a free email address': 'شركة تراسلك من بريد مجاني',
+    'It claims to be a known company but comes from a free mailbox (Gmail, Hotmail and the like). Real companies send from their own domain.':
+        'تدّعي أنها شركة معروفة، لكنها مرسلة من بريد مجاني (مثل Gmail أو Hotmail). الشركات الحقيقية تراسلك من نطاقها الخاص.',
+    'Don’t use the button or link in the message. Open the app, or type the site’s address yourself, and check your account there.':
+        'لا تستخدم الزر أو الرابط الموجود في الرسالة. افتح التطبيق، أو اكتب عنوان الموقع بنفسك، وتحقق من حسابك هناك.',
+    'this site does not exist': 'هذا الموقع غير موجود',
+    'read from the picture: check it matches': 'قرأناه من الصورة: تأكد أنه مطابق',
+    'from a QR code in the picture': 'من رمز QR في الصورة',
+    'A SHOP OR AN AD': 'متجر أو إعلان',
+    'This looks like a shop or an ad': 'يبدو هذا متجرًا أو إعلانًا',
+    'A screenshot can’t show whether a shop is real: fake shops look just like real ones. Check the shop’s web address with our link check before you pay.':
+        'لا يمكن معرفة إن كان المتجر حقيقيًا من لقطة شاشة، فالمتاجر المزيفة تشبه الحقيقية تمامًا. افحص عنوان موقع المتجر بفاحص الروابط قبل أن تدفع.',
+    'Check the shop’s web address with our link check before you pay.': 'افحص عنوان موقع المتجر بفاحص الروابط قبل أن تدفع.',
+    'Pay by card or with buyer protection, never by bank transfer (IBAN) to a shop you don’t know.':
+        'ادفع بالبطاقة أو بطريقة فيها حماية للمشتري، ولا تحوّل أبدًا إلى IBAN لمتجر لا تعرفه.',
+    'Look for the shop’s reviews on other sites, not only on its own page.': 'ابحث عن تقييمات المتجر في مواقع أخرى، لا في صفحته فقط.',
+    'A shop can’t be judged from a picture': 'لا يمكن الحكم على متجر من صورة',
+    'Fake shops copy real ones: the photos, prices and “free delivery” look the same. Only the shop’s web address can be checked.':
+        'المتاجر المزيفة تنسخ الحقيقية: الصور والأسعار و«الشحن المجاني» تبدو نفسها. ما يمكن فحصه هو عنوان موقع المتجر فقط.',
+    'Don’t pay through a QR code on a sign or in a message. Pay only in the official app, on a site you type yourself, or at the counter.':
+        'لا تدفع عبر رمز QR ملصق على لافتة أو مرسل في رسالة. ادفع من التطبيق الرسمي فقط، أو من موقع تكتب عنوانه بنفسك، أو عند الموظف.',
+    'A short link hides where it goes': 'رابط مختصر يخفي وجهته',
+    '{url} is a short link: the real address behind it is hidden.': '{url} رابط مختصر: العنوان الحقيقي وراءه مخفي.',
+    'A link imitates a known name': 'رابط يقلّد اسمًا معروفًا',
+    '{url} looks like {domain} but is a different site.': '{url} يشبه {domain} لكنه موقع آخر.',
+    'A link has warning signs': 'في الرابط علامات تحذير',
+    'Our quick check found warning signs in {url}.': 'وجد فحصنا السريع علامات تحذير في {url}.',
+    'A link’s site doesn’t exist': 'موقع الرابط غير موجود',
+    '{url} isn’t in DNS, so nothing opens there now. It may be mistyped, or already taken down.':
+        '{url} غير موجود في نظام أسماء النطاقات، فلا يفتح عليه شيء الآن. ربما كُتب خطأً، أو أُغلق.',
+    'Asks you to send money to a bank account (IBAN)': 'يطلب تحويل مال إلى حساب بنكي (IBAN)',
+    'Real prizes, refunds and deliveries never ask you to pay first, and money sent by IBAN is very hard to get back.':
+        'الجوائز والمبالغ المستردة والشحنات الحقيقية لا تطلب منك الدفع أولًا، والمال المحوّل إلى IBAN صعب جدًا استرجاعه.',
+    'Words like {words} also appear in scam messages, but the review found this message doesn’t ask you to pay, tap or share anything.':
+        'كلمات مثل {words} تظهر أيضًا في رسائل الاحتيال، لكن المراجعة وجدت أن هذه الرسالة لا تطلب منك الدفع أو الضغط أو مشاركة أي شيء.',
+    'The smart review found warning signs': 'وجدت المراجعة الذكية علامات تحذير',
+    'It reads like a scam message, even without a dangerous link.': 'تبدو كرسالة احتيال، حتى من دون رابط خطر.',
+    'Check the sender’s address': 'تحقق من عنوان المرسل',
+    'It came from an address at {domain}. Make sure that is the company’s real domain before you trust it.':
+        'وصلت من عنوان على النطاق {domain}. تأكد أنه النطاق الحقيقي للشركة قبل أن تثق بها.',
+})

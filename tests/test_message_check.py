@@ -7,15 +7,18 @@ import test_task_ownership  # noqa: F401  (sets up the test database)
 from extensions import db
 from models import User
 from services import message_check as mc
-from services.report_i18n import translate_plain
+from services.report_i18n import translate, translate_plain
 
 PARCEL = 'PTT: Kargonuz adres eksikligi nedeniyle bekliyor. 24 saat icinde ek ücret ödeyin: ptt-kargo.info/takip?no=1 Bilgi: 0532 123 45 67'
 
 
 class FakeAnalyzer:
     """Stands in for URLAnalyzer: never touches the network. `listed` hosts are on a threat list."""
-    def __init__(self, listed=(), tricks=()):
-        self.listed, self.tricks, self.asked = set(listed), set(tricks), []
+    def __init__(self, listed=(), tricks=(), missing=()):
+        self.listed, self.tricks, self.missing, self.asked = set(listed), set(tricks), set(missing), []
+
+    def host_dns_status(self, host):
+        return 'not_found' if host in self.missing else 'found'
 
     def check_phishing_indicators(self, url):
         return {'issues': ['Possible typosquatting of paypal.com'] if any(t in url for t in self.tricks) else []}
@@ -49,7 +52,7 @@ class EngineTests(unittest.TestCase):
         result = mc.assess(PARCEL, analyzer=analyzer, ai=lambda system, turns: '{"verdict": "safe", "reasons": [], "actions": []}')
         self.assertEqual(result['plain']['tone'], 'danger')
         self.assertEqual(result['links'][0]['state'], 'bad')
-        self.assertEqual(analyzer.asked, ['http://ptt-kargo.info/takip?no=1'])  # looked up, never fetched
+        self.assertEqual(analyzer.asked, ['https://ptt-kargo.info/takip?no=1'])  # looked up, never fetched
 
     def test_the_ai_reads_only_masked_text_and_can_only_make_it_stricter(self):
         seen = []
@@ -306,6 +309,173 @@ class ThinScreenshotTests(unittest.TestCase):
         self.assertEqual(mc.build(typed)['plain']['tone'], 'safe')  # typed by the reader: nothing was misread
 
 
+def reviewer(**answer):
+    """A stand-in reviewer that answers with these fields (the rest as a plain message would)."""
+    base = {'is_message': True, 'kind': 'sms', 'claimed_sender': None, 'asks_for': [], 'lures': [], 'visible_links': [],
+            'ignored_links': [], 'hidden_link': False, 'spam_folder': False, 'verdict': 'safe', 'summary': 'x', 'reasons': []}
+    return lambda system, turns: json.dumps(base | answer)
+
+
+def screenshot(text, ai=None, analyzer=None, qr=(), lang='en'):
+    state = mc.prepare(text, lang, analyzer=analyzer or FakeAnalyzer(), ai=ai if ai is not None else False, qr=qr)
+    state['shown_text'] = True
+    return mc.build(state)
+
+
+class ScreenshotFindingsTests(unittest.TestCase):
+    """What the hard screenshots of December 2026 taught: each test is one of them, in words."""
+
+    def test_dont_share_on_its_own_line_is_still_a_real_code_message(self):
+        text = 'رمز التحقق الخاص بك هو 482913. لا\nتشارك هذا الرمز مع أي شخص.'
+        self.assertIn('code_notice', mc.find_signals(mc.redact(text)[0]))
+        result = screenshot(text, ai=reviewer(verdict='safe'))
+        self.assertEqual(result['plain']['tone'], 'safe')
+
+    def test_scan_the_code_is_not_asking_for_a_code(self):
+        self.assertNotIn('secret', mc.find_signals('أو امسح الرمز للحصول على الجائزة'))
+        self.assertIn('secret', mc.find_signals('أرسل لي الرمز الآن'))
+
+    def test_a_sender_name_must_be_written_in_the_message(self):
+        result = screenshot('Kodunuz 4829. Kimseyle paylaşmayın.', ai=reviewer(claimed_sender='clio'))
+        self.assertIsNone(result['sender'])
+        result = screenshot('OTOPARK\nÖdeme için kodu okutun', ai=reviewer(claimed_sender='OTO PARK', verdict='suspicious'))
+        self.assertEqual(result['sender'], 'OTO PARK')
+        result = screenshot('Vergi iadeniz hazır', ai=reviewer(claimed_sender='government', verdict='suspicious'))
+        self.assertIsNone(result['sender'])
+
+    def test_a_warning_from_the_review_alone_says_why(self):
+        result = screenshot('OTOPARK\nÖdeme\nhttps://park.example.com/odeme', ai=reviewer(verdict='suspicious', reasons=['Asks to pay parking through a link']))
+        plain = result['plain']
+        self.assertEqual(plain['tone'], 'caution')
+        titles = [r['title'] for r in plain['reasons']]
+        self.assertIn('The smart review found warning signs', titles)
+        self.assertNotIn('No scam signs found', titles)
+
+    def test_a_turkish_account_threat_is_read(self):
+        text = ('Hesabınızda olağan dışı bir giriş tespit edildi. Hesabınızın askıya alınmaması için bilgilerinizi 12\n'
+                'saat içinde güncellemeniz gerekmektedir.')
+        signals = mc.find_signals(text)
+        for key in ('account', 'urgent', 'update_info'):
+            self.assertIn(key, signals)
+
+    def test_no_bank_advice_without_a_bank(self):
+        text = 'Hesabınızın askıya alınmaması için bilgilerinizi 12 saat içinde güncelleyin.'
+        result = screenshot(text, ai=reviewer(verdict='scam', lures=['account_block'], asks_for=['personal_data']))
+        actions = ' '.join(result['plain']['actions'])
+        self.assertNotIn('bank', actions.lower())
+        self.assertIn('type the site’s address yourself', actions)
+
+    def test_the_senders_address_in_a_screenshot_is_named(self):
+        text = 'Hesap bilgilerinizi güncelleyin\nMüşteri Hizmetleri <destek@musteri-\nhizmet.example.invalid>\nHesabınız askıya alınacak.'
+        result = screenshot(text, ai=reviewer(kind='email', verdict='scam', claimed_sender='Müşteri Hizmetleri'))
+        details = [r['detail'] for r in result['plain']['reasons'] if r['title'] == 'Check the sender’s address']
+        self.assertEqual(len(details), 1)
+        self.assertIn('musteri-hizmet[.]example[.]invalid', details[0])
+        self.assertNotIn('destek', json.dumps(result))  # only the domain, never the mailbox
+
+    def test_a_company_writing_from_a_free_mailbox(self):
+        text = 'Garanti BBVA <guvenlik.garanti@gmail.com>\nKartınız bloke edildi.'
+        result = screenshot(text, ai=reviewer(kind='email', verdict='suspicious', claimed_sender='Garanti BBVA'))
+        self.assertIn('sender_fake', result['signals'])  # a bank's name on a Gmail address
+        result = screenshot('Sürat Kargo <suratkargo.destek@gmail.com>\nKargonuz bekliyor.', ai=reviewer(kind='email', verdict='suspicious', claimed_sender='Sürat Kargo'))
+        self.assertIn('sender_freemail', result['signals'])
+        result = screenshot('PTT Kargo <ptt@kargo-takip.example>\nKargonuz bekliyor.', ai=reviewer(kind='email', verdict='suspicious', claimed_sender='PTT Kargo'))
+        self.assertIn('sender_fake', result['signals'])
+
+    def test_a_shop_page_is_never_called_safe(self):
+        text = 'Örnek Mağaza\nSpor Ayakkabı\n1.299,90 TL\nÜcretsiz kargo · 30 gün iade'
+        result = screenshot(text, ai=reviewer(verdict='safe', summary='An ad'))
+        plain = result['plain']
+        self.assertEqual(plain['tone'], 'unknown')
+        self.assertEqual(plain['headline'], 'This looks like a shop or an ad')
+        self.assertEqual(plain['confidence'], 'low')
+        self.assertTrue(result['check_site'])
+        self.assertIn('Check the shop’s web address with our link check before you pay.', plain['actions'])
+        self.assertTrue(screenshot('Sepete Ekle', ai=False)['check_site'])
+
+    def test_a_shop_never_hides_a_warning(self):
+        text = 'Siparişiniz 1.299,90 TL. Ücretsiz kargo için kart bilgilerinizi ve şifrenizi girin: odeme-al.example.com/x'
+        result = screenshot(text, ai=reviewer(verdict='scam'))
+        self.assertEqual(result['plain']['tone'], 'danger')
+        self.assertFalse(result['check_site'])
+
+    def test_the_words_the_review_set_aside_are_named(self):
+        result = screenshot('Kargonuz yarın teslim edilecek, iyi günler.', ai=reviewer(verdict='safe'))
+        details = [r['detail'] for r in result['plain']['reasons'] if r['title'] == 'Words checked by the review']
+        self.assertTrue(details and '«Kargo' in details[0], details)
+
+    def test_a_link_from_a_qr_code_is_marked(self):
+        code = 'https://park-pay.example.com/odeme?plaka=1'
+        result = screenshot('OTOPARK\n' + code, ai=reviewer(verdict='suspicious', reasons=['Pay through a QR']), qr=[code])
+        link = result['links'][0]
+        self.assertTrue(link['from_qr'])
+        self.assertEqual(link['notes'][0], 'from a QR code in the picture')
+        self.assertTrue(result['plain']['actions'][0].startswith('Don’t pay through a QR code'))
+        typed = screenshot('Giriş: site.example.com/x', ai=False)
+        self.assertEqual(typed['links'][0]['notes'][0], 'read from the picture: check it matches')
+
+    def test_a_site_that_does_not_exist_is_not_no_threat_found(self):
+        analyzer = FakeAnalyzer(missing={'gone.example.com'})
+        result = screenshot('Ödeyin: https://gone.example.com/x', ai=reviewer(verdict='suspicious'), analyzer=analyzer)
+        link = result['links'][0]
+        self.assertEqual(link['state'], 'na')
+        self.assertTrue(link['missing'])
+        self.assertIn('this site does not exist', link['notes'])
+        self.assertIn('A link’s site doesn’t exist', [r['title'] for r in result['plain']['reasons']])
+        merged = mc.merge_scan({'link': 'x', 'state': 'na', 'missing': True}, 'completed', 'harmless')
+        self.assertEqual(merged['state'], 'na')
+        merged = mc.merge_scan({'link': 'x', 'state': 'na', 'missing': True}, 'completed', 'malicious')
+        self.assertEqual(merged['state'], 'bad')
+
+    def test_a_hyphen_or_a_keyword_alone_is_not_a_warning(self):
+        class Tricky(FakeAnalyzer):
+            def check_phishing_indicators(self, url):
+                return {'issues': ['Suspicious keywords', 'Long random subdomain']}
+        link = mc.check_link('https://gift-claim.example.com/account', Tricky())
+        self.assertEqual(link['state'], 'ok')
+        self.assertEqual(link['notes'], [])
+
+    def test_a_short_link_says_it_is_one(self):
+        result = screenshot('Kargonuz: bit.ly/abc123', ai=False)
+        self.assertIn('A short link hides where it goes', [r['title'] for r in result['plain']['reasons']])
+
+    def test_an_iban_read_with_an_o_is_still_hidden(self):
+        masked, counts = mc.redact('ادفع 49 TL إلى IBAN:\nTROO 0000 0000 0000 0000 0000\n00')
+        self.assertNotIn('0000', masked)
+        self.assertEqual(counts['iban'], 1)
+        result = screenshot('مبروك! ربحت جائزة\nادفع رسوم الشحن 49 TL إلى IBAN:\nTR12 0006 2000 1234 0006 2954 32', ai=reviewer(verdict='scam', lures=['prize']))
+        self.assertIn('Asks you to send money to a bank account (IBAN)', [r['title'] for r in result['plain']['reasons']])
+
+    def test_a_reasons_icon_matches_its_label(self):
+        result = screenshot('Tebrikler, ödül kazandınız! Kargo ücreti için ödeme yapın: odul.example.com/al', ai=reviewer(verdict='scam'))
+        for item in result['plain']['reasons']:
+            if item.get('strength') == 'sign':
+                self.assertEqual(item['tone'], 'warn')
+            if item['tone'] == 'bad':
+                self.assertEqual(item.get('strength'), 'strong')
+
+    def test_what_was_checked_is_said_in_arabic(self):
+        result = screenshot('مرحبا', ai=False, lang='ar')
+        self.assertEqual(result['plain']['url']['host'], 'لقطة شاشة · بلا روابط')
+        self.assertEqual(mc.checked_as({'lang': 'ar', 'shown_text': True}, 2, None)[0], 'لقطة شاشة · رابطان')
+
+    def test_a_bare_link_is_tried_over_https(self):
+        self.assertEqual(mc.as_url('site.example.com/x'), 'https://site.example.com/x')
+        self.assertEqual(mc.as_url('http://site.example.com'), 'http://site.example.com')
+
+    def test_every_new_sentence_is_translated(self):
+        result = screenshot('Örnek Mağaza\n1.299,90 TL\nÜcretsiz kargo', ai=reviewer(verdict='safe'), lang='ar')
+        english = result['plain']
+        texts = lambda plain: [plain['headline'], plain['summary']] + plain['actions'] + [r['title'] for r in plain['reasons']] \
+            + [r['detail'] for r in plain['reasons']]  # noqa: E731
+        for lang in ('ar', 'tr'):
+            for before, after in zip(texts(english), texts(translate_plain(english, lang))):
+                self.assertNotEqual(before, after, (lang, before))
+        for note in ('from a QR code in the picture', 'read from the picture: check it matches', 'this site does not exist'):
+            for lang in ('ar', 'tr'):
+                self.assertNotEqual(translate(note, lang), note)
+
+
 class ApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -442,7 +612,7 @@ class ApiTests(unittest.TestCase):
             page = self.client.get('/message-check').get_data(as_text=True)
             token = page.split('name="csrf-token" content="')[1].split('"')[0]
             return self.client.post(url, data=json.dumps(body), content_type='application/json', headers={'X-CSRFToken': token})
-        scan = Scan(url='http://ptt-kargo.info/takip?no=1', user_id=self.user.id, status='running', verdict='pending', result='x')
+        scan = Scan(url='https://ptt-kargo.info/takip?no=1', user_id=self.user.id, status='running', verdict='pending', result='x')
         db.session.add(scan)
         db.session.commit()
         fake = FakeAnalyzer()
@@ -451,7 +621,7 @@ class ApiTests(unittest.TestCase):
                 patch('services.url_scan_request.start_quietly', return_value=scan.id) as started:
             first = send('/api/check-message', {'text': PARCEL, 'lang': 'tr'})
         self.assertEqual(first.status_code, 202)
-        self.assertEqual(started.call_args[0][0], 'http://ptt-kargo.info/takip?no=1')
+        self.assertEqual(started.call_args[0][0], 'https://ptt-kargo.info/takip?no=1')
         token = first.get_json()['token']
         self.assertNotIn('45 67', token)
         self.assertEqual(send('/api/check-message/finish', {'token': token}).status_code, 202)  # still scanning

@@ -242,7 +242,7 @@ TR = {
     '{n} days': '{n} gün',
     '{n} months': '{n} ay',
     '{n} years': '{n} yıl',
-    '{n} bad': '{n} kötü',
+    '{n} bad': '{n} tehlikeli',
     '{n} warning': '{n} uyarı',
     '{n} warnings': '{n} uyarı',
     '{n} fine': '{n} sorunsuz',
@@ -1916,7 +1916,9 @@ TR.update({
         "Takım adları, şehirler, isimler ve “şifre” gibi kelimeler Türkiye'de ilk denenen tahminler arasındadır.",
     'It contains your name or email': 'Adınızı veya e-postanızı içeriyor',
     'Anyone who knows you, or has your email address, tries these first.': 'Sizi tanıyan ya da e-posta adresinizi bilen biri önce bunları dener.',
-    'Time to guess': 'Tahmin süresi', 'Less than a second': 'Bir saniyeden az', 'Centuries': 'Yüzyıllar',
+    'Time to guess': 'Tahmin süresi', 'Approximate time to crack': 'Yaklaşık kırılma süresi',
+    'If it were stolen from a hacked site, at 10,000 guesses a second.': 'Hacklenmiş bir siteden çalınsaydı, saniyede 10.000 denemeyle.',
+    'Could be guessed with effort': 'Biraz çabayla tahmin edilebilir', 'Less than a second': 'Bir saniyeden az', 'Centuries': 'Yüzyıllar',
     '{n} second': '{n} saniye', '{n} seconds': '{n} saniye', '{n} minute': '{n} dakika', '{n} minutes': '{n} dakika',
     '{n} hour': '{n} saat', '{n} hours': '{n} saat', '{n} month': '{n} ay', '{n} year': '{n} yıl',
 })
@@ -1968,4 +1970,8 @@ TR.update({
     'Check the sender’s address': 'Gönderenin adresini kontrol et',
     'It came from an address at {domain}. Make sure that is the company’s real domain before you trust it.':
         '{domain} alan adındaki bir adresten geldi. Güvenmeden önce bunun şirketin gerçek alan adı olduğundan emin ol.',
+    'Not on any confirmed threat list': 'Doğrulanmış hiçbir tehdit listesinde yok',
+    'One report hasn’t been confirmed by reviewers; no confirmed list includes this link.':
+        "Bir bildirim incelemeciler tarafından doğrulanmadı; doğrulanmış hiçbir liste bu bağlantıyı içermiyor.",
+    'Keep questions under {n} characters': 'Soruları {n} karakterin altında tutun',
 })

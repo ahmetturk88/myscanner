@@ -36,8 +36,11 @@ def guess_time(log10_guesses):
     return 'Less than a second'
 
 
-def check(name, state, value):
-    return {'name': name, 'state': state, 'result': value}
+def check(name, state, value, note=None):
+    row = {'name': name, 'state': state, 'result': value}
+    if note:
+        row['note'] = note  # a short line under the row: how the value was worked out
+    return row
 
 
 def reason(kind, title, detail):
@@ -63,7 +66,9 @@ def plain_password_report(result):
     if exposed:
         reasons.append(reason('bad', 'Found in data leaks', (f'It appears {count:,} times' if count else 'It appears') + ' in passwords stolen from hacked websites. Attackers try these first.'))
     if estimated and rank < 3:
-        reasons.append(reason('warn', 'Easy to guess', f'A password-cracking model rates it {local.get("strength", "weak").lower()}.'))
+        # "Fair" is not "easy": the title follows the rating, so it never contradicts the line under it.
+        reasons.append(reason('warn', 'Easy to guess' if rank < 2 else 'Could be guessed with effort',
+                              f'A password-cracking model rates it {local.get("strength", "weak").lower()}.'))
     for code in patterns:
         reasons.append(reason('warn' if rank is not None and rank < 3 else 'info', *PATTERNS[code]))
     if estimated and rank >= 3:
@@ -107,7 +112,8 @@ def plain_password_report(result):
         checks.append(check('Length', 'warn' if length < 12 else 'ok', f'{length} characters'))
     took = guess_time(local.get('guesses_log10')) if estimated else None
     if took:
-        checks.append(check('Time to guess', 'warn' if rank < 3 else 'ok', took))
+        checks.append(check('Approximate time to crack', 'warn' if rank < 3 else 'ok', took,
+                            note='If it were stolen from a hacked site, at 10,000 guesses a second.'))
     return {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
             'url': {'prefix': '', 'host': 'Your password', 'rest': f' · {length} characters' if length else ''},
             'reasons': ordered(reasons), 'actions': actions, 'checks': checks, 'tally': tally(checks),

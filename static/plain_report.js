@@ -72,7 +72,8 @@
     const actions = (Array.isArray(plain.actions) ? plain.actions : []).filter(a => typeof a === 'string').map((a, i) => `<li><span class="rp-n">${i + 1}</span><span>${esc(a)}</span></li>`).join('');
     const checks = objects(plain.checks).map(c => {
       const state = STATES.includes(c.state) ? c.state : 'na';
-      return `<li>${icon(state, 20)}<span class="rp-cn">${esc(c.name)}</span><span class="rp-cr rp-${state}">${esc(c.result)}</span></li>`;
+      const note = typeof c.note === 'string' && c.note ? `<small class="rp-cnote">${esc(c.note)}</small>` : '';
+      return `<li>${icon(state, 20)}<span class="rp-cn">${esc(c.name)}${note}</span><span class="rp-cr rp-${state}">${esc(c.result)}</span></li>`;
     }).join('');
     const again = opts.again && /^\/[A-Za-z0-9/_-]*$/.test(opts.again.href || '') ? opts.again : {href: '/dashboard', label: 'Start a new scan'};
     const share = (cls, label) => `<button type="button" class="rp-btn ${cls}" data-rp-share>${SHARE}${esc(label)}</button>`;

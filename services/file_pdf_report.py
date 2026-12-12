@@ -2,6 +2,7 @@
 from io import BytesIO
 from services.file_assessment import assess_file
 from services.file_report_summary import file_report_summary
+from services import evidence_labels
 from datetime import datetime, timezone
 import json
 import math
@@ -93,7 +94,7 @@ def generate_file_report(report):
     for key,value in list(meta.items())[:24]:
         if isinstance(value,(dict,list)):
             value=json.dumps(value,ensure_ascii=True,default=str)
-        rows.append((key.replace('_',' ').title(),value))
+        rows.append((evidence_labels.label(key),value))
     story.append(table(rows) if rows else p('No metadata fields reported.'))
     story+=heading('05','Reported findings')
     story+=items(patterns.get('matched_rules'),'No byte patterns reported; this does not establish safety.')
@@ -104,7 +105,7 @@ def generate_file_report(report):
     for key in ['urls','domains','ipv4','ipv6','emails','onion_addresses','bitcoin_addresses']:
         values=iocs.get(key)
         if isinstance(values,list) and values:
-            story.append(p(key.replace('_',' ').title(),'subhead'));story+=items(values)
+            story.append(p(evidence_labels.label(key),'subhead'));story+=items(values)
     if not any(isinstance(v,list) and v for v in iocs.values()):story.append(p('No indicator entries reported. This is not a negative reputation finding.'))
     story+=heading('07','Scope and limitations')
     story+=items(report.get('warnings'),'No additional warnings reported.')

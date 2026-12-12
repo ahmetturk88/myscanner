@@ -159,11 +159,47 @@ def _localise_plain(value, lang):
     return value
 
 
+ERROR_FIELDS = ('error', 'message')
+
+
+def _localise_error(response, lang):
+    """An API answer's error or message in the reader's language; everything else is left alone."""
+    if lang == 'en' or response.mimetype != 'application/json' or response.is_streamed or response.direct_passthrough:
+        return
+    try:
+        data = json.loads(response.get_data(as_text=True))
+    except ValueError:
+        return
+    if not isinstance(data, dict):
+        return
+    catalog = _catalogs().get(lang) or {}
+    changed = False
+    for field in ERROR_FIELDS:
+        text = data.get(field)
+        if isinstance(text, str) and text:
+            found = _lookup(text, catalog, lang) or translate_plain_text(text, lang)
+            if found and found != text:
+                data[field], changed = found, True
+    if changed:
+        response.set_data(json.dumps(data, ensure_ascii=False))
+
+
+def translate_plain_text(text, lang):
+    from services.report_i18n import translate
+    return translate(text, lang)
+
+
 def localise_response(response):
     """after_request: translate pages and report summaries, and remember an explicit choice."""
-    if request.path.startswith(('/static/', '/api/mobile/')):
+    if request.path.startswith('/static/'):
+        return response
+    if request.path.startswith('/api/mobile/'):
+        if response.status_code >= 400:
+            _localise_error(response, current_language())
         return response
     lang = current_language()
+    if response.status_code >= 400:
+        _localise_error(response, lang)
     chosen = getattr(g, 'site_language_chosen', None)
     if chosen:
         response.set_cookie(COOKIE, chosen, max_age=COOKIE_DAYS * 86400, samesite='Lax', secure=request.is_secure)

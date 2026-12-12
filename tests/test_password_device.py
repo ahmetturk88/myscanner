@@ -25,7 +25,7 @@ class DeviceSummaryTests(unittest.TestCase):
         plain = plain_password_report(result)
         self.assertEqual(plain['label'], 'LEAKED')
         self.assertIn('It uses common Turkish words', [r['title'] for r in plain['reasons']])
-        self.assertIn({'name': 'Time to guess', 'state': 'warn', 'result': '2 minutes'}, plain['checks'])
+        self.assertIn({'name': 'Approximate time to crack', 'state': 'warn', 'result': '2 minutes', 'note': 'If it were stolen from a hacked site, at 10,000 guesses a second.'}, plain['checks'])
         self.assertEqual(plain['share_text'], '')
 
     def test_unknown_strength_and_skipped_leak_check(self):

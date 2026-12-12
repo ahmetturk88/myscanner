@@ -358,7 +358,7 @@ class TranslateTests(unittest.TestCase):
 
     def test_tally_parts_are_translated_separately(self):
         self.assertEqual(translate_tally('2 bad · 1 warning · 3 fine · 1 not checked', 'tr'),
-                         '2 kötü · 1 uyarı · 3 sorunsuz · 1 kontrol edilmedi')
+                         '2 tehlikeli · 1 uyarı · 3 sorunsuz · 1 kontrol edilmedi')
         self.assertEqual(translate_tally('', 'tr'), '')
 
     def test_unknown_text_falls_back_to_english(self):
@@ -414,11 +414,19 @@ class MobileApiLanguageTests(unittest.TestCase):
         self.assertEqual(arabic.status_code, 200)
         self.assertEqual(arabic.json['plain']['headline'], 'كلمة المرور هذه سهلة التخمين')
 
-    def test_errors_are_left_alone(self):
+    def test_errors_in_the_readers_language(self):
         token = self.token()
         response = self.client.post('/api/mobile/v1/tools/password', headers={**self.auth(token), 'Accept-Language': 'tr'},
                                     json={'password': ''})
         self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json['error'], '1-128 karakterlik bir şifre girin')
+        self.assertEqual(int(response.headers['Content-Length']), len(response.get_data()))
+        arabic = self.client.post('/api/mobile/v1/tools/url', headers={**self.auth(token), 'Accept-Language': 'ar'},
+                                  json={'url': 'hello there'})
+        self.assertEqual(arabic.status_code, 400)
+        self.assertTrue(arabic.json['error'].startswith('اكتب رابطًا عامًا يبدأ بـ http أو https'))
+        english = self.client.post('/api/mobile/v1/tools/password', headers=self.auth(token), json={'password': ''})
+        self.assertEqual(english.json['error'], 'Provide a password of 1-128 characters')
 
 
 if __name__ == '__main__':

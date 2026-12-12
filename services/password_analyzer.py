@@ -372,7 +372,7 @@ def assessment(length, local, pwned, on_device):
                         'This check does not verify account ownership, reuse or MFA protection.'],
             'privacy': {'stored': False, 'returned': False,
                         'external_request': 'Only a five-character SHA-1 prefix is sent when breach lookup is selected.',
-                        'server_processing': ('The password never left your device: it was checked in your browser and only the results were sent to MyScanner.'
+                        'server_processing': ('The password never left your device: it was checked on your device and only the results were sent to MyScanner.'
                                               if on_device else 'The entered password is sent over HTTPS to this application for analysis; it is not a browser-only check.')}}
 
 

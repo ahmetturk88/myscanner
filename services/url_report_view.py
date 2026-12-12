@@ -269,7 +269,9 @@ def plain_report(assessment, local, deep, url):
         reasons.append({'tone': kind, 'title': title, 'detail': detail})
     if verdict == 'harmless':
         good = []
-        if assessed('reputation') and not LISTED & set(found):
+        if assessed('reputation') and not LISTED & set(found) and 'unverified_report' in found:
+            good.append({'tone': 'ok', 'title': 'Not on any confirmed threat list', 'detail': 'One report hasn’t been confirmed by reviewers; no confirmed list includes this link.'})
+        elif assessed('reputation') and not LISTED & set(found):
             good.append({'tone': 'ok', 'title': 'Not on any threat list', 'detail': 'None of the malware and phishing lists we checked include this link.'})
         if cert_ok and not {'tls_invalid', 'no_https'} & set(found):
             good.append({'tone': 'ok', 'title': 'Secure connection', 'detail': 'The site uses HTTPS with a valid certificate, so what you send is encrypted.'})

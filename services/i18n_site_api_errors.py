@@ -109,7 +109,7 @@ API_ERRORS = {
     'File type not allowed': ('Bu dosya türüne izin verilmiyor', 'نوع الملف غير مسموح'),
     'File is empty': ('Dosya boş', 'الملف فارغ'),
     'Provide an HTTP or HTTPS URL of at most 500 characters': ('En fazla 500 karakterlik bir HTTP veya HTTPS bağlantısı girin', 'أدخل رابط HTTP أو HTTPS لا يزيد على 500 حرف'),
-    'Provide a public HTTP or HTTPS address without credentials': ('Kimlik bilgisi içermeyen, herkese açık bir HTTP veya HTTPS adresi girin', 'أدخل عنوان HTTP أو HTTPS عامًا دون بيانات دخول'),
+    'Provide a public HTTP or HTTPS address without credentials': ('http veya https ile başlayan, herkese açık bir bağlantı yazın (kullanıcı adı veya şifre olmadan)', 'اكتب رابطًا عامًا يبدأ بـ http أو https (من دون اسم مستخدم أو كلمة مرور)'),
     'Enter an HTTP or HTTPS URL of at most 2048 characters': ('En fazla 2048 karakterlik bir HTTP veya HTTPS bağlantısı girin', 'أدخل رابط HTTP أو HTTPS لا يزيد على 2048 حرفًا'),
     # Email check: services/email_checker.py turns the validator's wording into one of these.
     'An email address needs one @ with text before and after it, like name@company.com.': ('E-posta adresinde, önünde ve arkasında metin bulunan tek bir @ olmalıdır; örneğin name@company.com.', 'يجب أن يحتوي البريد الإلكتروني على @ واحدة قبلها وبعدها نص، مثل name@company.com.'),
@@ -118,6 +118,24 @@ API_ERRORS = {
     'This email address is too long.': ('Bu e-posta adresi çok uzun.', 'هذا البريد الإلكتروني طويل جدًا.'),
     'The email address contains characters that are not allowed.': ('E-posta adresinde izin verilmeyen karakterler var.', 'يحتوي البريد الإلكتروني على أحرف غير مسموحة.'),
     'This is not a valid email address.': ('Bu geçerli bir e-posta adresi değil.', 'هذا ليس بريدًا إلكترونيًا صالحًا.'),
+    'Your session security token is missing or expired. Refresh the page and try again.': ('Oturum güvenlik anahtarınız eksik veya süresi dolmuş. Sayfayı yenileyip tekrar deneyin.', 'رمز الأمان لجلستك مفقود أو منتهي الصلاحية. حدّث الصفحة وحاول مرة أخرى.'),
+    'The picture is too large (8 MB at most).': ('Resim çok büyük (en fazla 8 MB).', 'الصورة كبيرة جدًا (8 ميغابايت كحد أقصى).'),
+    'The email file is too large (8 MB at most).': ('E-posta dosyası çok büyük (en fazla 8 MB).', 'ملف البريد كبير جدًا (8 ميغابايت كحد أقصى).'),
+    'Authentication required': ('Giriş yapmanız gerekiyor', 'يجب تسجيل الدخول'),
+    'Scan not found': ('Tarama bulunamadı', 'الفحص غير موجود'),
+    'Failed to generate report': ('Rapor oluşturulamadı', 'تعذّر إنشاء التقرير'),
+    'Your session has ended. Please sign in again.': ('Oturumunuz sona erdi. Lütfen tekrar giriş yapın.', 'انتهت جلستك. سجّل الدخول مرة أخرى من فضلك.'),
+    'Enter your email and password.': ('E-posta adresinizi ve şifrenizi girin.', 'أدخل بريدك الإلكتروني وكلمة المرور.'),
+    'Too many sign-in attempts. Please wait and try again.': ('Çok fazla giriş denemesi. Lütfen bekleyip tekrar deneyin.', 'محاولات تسجيل دخول كثيرة. انتظر قليلًا ثم حاول مرة أخرى.'),
+    'Please verify your email address first. Open the link we sent you, or sign in on the website to get a new one.': ('Lütfen önce e-posta adresinizi doğrulayın. Size gönderdiğimiz bağlantıyı açın veya yenisini almak için web sitesinde giriş yapın.', 'أكّد عنوان بريدك الإلكتروني أولًا. افتح الرابط الذي أرسلناه لك، أو سجّل الدخول على الموقع لتحصل على رابط جديد.'),
+    'Invalid sign-in request': ('Geçersiz giriş isteği', 'طلب تسجيل دخول غير صالح'),
+    'Sign-in expired. Please try again.': ('Girişin süresi doldu. Lütfen tekrar deneyin.', 'انتهت مهلة تسجيل الدخول. حاول مرة أخرى.'),
+    'Type your account email address to confirm.': ('Onaylamak için hesabınızın e-posta adresini yazın.', 'اكتب عنوان البريد الإلكتروني لحسابك للتأكيد.'),
+    'This report can’t be exported as a PDF.': ('Bu rapor PDF olarak dışa aktarılamaz.', 'لا يمكن تصدير هذا التقرير كملف PDF.'),
+    'PDF export is busy right now. Please try again in a few minutes.': ('PDF dışa aktarma şu anda meşgul. Lütfen birkaç dakika sonra tekrar deneyin.', 'تصدير PDF مشغول الآن. حاول مرة أخرى بعد بضع دقائق.'),
+    'Unknown report': ('Bilinmeyen rapor', 'تقرير غير معروف'),
+    'This link has expired.': ('Bu bağlantının süresi doldu.', 'انتهت صلاحية هذا الرابط.'),
+    'The length must be 1 to 128 characters.': ('Uzunluk 1 ile 128 karakter arasında olmalı.', 'يجب أن يكون الطول من 1 إلى 128 حرفًا.'),
 }
 
 API_ERRORS_TR = {english: pair[0] for english, pair in API_ERRORS.items()}

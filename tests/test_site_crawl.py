@@ -92,6 +92,21 @@ class CrawlTests(unittest.TestCase):
             found = site_crawl.crawl('https://ara.example/', pause=0)
         self.assertEqual([p['url'] for p in found['pages']], ['https://ara.example/', 'https://ara.example/sr?wb=1,2,3'])
 
+    def test_links_that_redirect_to_one_page_are_one_page(self):
+        pages = {'https://bir.example/': b'<html><a href="/index.php">a</a><a href="/home">b</a><a href="/hakkimizda">c</a></html>',
+                 'https://bir.example/hakkimizda': b'<html><p>Biz</p></html>'}
+        moved = {'https://bir.example/index.php': 'https://bir.example/', 'https://bir.example/home': 'https://bir.example/'}
+        def chain(session, url, deadline):
+            final = moved.get(url, url)
+            r = requests.Response(); r.url = final; r._content_consumed = True
+            r.status_code, r._content = (200, pages[final]) if final in pages else (404, b'')
+            r.headers['Content-Type'] = 'text/html'
+            hops = [{'url': url, 'status_code': 301}] if final != url else []
+            return r, hops + [{'url': final, 'status_code': r.status_code}], None
+        with patch('services.web_assessment.response_chain', side_effect=chain), patch('services.site_crawl._robots', return_value=None):
+            found = site_crawl.crawl('https://bir.example/', pause=0)
+        self.assertEqual([p['url'] for p in found['pages']], ['https://bir.example/', 'https://bir.example/hakkimizda'])
+
     def test_robots_txt_is_honoured(self):
         pages = dict(PAGES, **{'https://shop.example/robots.txt': b'User-agent: *\nDisallow: /urunler\n'})
         def chain(session, url, deadline):

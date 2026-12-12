@@ -117,6 +117,9 @@ COMPONENTS = [('transport', 'Connection security'), ('identity', 'Address and na
 EMPTY_VALUES = {'', 'N/A', 'None', '0001-01-01', '0001-01-01T00:00:00Z', 'Unknown'}
 
 PDF_TR = {
+    'Grade': 'Not', 'A records': 'A kayıtları', 'AAAA records': 'AAAA kayıtları', 'MX records': 'MX kayıtları',
+    'NS records': 'NS kayıtları', 'TXT records': 'TXT kayıtları',
+    'Null MX (no mail accepted)': 'Boş MX (e-posta kabul edilmiyor)', 'Unconfirmed report': 'Doğrulanmamış bildirim',
     'ADVANCED CYBERSECURITY PLATFORM': 'GELİŞMİŞ SİBER GÜVENLİK PLATFORMU',
     'LINK SECURITY REPORT': 'BAĞLANTI GÜVENLİK RAPORU',
     'An evidence-based check of one link': 'Tek bir bağlantının kanıta dayalı kontrolü',
@@ -125,7 +128,7 @@ PDF_TR = {
     'PREPARED FOR': 'HAZIRLANDIĞI KİŞİ', 'CONFIDENTIAL REPORT': 'GİZLİ RAPOR', 'CONFIDENTIAL': 'GİZLİ', 'Page': 'Sayfa',
     'SUMMARY': 'ÖZET', 'What this report means for you': 'Bu rapor senin için ne anlama geliyor',
     'WARNINGS': 'UYARI', 'FINE': 'SORUNSUZ', 'NOT CHECKED': 'KONTROL EDİLMEDİ',
-    'out of 100': '100 üzerinden', 'in the checks': 'kontrollerde', 'checks': 'kontrol',
+    'out of 100': '100 üzerinden', 'in the checks': 'kontrollerde', 'checks': 'kontrol', 'MyScanner user': 'MyScanner kullanıcısı', 'check': 'kontrol',
     'What to do': 'Ne yapmalı', 'What we checked': 'Neleri kontrol ettik', 'Good to know': 'Bilmekte fayda var',
     'TECHNICAL EVIDENCE': 'TEKNİK KANITLAR', 'For experts: how the verdict was reached': 'Uzmanlar için: sonuca nasıl ulaşıldı',
     'Scan overview': 'Tarama özeti', 'Checked link': 'Kontrol edilen bağlantı', 'Final address': 'Son adres',
@@ -949,6 +952,8 @@ def checks_table(checks, t):
 
 
 def generic_rows(data, limit=14):
+    from services import evidence_labels
+
     """تحويل dict عشوائي إلى صفوف (label, value, None) بشكل آمن"""
     rows = []
     if not isinstance(data, dict):
@@ -956,15 +961,15 @@ def generic_rows(data, limit=14):
     for k, v in data.items():
         if len(rows) >= limit:
             break
-        label = str(k).replace('_', ' ').strip().title()
+        label = evidence_labels.label(k)
         if isinstance(v, bool):
             val = 'Yes' if v else 'No'
         elif isinstance(v, (int, float)):
             val = str(v)
         elif isinstance(v, str):
-            val = clip(v, 90)
+            val = clip(evidence_labels.host(v), 90)
         elif isinstance(v, (list, tuple)):
-            val = ', '.join(clip(x, 50) for x in v[:5])
+            val = ', '.join(clip(evidence_labels.item(x), 60) for x in v[:5])
             if len(v) > 5:
                 val += f' (+{len(v) - 5} more)'
         else:
@@ -972,6 +977,15 @@ def generic_rows(data, limit=14):
         if val:
             rows.append((label, val, None))
     return rows
+
+
+def phishtank_row(phishing, t):
+    """A PhishTank answer: only a reviewer-confirmed entry counts as listed; an open report is amber."""
+    if not phishing.get('in_database'):
+        return (t('PhishTank (via url.vet)'), t('Not listed'), 'good')
+    if phishing.get('verified') is True and phishing.get('valid') is not False:
+        return (t('PhishTank (via url.vet)'), t('Listed'), 'bad')
+    return (t('PhishTank (via url.vet)'), t('Unconfirmed report'), 'warn')
 
 
 def yes_no(flag, yes='Yes', no='No'):
@@ -1023,7 +1037,7 @@ def generate_vulnerability_report(scan, analysis, username, deep=None, lang='en'
         scanned = scanned_at.strftime('%Y-%m-%d %H:%M UTC')
     except AttributeError:
         scanned = now.strftime('%Y-%m-%d %H:%M UTC')
-    username = str(username or 'N/A')
+    username = str(username or t('MyScanner user'))
 
     ctx = {
         't': t, 'incomplete': score is None, 'trust': to_num(score or 0), 'score_display': str(score) if score is not None else 'N/A',
@@ -1055,7 +1069,7 @@ def generate_vulnerability_report(scan, analysis, username, deep=None, lang='en'
     E.append(StatCards([
         (t('EVIDENCE INDEX'), score if score is not None else 'N/A', t('out of 100'), vcol),
         (t('WARNINGS'), count('bad', 'warn'), t('in the checks'), COLORS['red'] if count('bad') else COLORS['yellow'] if count('warn') else COLORS['green']),
-        (t('FINE'), count('ok'), f'{len(checks)} {t("checks")}', COLORS['green']),
+        (t('FINE'), count('ok'), f'{len(checks)} {t("check" if len(checks) == 1 else "checks")}', COLORS['green']),
         (t('NOT CHECKED'), count('na'), t('checks'), COLORS['muted']),
     ]))
     E.append(Spacer(1, 16))
@@ -1153,12 +1167,12 @@ def generate_vulnerability_report(scan, analysis, username, deep=None, lang='en'
                 (t('Look-alike letters'), yes(feats.get('has_homoglyph'), 'Detected', 'None'), 'warn' if feats.get('has_homoglyph') else 'good'),
                 (t('Sensitive keywords'), ', '.join(keywords) if feats.get('has_keywords') and keywords else yes(feats.get('has_keywords'), 'Found', 'None'),
                  'warn' if feats.get('has_keywords') else 'good'),
-                (t('PhishTank (via url.vet)'), yes(phishing.get('in_database'), 'Listed', 'Not listed'), 'bad' if phishing.get('in_database') else 'good')]
+                phishtank_row(phishing, t)]
         E.append(KeepTogether([SubHeader(t('Address features (url.vet)'), COLORS['accent']), kv_table(rows, t)]))
         E.append(Spacer(1, 16))
     ssl_local = analysis.get('ssl', {}) or {}
     for title, data in (('Our certificate check', ssl_local), ('DNS records', analysis.get('dns', {}) or {})):
-        rows = [(t(label), t(value) if value in ('Yes', 'No') else value, None) for label, value, _ in generic_rows(data) if present(value)]
+        rows = [(t(label), t(value) if value in ('Yes', 'No', 'Null MX (no mail accepted)') else value, None) for label, value, _ in generic_rows(data) if present(value)]
         if rows:
             E.append(KeepTogether([SubHeader(t(title), COLORS['accent']), kv_table(rows, t)]))
             E.append(Spacer(1, 16))

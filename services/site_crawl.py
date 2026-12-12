@@ -195,7 +195,7 @@ def crawl(start_url, budget=BUDGET_SECONDS, max_pages=MAX_PAGES, pause=PAUSE):
     origin = f'{parts.scheme}://{parts.netloc}'
     result = {'policy': 'site-crawl-v1', 'pages': [], 'external': {}, 'downloads': [], 'scripts': [], 'skipped_by_robots': 0,
               'contacts': {'phone_links': 0, 'email_links': 0, 'whatsapp_links': 0}, 'stopped': None}
-    texts, seen = [], set()
+    texts, seen, finals = [], set(), set()
     queue = deque([(start_url, 0)])
     scheduled = {start_url}
     with PublicHTTPSession(response_limit=PAGE_LIMIT, deadline=deadline) as session:
@@ -240,6 +240,13 @@ def crawl(start_url, budget=BUDGET_SECONDS, max_pages=MAX_PAGES, pause=PAUSE):
                 continue
             try:
                 final = chain[-1]['url']
+                # Two links that redirect to one page (/, /index.php, /home) are one page: list it once.
+                final_key = urlsplit(urldefrag(final)[0])._replace(query='').geturl()
+                if final != url and (final_key in finals or urldefrag(final)[0] in seen):
+                    result['pages'].pop()
+                    continue
+                finals.add(final_key)
+                seen.add(urldefrag(final)[0])
                 page.update(url=final[:500], status_code=response.status_code)
                 if _registrable(final) != site:
                     page['status'] = 'left_site'

@@ -63,6 +63,9 @@ ARABIC_COUNTS = {
     'ساعة': ('ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة'),
     'دقيقة': ('دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة'),
     'ثانية': ('ثانية واحدة', 'ثانيتين', 'ثوانٍ', 'ثانية'),
+    'موقع': ('موقع واحد', 'موقعين', 'مواقع', 'موقعًا'),
+    'ملف': ('ملف واحد', 'ملفين', 'ملفات', 'ملفًا'),
+    'رابط': ('رابط واحد', 'رابطين', 'روابط', 'رابطًا'),
 }
 _ARABIC_COUNT = re.compile(r'(?<![\d,.])(\d[\d,]*) (' + '|'.join(ARABIC_COUNTS) + r')(?![\u064b-\u065f\w])')
 
@@ -134,7 +137,7 @@ def translate_plain(plain, lang):
         out['actions'] = [translate(action, lang) for action in out['actions']]
     for item in out.get('checks') or []:
         if isinstance(item, dict):
-            for key in ('name', 'result'):
+            for key in ('name', 'result', 'note'):
                 if key in item:
                     item[key] = translate(item[key], lang)
     return out

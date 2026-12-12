@@ -75,7 +75,7 @@ PDF_TR = {
     'CHECKS PASSED': 'GEÇEN KONTROLLER', 'PERCENT': 'YÜZDE', 'passed': 'geçti',
     'SCORE BY AREA': 'ALANLARA GÖRE PUAN', 'How each part of the site did': 'Sitenin her bölümü nasıl çıktı',
     'Reputation and trust': 'İtibar ve güven', 'Connection security': 'Bağlantı güvenliği', 'Site setup': 'Site kurulumu',
-    'Privacy': 'Gizlilik', 'checks': 'kontrol', 'No checks in this area': 'Bu alanda kontrol yok',
+    'Privacy': 'Gizlilik', 'checks': 'kontrol', 'MyScanner user': 'MyScanner kullanıcısı', 'check': 'kontrol', 'No checks in this area': 'Bu alanda kontrol yok',
     'Area scores summarise the checks above: a fine check counts fully, a note counts most, a warning little. They are not a probability.':
         'Alan puanları yukarıdaki kontrolleri özetler: sorunsuz bir kontrol tam, bir not büyük ölçüde, bir uyarı az sayılır. Bir olasılık değildir.',
     'Address checked': 'Kontrol edilen adres', 'Final address': 'Son adres', 'HTTP status': 'HTTP durumu',
@@ -198,7 +198,7 @@ def _summary(plain, t, first_card, tone):
     story += [StatCards([first_card,
                          (t('WARNINGS'), count('bad', 'warn'), t('in the checks'),
                           COLORS['red'] if count('bad') else COLORS['yellow'] if count('warn') else COLORS['green']),
-                         (t('FINE'), count('ok'), f'{len(checks)} {t("checks")}', COLORS['green']),
+                         (t('FINE'), count('ok'), f'{len(checks)} {t("check" if len(checks) == 1 else "checks")}', COLORS['green']),
                          (t('NOT CHECKED'), count('na'), t('checks'), COLORS['muted'])]), Spacer(1, 16)]
     reasons = [r for r in _list(plain.get('reasons')) if isinstance(r, dict)]
     if reasons:
@@ -300,13 +300,13 @@ def generate_site_report(report, username, lang='en'):
     ctx = {'t': t, 'title': 'WEBSITE SECURITY REPORT', 'subtitle': 'A read-only check of a whole website', 'meter': 'CHECKS PASSED',
            'meter_unit': 'PERCENT', 'target_label': 'CHECKED WEBSITE', 'incomplete': passed is None, 'trust': passed or 0,
            'score_display': f'{passed}' if passed is not None else 'N/A', 'vcolor': vcol, 'vlabel': plain.get('label') or '',
-           'url': url, 'scanned': scanned, 'report_id': report_id, 'username': str(username or 'N/A')}
+           'url': url, 'scanned': scanned, 'report_id': report_id, 'username': str(username or t('MyScanner user'))}
 
     story = _summary(plain, t, (t('CHECKS PASSED'), f'{passed}%' if passed is not None else 'N/A', t('passed'), vcol), tone)
 
     # 2. Score by area
     st = get_styles()
-    bars = [(t(area), score, f'{n} {t("checks")}' if n else t('No checks in this area')) for area, score, n in area_scores(checks_en)]
+    bars = [(t(area), score, f'{n} {t("check" if n == 1 else "checks")}' if n else t('No checks in this area')) for area, score, n in area_scores(checks_en)]
     story += [CondPageBreak(9 * cm), Spacer(1, 22)]
     story.append(KeepTogether([SectionHeader(2, t('SCORE BY AREA'), t('How each part of the site did')), Spacer(1, 12), ScoreBars(bars), Spacer(1, 8),
                                Paragraph(esc(t('Area scores summarise the checks above: a fine check counts fully, a note counts most, a warning little. They are not a probability.')), st['muted'])]))
@@ -447,7 +447,7 @@ def generate_email_report(report, username, lang='en'):
     ctx = {'t': t, 'title': 'EMAIL ADDRESS REPORT', 'subtitle': 'An evidence-based check of one email address',
            'target_label': 'CHECKED ADDRESS', 'incomplete': score is None, 'trust': score or 0,
            'score_display': str(score) if score is not None else 'N/A', 'vcolor': vcol, 'vlabel': plain.get('label') or '',
-           'url': email, 'scanned': checked, 'report_id': report_id, 'username': str(username or 'N/A')}
+           'url': email, 'scanned': checked, 'report_id': report_id, 'username': str(username or t('MyScanner user'))}
     story = _summary(plain, t, (t('EVIDENCE INDEX'), score if score is not None else 'N/A', t('out of 100'), vcol), tone)
 
     story += _section(2, 'TECHNICAL EVIDENCE', 'For experts: how the verdict was reached', t)
@@ -543,7 +543,7 @@ def generate_message_report(result, username, lang='en'):
            'target_label': 'CLAIMS TO BE FROM', 'meter': 'CONFIDENCE', 'meter_unit': ring_label, 'trust': ring,
            'score_display': ring_short, 'vcolor': vcol, 'vlabel': plain.get('label') or '',
            'url': str(result.get('sender') or t('Unknown sender')), 'scanned': checked, 'report_id': report_id,
-           'username': str(username or 'N/A')}
+           'username': str(username or t('MyScanner user'))}
     story = _summary(plain, t, (t('CONFIDENCE'), t(ring_label), t('of the verdict'), vcol), tone)
     summary = [s for s in [plain.get('ai_summary'), *_list(plain.get('ai_reasons'))] if isinstance(s, str) and s]
     if summary:

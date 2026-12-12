@@ -71,7 +71,10 @@ services:
       timeout: 3s
       retries: 10
   urlvet-browser:
-    image: chromedp/headless-shell@sha256:2d349b544a1ea6b5b5fd7c0fe99215ff662339c57407ee2e8c0a11af93516b04
+    image: myscanner-urlvet-browser:2d349b54-noto
+    build:
+      context: ./deploy
+      dockerfile: browser.Dockerfile
     init: true
     restart: unless-stopped
     shm_size: 256m

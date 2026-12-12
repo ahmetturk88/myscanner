@@ -36,8 +36,11 @@ def guess_time(log10_guesses):
     return 'Less than a second'
 
 
-def check(name, state, value):
-    return {'name': name, 'state': state, 'result': value}
+def check(name, state, value, note=None):
+    row = {'name': name, 'state': state, 'result': value}
+    if note:
+        row['note'] = note  # a short line under the row: how the value was worked out
+    return row
 
 
 def reason(kind, title, detail):
@@ -63,7 +66,9 @@ def plain_password_report(result):
     if exposed:
         reasons.append(reason('bad', 'Found in data leaks', (f'It appears {count:,} times' if count else 'It appears') + ' in passwords stolen from hacked websites. Attackers try these first.'))
     if estimated and rank < 3:
-        reasons.append(reason('warn', 'Easy to guess', f'A password-cracking model rates it {local.get("strength", "weak").lower()}.'))
+        # "Fair" is not "easy": the title follows the rating, so it never contradicts the line under it.
+        reasons.append(reason('warn', 'Easy to guess' if rank < 2 else 'Could be guessed with effort',
+                              f'A password-cracking model rates it {local.get("strength", "weak").lower()}.'))
     for code in patterns:
         reasons.append(reason('warn' if rank is not None and rank < 3 else 'info', *PATTERNS[code]))
     if estimated and rank >= 3:
@@ -107,7 +112,8 @@ def plain_password_report(result):
         checks.append(check('Length', 'warn' if length < 12 else 'ok', f'{length} characters'))
     took = guess_time(local.get('guesses_log10')) if estimated else None
     if took:
-        checks.append(check('Time to guess', 'warn' if rank < 3 else 'ok', took))
+        checks.append(check('Approximate time to crack', 'warn' if rank < 3 else 'ok', took,
+                            note='If it were stolen from a hacked site, at 10,000 guesses a second.'))
     return {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
             'url': {'prefix': '', 'host': 'Your password', 'rest': f' · {length} characters' if length else ''},
             'reasons': ordered(reasons), 'actions': actions, 'checks': checks, 'tally': tally(checks),
@@ -291,6 +297,26 @@ POSTURE_FINDINGS = {'script_lookalike', 'old_software', 'mixed_content', 'cookie
 WEB_TRUST_FINDINGS = {'lookalike_brand', 'new_domain'}
 
 
+def good_site_reasons(result, codes, age_days):
+    """What a clean site did right, each backed by a check that ran: never a guess."""
+    tls, trust, crawl, posture = (mapping(result.get(k)) for k in ('tls', 'trust', 'crawl', 'posture'))
+    risk, provider = mapping(trust.get('web_risk')), mapping(result.get('provider'))
+    good = []
+    if tls.get('status') == 'completed' and not codes & {'https_downgrade', 'unencrypted_entry', 'invalid_certificate', 'tls_http_failure'}:
+        good.append(reason('ok', 'Secure connection', 'The site uses HTTPS with a valid certificate, so what you send is encrypted.'))
+    if provider.get('status') in ('completed', 'partial') or risk.get('status') == 'not_found':
+        good.append(reason('ok', 'Not on any threat list', 'None of the malware and phishing lists we checked include this site.'))
+    if age_days is not None and age_days >= 730:
+        good.append(reason('ok', 'A long-established site', f'The address was registered {age_text(age_days)} ago.'))
+    if crawl.get('policy') == 'site-crawl-v1' and crawl.get('privacy_notice') is True:
+        good.append(reason('ok', 'It has a privacy notice', 'Its pages mention a privacy or KVKK notice, as Turkish law asks of sites that collect personal data.'))
+    read = crawl.get('pages_read') if isinstance(crawl.get('pages_read'), int) and not isinstance(crawl.get('pages_read'), bool) else 0
+    if posture.get('policy') == 'site-posture-v1' and posture.get('status') != 'not_performed' and read \
+            and posture.get('outside_scripts') == [] and not posture.get('copied_scripts'):
+        good.append(reason('ok', 'No code from other sites', 'Its pages load scripts only from its own address.'))
+    return good
+
+
 def plain_web_report(result, source='link'):
     """For the website check and for links read from QR codes (source='qr')."""
     result = mapping(result)
@@ -335,7 +361,8 @@ def plain_web_report(result, source='link'):
         kind, title, detail = WEB_FINDINGS[item['code']]
         reasons.append(reason(kind, title, detail + (f' It ends at {final_host}.' if item['code'] == 'host_change' and final_host else '')))
     if verdict == 'clean':
-        reasons.append(reason('ok', 'No warning signs found', 'The connection, redirects and page form checks found nothing suspicious.'))
+        reasons += good_site_reasons(result, codes, age_days) or [
+            reason('ok', 'No warning signs found', 'The connection, redirects and page form checks found nothing suspicious.')]
     if verdict == 'unknown' and result.get('assessment_status') != 'completed':
         reasons.insert(0, reason('na', 'Some checks couldn’t run', 'Not every check finished, so we can’t call it safe.'))
 
@@ -445,7 +472,7 @@ def plain_web_report(result, source='link'):
              else f'MyScanner couldn’t fully check this link: {defang(url)}.')
     return {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
             'url': url_parts(url) if url else {'prefix': '', 'host': host, 'rest': ''},
-            'reasons': ordered(reasons), 'actions': actions, 'checks': checks, 'tally': tally(checks),
+            'reasons': ordered(reasons, limit=5), 'actions': actions, 'checks': checks, 'tally': tally(checks),
             'share_text': share + ' Check links free at https://myscanners.com'}
 
 

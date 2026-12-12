@@ -27,7 +27,7 @@ def _export(kind):
         return jsonify(error=EXPIRED[kind]), 400
     try:
         build = generate_site_report if kind == 'site' else generate_email_report
-        pdf = build(report, current_user.username, lang=current_language())
+        pdf = build(report, None, lang=current_language())  # 'MyScanner user': the account name stays out of shared files
     except Exception:
         current_app.logger.exception('%s PDF generation failed', kind)
         return jsonify(error='PDF generation is temporarily unavailable.'), 503

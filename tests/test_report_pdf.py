@@ -147,3 +147,10 @@ def test_a_big_site_keeps_its_hosting_and_email_details_in_the_receipt():
     assert 'posture' not in report['content']
     text = text_of(generate_site_report(report, 'ahmed', lang='tr'))
     assert 'v=spf1 -all' in text and 'Destination hostname changed' not in text
+
+
+def test_reports_carry_the_platform_logo_not_the_old_shield():
+    receipt = issue_receipt('email', email_result(), '7', SECRET)
+    reader = PdfReader(BytesIO(generate_email_report(load_receipt('email', receipt, '7', SECRET), 'ahmed').getvalue()))
+    for page in reader.pages[:2]:  # the cover logo and the mark in each page header
+        assert page.images, 'the platform logo is missing from this page'

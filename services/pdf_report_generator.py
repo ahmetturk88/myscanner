@@ -370,6 +370,49 @@ def draw_shield(c, cx, cy, s, fill, inner, check):
     c.restoreState()
 
 
+# The platform's own logo files (the ones the website uses), embedded in the PDF: nothing is fetched at print time.
+BRAND_DIR = Path(__file__).resolve().parents[1] / 'static' / 'brand'
+_BRAND_IMAGES = {}
+
+
+def brand_image(name, width_px):
+    """An ImageReader of static/brand/<name>, scaled down to width_px (smaller PDFs); None if the file is missing."""
+    key = (name, width_px)
+    if key not in _BRAND_IMAGES:
+        try:
+            from PIL import Image
+            from reportlab.lib.utils import ImageReader
+            with Image.open(BRAND_DIR / name) as image:
+                image = image.convert('RGBA')
+                image.thumbnail((width_px, width_px))
+                out = BytesIO()
+                image.save(out, 'PNG', optimize=True)
+            _BRAND_IMAGES[key] = ImageReader(BytesIO(out.getvalue()))
+        except (OSError, ValueError):
+            _BRAND_IMAGES[key] = None
+    return _BRAND_IMAGES[key]
+
+
+def draw_brand_logo(c, cx, top, width):
+    """The full MyScanner logo (mark, name and "SCAN · VERIFY · STAY PROTECTED"), centred under `top`. False if missing."""
+    logo = brand_image('myscanner-logo.png', 1100)
+    if logo is None:
+        return False
+    w, h = logo.getSize()
+    height = width * h / w
+    c.drawImage(logo, cx - width / 2, top - height, width, height, mask='auto')
+    return True
+
+
+def draw_brand_mark(c, x, y, size):
+    """The MyScanner "S" mark, size points square, lower-left corner at (x, y). False if missing."""
+    mark = brand_image('myscanner-mark.png', 128)
+    if mark is None:
+        return False
+    c.drawImage(mark, x, y, size, size, mask='auto')
+    return True
+
+
 def draw_logo_text(c, x, y, size, align='left'):
     """MyScanner بلونين: My أبيض + Scanner سيان"""
     f = 'MS-Bold'
@@ -409,12 +452,10 @@ def draw_cover(c, ctx):
         c.setFillColor(mix(vcol, bg, 0.012 * (k + 1)))
         c.circle(cx, gy, 138 - k * 7, fill=1, stroke=0)
 
-    # الشعار
-    draw_shield(c, cx, PAGE_H - 108, 1.05, accent, COLORS['dark_bg'], accent)
-    draw_logo_text(c, cx, PAGE_H - 186, 40, align='center')
-    c.setFillColor(COLORS['muted'])
-    draw_spaced(c, cx, PAGE_H - 207, ctx['t']('ADVANCED CYBERSECURITY PLATFORM'),
-                'MS', 8.5, 3)
+    # The platform's logo (static/brand), as on the website; the drawn shield only if the file is missing.
+    if not draw_brand_logo(c, cx, PAGE_H - 70, 390):
+        draw_shield(c, cx, PAGE_H - 108, 1.05, accent, COLORS['dark_bg'], accent)
+        draw_logo_text(c, cx, PAGE_H - 186, 40, align='center')
     c.setStrokeColor(accent)
     c.setLineWidth(2)
     c.line(cx - 40, PAGE_H - 224, cx + 40, PAGE_H - 224)
@@ -516,8 +557,8 @@ def draw_content_page(c, doc, ctx):
     c.rect(0, PAGE_H - 4, PAGE_W, 4, fill=1, stroke=0)
 
     # الرأس
-    draw_shield(c, MARGIN + 8, PAGE_H - 27, 0.22, COLORS['accent'],
-                COLORS['dark_bg'], COLORS['accent'])
+    if not draw_brand_mark(c, MARGIN - 2, PAGE_H - 36, 20):
+        draw_shield(c, MARGIN + 8, PAGE_H - 27, 0.22, COLORS['accent'], COLORS['dark_bg'], COLORS['accent'])
     draw_logo_text(c, MARGIN + 22, PAGE_H - 31, 11)
     c.setFillColor(COLORS['muted'])
     c.setFont('MS-Mono', 7.5)

@@ -194,6 +194,8 @@ def delete(user, report_id):
     row = db.session.get(SavedReport, report_id)
     if row is None or row.user_id != user.id:
         return False
+    from services.public_share import forget
+    forget(user.id, 'saved', [row.id])  # a deleted report's public link stops working too
     db.session.delete(row)
     db.session.commit()
     return True
@@ -230,6 +232,9 @@ def clear_history(user_id, before=None):
     saved = SavedReport.query.filter(SavedReport.user_id == user_id)
     if before is not None:
         saved = saved.filter(SavedReport.created_at < before)
+    from services.public_share import forget  # public links to the deleted reports stop working too
+    forget(user_id, 'scan', ids)
+    forget(user_id, 'saved', [row.id for row in saved.with_entities(SavedReport.id)])
     removed = saved.delete(synchronize_session=False)
     db.session.commit()
     for scan_id in ids:

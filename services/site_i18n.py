@@ -208,7 +208,8 @@ def localise_response(response):
         if header.lower() not in vary.lower():
             vary = f'{vary}, {header}' if vary else header
     response.headers['Vary'] = vary
-    if lang == 'en' or response.status_code != 200 or response.is_streamed or response.direct_passthrough:
+    page_not_found = response.status_code == 404 and response.mimetype == 'text/html'  # an expired share link, a missing page
+    if lang == 'en' or (response.status_code != 200 and not page_not_found) or response.is_streamed or response.direct_passthrough:
         return response
     if response.mimetype == 'text/html':
         response.set_data(translate_html(response.get_data(as_text=True), lang))

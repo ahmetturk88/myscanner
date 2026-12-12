@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Shared report{% endblock %}
+{% block description %}A MyScanner report someone shared with you.{% endblock %}
+{% block head_extra %}
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<style>
+  .sr-wrap { max-width: 760px; margin: 40px auto; padding: 0 16px; }
+  .sr-card { padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 16px; }
+  .sr-from { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .sr-label { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+  .sr-danger { color: #ff6b6b; background: rgba(255,107,107,.14); }
+  .sr-caution { color: var(--yellow, #ffc857); background: rgba(255,200,87,.14); }
+  .sr-safe { color: #3ddc97; background: rgba(61,220,151,.14); }
+  .sr-unknown, .sr-info { color: var(--muted); background: rgba(138,160,184,.14); }
+  .sr-card h1 { color: var(--text); font-size: 22px; line-height: 1.4; margin: 12px 0 8px; }
+  .sr-host { font-family: ui-monospace, monospace; color: var(--text); font-size: 15px; overflow-wrap: anywhere; }
+  .sr-summary { color: var(--muted); line-height: 1.7; font-size: 15px; margin: 12px 0 0; }
+  .sr-card h2 { color: var(--text); font-size: 16px; margin: 0 0 12px; }
+  .sr-list { list-style: none; margin: 0; padding: 0; }
+  .sr-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .sr-list li:first-child { border-top: 0; }
+  .sr-dot { flex: 0 0 auto; width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: var(--muted); }
+  .sr-bad { background: #ff6b6b; } .sr-warn { background: var(--yellow, #ffc857); } .sr-ok { background: #3ddc97; }
+  .sr-list strong { display: block; color: var(--text); font-size: 14px; }
+  .sr-list p, .sr-list small { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 2px 0 0; }
+  .sr-check { justify-content: space-between; align-items: baseline; }
+  .sr-check span:last-child { color: var(--text); font-size: 13px; text-align: end; }
+  .sr-meta { color: var(--muted); font-size: 13px; line-height: 1.7; }
+  .sr-meta time { color: var(--text); }
+  .sr-cta { display: inline-block; margin-top: 12px; color: var(--accent); font-size: 14px; }
+  .sr-cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  @media (max-width: 480px) { .sr-wrap { margin: 20px auto; } .sr-card { padding: 18px; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="sr-wrap">
+{% if report %}
+  <section class="sr-card" aria-labelledby="sr-title">
+    <p class="sr-from">Someone shared this MyScanner report with you.</p>
+    <span class="sr-label sr-{{ report.tone }}">{{ report.label }}</span>
+    <h1 id="sr-title">{{ report.headline }}</h1>
+    <bdi class="sr-host" dir="ltr">{{ report.host }}</bdi>
+    {% if report.summary %}<p class="sr-summary">{{ report.summary }}</p>{% endif %}
+  </section>
+  {% if report.reasons %}
+  <section class="sr-card" aria-labelledby="sr-why">
+    <h2 id="sr-why">Why this result</h2>
+    <ul class="sr-list">
+      {% for reason in report.reasons %}
+      <li><span class="sr-dot sr-{{ reason.tone }}" aria-hidden="true"></span><div><strong>{{ reason.title }}</strong>{% if reason.detail %}<p>{{ reason.detail }}</p>{% endif %}</div></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if report.checks %}
+  <section class="sr-card" aria-labelledby="sr-checked">
+    <h2 id="sr-checked">What we checked</h2>
+    <ul class="sr-list">
+      {% for item in report.checks %}
+      <li class="sr-check"><span><span class="sr-dot sr-{{ item.state }}" aria-hidden="true" style="display:inline-block;margin-inline-end:8px"></span>{{ item.name }}{% if item.note %}<small>{{ item.note }}</small>{% endif %}</span><span>{{ item.result }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <section class="sr-card sr-meta">
+    <p>This shows the result at the time of the check. Sites change, so check again before you trust it.</p>
+    {% if report.checked_at %}<p><span>Checked on:</span> <time>{{ report.checked_at }}</time></p>{% endif %}
+    <p><span>This link stops working on:</span> <time>{{ report.expires_at }}</time></p>
+    <p>MyScanner never asks for your password or card details.</p>
+    <a class="sr-cta" href="{{ url_for('landing') }}">Check a link yourself</a>
+  </section>
+{% else %}
+  <section class="sr-card" aria-labelledby="sr-gone">
+    <h1 id="sr-gone">This link has expired.</h1>
+    <p class="sr-summary">The person who shared it stopped sharing, or 30 days have passed.</p>
+    <a class="sr-cta" href="{{ url_for('landing') }}">Check a link yourself</a>
+  </section>
+{% endif %}
+</div>
+{% endblock %}

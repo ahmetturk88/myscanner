@@ -897,6 +897,54 @@ def api_delete_saved_report(report_id):
     return jsonify(deleted=True)
 
 
+# share-link-v1: public report links, made only when the owner asks (services/public_share.py).
+@app.route('/api/shares', methods=['GET', 'POST'])
+@login_required
+def api_shares():
+    from services import public_share
+    if request.method == 'GET':
+        return jsonify(links=public_share.live(current_user)), 200, {'Cache-Control': 'no-store'}
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    try:
+        consume_limit('share-create', str(current_user.id), 20, 3600)
+    except AuthRateLimited as error:
+        return jsonify(error='Too many links in a row. Please try again later.'), 429, {'Retry-After': str(error.retry_after)}
+    try:
+        token, row = public_share.create(current_user, data.get('kind'), data.get('id'))
+    except public_share.ShareRefused as error:
+        return jsonify(error=str(error)), 400
+    log_activity(current_user.username, 'share_link', f'Made a public link to a {row.kind} report')
+    return jsonify(dict(public_share.describe(row), url=url_for('shared_report', token=token, _external=True))), 201, \
+        {'Cache-Control': 'no-store'}
+
+
+@app.route('/api/shares/<int:link_id>/revoke', methods=['POST'])
+@login_required
+def api_revoke_share(link_id):
+    from services import public_share
+    if not public_share.revoke(current_user, link_id):
+        return jsonify(error='Report not found'), 404
+    return jsonify(revoked=True)
+
+
+@app.route('/s/<token>')
+def shared_report(token):
+    from services import public_share
+    from services.site_i18n import current_language
+    consume_limit('share-view', request.remote_addr or 'unknown', 60, 60)
+    row = public_share.find(token)
+    lang = current_language()
+    report = public_share.public_view(row, lang) if row is not None else None
+    status = 200 if report else 404
+    response = app.make_response((render_template('shared_report.html', report=report, lang=lang), status))
+    # The address carries the token: no search engine, no Referer to the sites it names, no shared caches.
+    response.headers['X-Robots-Tag'] = 'noindex, nofollow, noarchive'
+    response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
+
+
 @app.route('/api/qr-image', methods=['POST'])
 @login_required
 def api_qr_image():
@@ -1432,6 +1480,8 @@ def admin_delete_user(user_id):
         return jsonify({"error": "You cannot delete yourself"}), 400
     
     user = User.query.get_or_404(user_id)
+    from models import ShareLink
+    ShareLink.query.filter_by(user_id=user_id).delete(synchronize_session=False)  # their public links stop working
     db.session.delete(user)
     db.session.commit()
     
@@ -1449,6 +1499,9 @@ def admin_delete_scan(scan_id):
     from models import PageMemoryMatch, UrlJudgement
     UrlJudgement.query.filter_by(scan_id=scan_id).delete(synchronize_session=False)
     PageMemoryMatch.query.filter_by(scan_id=scan_id).delete(synchronize_session=False)
+    if scan.user_id:
+        from services.public_share import forget
+        forget(scan.user_id, 'scan', [scan_id])
     db.session.delete(scan)
     db.session.commit()
     from services.url_screenshot import remove_screenshot

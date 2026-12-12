@@ -4,7 +4,7 @@
   const data = JSON.parse(document.getElementById('sr-data').textContent || '{}');
   const box = document.getElementById('sr-plain');
   if (window.PlainReport && data.plain) {
-    window.PlainReport.render(box, data.plain, {again: data.again, feedback: document.getElementById('sr-feedback'), plainShare: true});
+    window.PlainReport.render(box, data.plain, {again: data.again, feedback: document.getElementById('sr-feedback'), plainShare: true, publicLink: data.link});
   }
   const form = document.getElementById('sr-delete');
   form.addEventListener('submit', async (event) => {

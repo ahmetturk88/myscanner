@@ -46,7 +46,6 @@ from models import User, Scan, LogEntry
 from services.ip_analyzer import IPAnalyzer
 from services.domain_analyzer import DomainAnalyzer
 from services.ssl_analyzer import SSLAnalyzer
-from services.qr_analyzer import QRAnalyzer
 from services.web_scan_request import validate_web_scan_request
 from services.file_deep_analyzer import FileDeepAnalyzer  # ✅ صحيح
 from werkzeug.utils import secure_filename
@@ -395,7 +394,6 @@ def register():
         user.ip_check_remaining = 15
         user.domain_lookup_remaining = 15
         user.ssl_check_remaining = 15
-        user.qr_scan_remaining = 15
         user.subdomain_finder_remaining = 5
         user.password_check_remaining = 15
         user.ai_assistant_remaining = 10
@@ -811,6 +809,19 @@ def _adult_scan(raw):
     """Adult content on the scanned page: its screenshot is never served (site, app or shared report)."""
     from services.url_report_view import adult_page
     return isinstance(raw, dict) and adult_page(raw.get('deep_analysis') if isinstance(raw.get('deep_analysis'), dict) else {})
+
+
+@app.route('/api/site_screenshot/<name>')
+@login_required
+def api_site_screenshot(name):
+    """A website check's preview, served only to the person who ran the check."""
+    from services.url_screenshot import site_screenshot_path
+    path = site_screenshot_path(current_user.id, name)
+    if path is None or not path.is_file():
+        return jsonify({"error": "Not found"}), 404
+    response = send_file(path, mimetype='image/jpeg', max_age=0)
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
 
 
 @app.route('/api/scan_screenshot/<int:scan_id>')
@@ -2372,27 +2383,7 @@ def api_domain_lookup():
 @login_required
 def qr_scanner():
     return render_template('qr_scanner.html')
-@app.route('/api/scan-qr-url', methods=['POST'])
-@login_required
-@validate_web_scan_request('url', 'include_provider')
-@check_permission('qr_scan')
-@with_ai_receipt('qr')
-def api_scan_qr_url():
-    data = request.get_json(silent=True)
-    try:
-        result = QRAnalyzer().scan_url(data['url'], include_provider=data.get('include_provider', False))
-        from services.simple_report_view import plain_web_report
-        result['plain'] = plain_web_report(result, source='qr')
-        log_activity(current_user.username, 'qr_scan', 'Completed read-only QR URL assessment')
-        return jsonify(result), 200, {'Cache-Control':'no-store'}
-    except ValueError as error:
-        return jsonify(error=str(error)), 400
-    except UnsafeTargetError:
-        raise
-    except Exception as error:
-        report_exception(error)
-        app.logger.exception('QR URL assessment failed')
-        return jsonify(error='QR assessment temporarily unavailable. Please retry.'), 503
+
 
 @app.route('/ssl-checker')
 @login_required

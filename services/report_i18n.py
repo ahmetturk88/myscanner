@@ -140,7 +140,25 @@ def translate_plain(plain, lang):
             for key in ('name', 'result', 'note'):
                 if key in item:
                     item[key] = translate(item[key], lang)
+    if isinstance(out.get('share_text'), str) and out['share_text']:
+        out['share_text'] = finish_share(out['share_text'], lang)
     return out
+
+
+SITE = 'https://myscanners.com'
+LRI, PDI = '\u2066', '\u2069'
+# A defanged address or name in a share text: hxxps://site[.]com/x, site[.]com, name@site[.]com, 203[.]0[.]113[.]9.
+_DEFANGED = re.compile(r'(?:hxxps?://)?[^\s“”«»"]*\[\.\][^\s“”«»"]*?(?=[.,:;!?)]*(?:\s|$|[“”«»"]))')
+
+
+def finish_share(text, lang):
+    """A share text ready for a chat: our address opens in the reader's language, and in Arabic each defanged
+    address is isolated left-to-right so its letters and brackets keep their order inside the sentence."""
+    if lang in CATALOGS:
+        text = re.sub(re.escape(SITE) + r'(?![\w/.?])', f'{SITE}/?lang={lang}', text)
+    if lang == 'ar':
+        text = _DEFANGED.sub(lambda m: f'{LRI}{m.group(0)}{PDI}', text)
+    return text
 
 
 def preferred_language(header):

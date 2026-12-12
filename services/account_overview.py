@@ -11,7 +11,7 @@ from services.quota_policy import DAILY_LIMITS
 LABELS = {
     'url_analyzer': 'URL scans', 'site_scan': 'Site scans', 'file_scan': 'File scans',
     'email_check': 'Email checks', 'ip_check': 'IP lookups', 'domain_lookup': 'Domain lookups',
-    'ssl_check': 'SSL checks', 'qr_scan': 'QR scans', 'subdomain_finder': 'Subdomain searches',
+    'ssl_check': 'SSL checks', 'subdomain_finder': 'Subdomain searches',
     'password_check': 'Password checks', 'message_check': 'Message checks', 'ai_assistant': 'AI assistant',
 }
 REVIEW_VERDICTS = ('suspicious', 'high_risk')

@@ -36,6 +36,8 @@ def delete_account(user_id):
     LogEntry.query.filter((LogEntry.user_id == user_id) | (LogEntry.username == username)).delete(synchronize_session=False)
     ProInterest.query.filter((ProInterest.user_id == user_id) | (ProInterest.email == (user.email or '').strip().lower())).delete(synchronize_session=False)
     _delete_business_data(user_id, (user.email or '').strip().lower())
+    from services.url_screenshot import remove_site_screenshots
+    remove_site_screenshots(user_id)
     db.session.delete(user)
     db.session.commit()
     return True

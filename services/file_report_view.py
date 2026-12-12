@@ -234,7 +234,7 @@ def plain_file_report(report):
                   check('Links inside', 'ok', f'{links} checked') if links and link_check.get('status') == 'checked' else
                   check('Links inside', 'info', f'{links} link' + ('s' if links != 1 else '')) if links else
                   check('Links inside', 'na', 'Not checked') if links_skipped else check('Links inside', 'ok', 'None'))
-    shown = name or 'this file'
+    shown = name.replace('.', '[.]') if name else 'this file'  # 'invoice.com' must not become a link in a chat
     share = (f'Warning: MyScanner rates the file “{shown}” as dangerous. Don’t open it.' if tone == 'danger'
              else f'MyScanner says “{shown}” is the EICAR antivirus test file. It is harmless.' if eicar
              else f'Careful: MyScanner found warning signs in the file “{shown}”.' if tone == 'caution'

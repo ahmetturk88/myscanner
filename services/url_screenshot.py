@@ -99,8 +99,8 @@ def _to_jpeg(png):
     return output.getvalue()
 
 
-def capture_screenshot(url, scan_id, base_url=None):
-    """Store a preview for scan_id. Never raises: a missing preview is not a finding."""
+def capture_screenshot(url, scan_id, base_url=None, target=None):
+    """Store a preview for scan_id (or at target). Never raises: a missing preview is not a finding."""
     base_url = base_url or os.environ.get('URLVET_URL')
     if not base_url:
         return False
@@ -111,7 +111,7 @@ def capture_screenshot(url, scan_id, base_url=None):
             if png:
                 logger.warning('Screenshot rejected: not a bounded PNG; scan_id=%s', scan_id)
             return False
-        target = screenshot_path(scan_id)
+        target = target or screenshot_path(scan_id)
         target.parent.mkdir(parents=True, exist_ok=True)
         partial = target.with_suffix('.partial')
         partial.write_bytes(jpeg)
@@ -139,3 +139,50 @@ def prune_screenshots(days=RETENTION_DAYS):
 
 def remove_screenshot(scan_id):
     screenshot_path(scan_id).unlink(missing_ok=True)
+
+
+# Website checks keep their preview under the owner's number and a random name: only the owner is served it.
+_SITE_NAME = __import__('re').compile(r'^[0-9a-f]{32}$')
+
+
+def site_screenshot_path(user_id, name):
+    if not _SITE_NAME.match(str(name)):
+        return None
+    return screenshot_dir() / f'site-{int(user_id)}-{name}.jpg'
+
+
+def capture_site_screenshot(url, user_id, base_url=None):
+    """A preview of a checked website, or None. Never raises. An adult page's preview is deleted at once."""
+    import secrets
+    if '://' not in str(url):
+        url = f'https://{url}/'
+    name = secrets.token_hex(16)
+    target = site_screenshot_path(user_id, name)
+    if not capture_screenshot(url, f'site:{int(user_id)}', base_url=base_url, target=target):
+        return None
+    from services.scam_content import adult_content
+    try:
+        text = rendered_text(url, base_url)
+        if text and adult_content(text):
+            target.unlink(missing_ok=True)
+            return None
+    except Exception:
+        pass
+    return name
+
+
+def remove_site_screenshots(user_id, before=None):
+    """One person's website previews (all, or those taken before a datetime): history cleared or account deleted."""
+    directory = screenshot_dir()
+    if not directory.is_dir():
+        return
+    if before is not None and before.tzinfo is None:  # stored times are naive UTC
+        from datetime import timezone
+        before = before.replace(tzinfo=timezone.utc)
+    cutoff = before.timestamp() if before is not None else None
+    for path in directory.glob(f'site-{int(user_id)}-*.jpg'):
+        try:
+            if cutoff is None or path.stat().st_mtime < cutoff:
+                path.unlink(missing_ok=True)
+        except OSError:
+            continue

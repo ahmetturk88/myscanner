@@ -13,5 +13,5 @@
   <form id="sr-delete" class="sr-delete" data-url="{{ url_for('api_delete_saved_report', report_id=report.id) }}"><button type="submit">Delete this report</button></form>
 </main>
 <script id="sr-data" type="application/json">{{ {'plain': plain, 'again': {'href': again[0], 'label': again[1]}, 'link': ({'kind': report.kind, 'id': report.id} if report.kind in ('domain', 'ip') else None)} | tojson }}</script>
-<script src="{{ url_for('static', filename='share_link.js', v='20261212-1') }}" defer></script><script src="{{ url_for('static', filename='plain_report.js', v='20261212-2') }}" defer></script><script src="{{ url_for('static', filename='saved_report.js', v='20261212-1') }}" defer></script>
+<script src="{{ url_for('static', filename='share_link.js', v='20261212-1') }}" defer></script><script src="{{ url_for('static', filename='plain_report.js', v='20261212-3') }}" defer></script><script src="{{ url_for('static', filename='saved_report.js', v='20261212-1') }}" defer></script>
 {% endblock %}

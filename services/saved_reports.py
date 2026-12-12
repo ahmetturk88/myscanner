@@ -242,6 +242,8 @@ def clear_history(user_id, before=None):
             remove_screenshot(scan_id)
         except OSError:
             pass
+    from services.url_screenshot import remove_site_screenshots
+    remove_site_screenshots(user_id, before)
     return len(ids) + removed
 
 

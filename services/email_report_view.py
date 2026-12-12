@@ -200,4 +200,6 @@ def plain_email_report(report):
     return {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
             'url': {'prefix': local + '@' if host else '', 'host': host or email, 'rest': ''},
             'reasons': reasons, 'actions': actions, 'checks': checks, 'tally': tally(checks),
-            'share_text': share + ' Check addresses free at https://myscanners.com'}
+            # Defanged, so a chat app never turns the address into a link.
+            'share_text': share.replace(email, email.replace('.', '[.]')) + ' Check addresses free at https://myscanners.com' if email
+            else share + ' Check addresses free at https://myscanners.com'}

@@ -9,3 +9,4 @@
 @media(max-width:700px){.site-meter{padding-left:0;border-left:0;border-top:1px solid #293d52;padding-top:16px;min-width:0}}
 .site-report-head>h3{grid-column:1/-1;margin:0}
 .site-report-head .site-meter{align-self:stretch;justify-content:center}
+.site-check-link{flex:0 0 auto;margin-inline-start:auto;border:1px solid #395b76;border-radius:10px;padding:6px 12px;color:#7dd3fc;font-size:13px;font-weight:600;text-decoration:none}.site-check-link:hover{background:#182e45}.site-outside summary{cursor:pointer;color:#7dd3fc;font-size:13.5px;margin:10px 0}.site-outside-row .site-row-title{align-items:center;flex-wrap:wrap}

@@ -211,8 +211,7 @@ class ScannerEndpointTests(test_task_ownership.TaskOwnershipTests):
         for route, name in [('/api/url-analyze', 'api_url_analyze'),
                             ('/api/site-scan', 'api_site_scan'),
                             ('/api/ssl-checker', 'api_ssl_checker'),
-                            ('/api/scan-subdomain', 'api_scan_subdomain'),
-                            ('/api/scan-qr-url', 'api_scan_qr_url')]:
+                            ('/api/scan-subdomain', 'api_scan_subdomain')]:
             self.app.add_url_rule(route, name, getattr(self.production, name), methods=['POST'])
         from routes.sandbox_routes import sandbox_bp
         self.app.register_blueprint(sandbox_bp)
@@ -221,7 +220,7 @@ class ScannerEndpointTests(test_task_ownership.TaskOwnershipTests):
         self.sign_in(self.owner)
         for route, field in [('/api/url-analyze', 'url'), ('/api/site-scan', 'domain'),
                              ('/api/ssl-checker', 'domain'), ('/api/scan-subdomain', 'domain'),
-                             ('/api/scan-qr-url', 'url'), ('/api/sandbox/analyze-url', 'url')]:
+                             ('/api/sandbox/analyze-url', 'url')]:
             with self.subTest(route=route), patch('services.safe_http.socket.socket') as network:
                 result = self.client.post(route, json={field:'http://127.0.0.1'})
                 self.assertEqual(result.status_code, 400)

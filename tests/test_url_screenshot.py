@@ -97,7 +97,8 @@ class ServingTests(unittest.TestCase):
 
     def setUp(self):
         test_task_ownership.TaskOwnershipTests.setUp(self)
-        for rule, name in [('/api/scan_screenshot/<int:scan_id>', 'api_scan_screenshot'), ('/api/scan_result/<int:scan_id>', 'api_scan_result')]:
+        for rule, name in [('/api/scan_screenshot/<int:scan_id>', 'api_scan_screenshot'), ('/api/scan_result/<int:scan_id>', 'api_scan_result'),
+                           ('/api/site_screenshot/<name>', 'api_site_screenshot')]:
             self.app.add_url_rule(rule, name, getattr(self.production, name))
         from models import Scan
         from extensions import db
@@ -131,6 +132,62 @@ class ServingTests(unittest.TestCase):
         self.assertEqual(self.client.get(f'/api/scan_screenshot/{self.scan_id}').status_code, 404)
         (self.directory/f'{self.scan_id}.jpg').write_bytes(b'\xff\xd8preview')
         self.assertEqual(self.client.get(f'/api/scan_result/{self.scan_id}').json['screenshot_url'], f'/api/scan_screenshot/{self.scan_id}')
+
+    def test_site_preview_is_served_only_to_its_owner(self):
+        name = 'ab' * 16
+        (self.directory/f'site-{self.owner}-{name}.jpg').write_bytes(b'\xff\xd8preview')
+        for user, expected in ((self.owner, 200), (self.admin, 404), (self.other, 404)):
+            self.sign_in(user)
+            response = self.client.get(f'/api/site_screenshot/{name}')
+            self.assertEqual(response.status_code, expected)
+            if expected == 200:
+                self.assertEqual(response.mimetype, 'image/jpeg')
+                self.assertIn('no-store', response.headers['Cache-Control'])
+        self.sign_in(self.owner)
+        for bad in ('AB' * 16, 'ab' * 15, '..%2f' + 'ab' * 14):
+            self.assertEqual(self.client.get(f'/api/site_screenshot/{bad}').status_code, 404)
+
+
+class SitePreviewTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = Path(tempfile.mkdtemp());self.addCleanup(shutil.rmtree, self.directory)
+        patcher = patch.dict(os.environ, {'SCREENSHOT_DIR': str(self.directory)});patcher.start();self.addCleanup(patcher.stop)
+
+    def test_names_must_be_32_hex(self):
+        self.assertIsNone(url_screenshot.site_screenshot_path(3, '../x'))
+        self.assertIsNone(url_screenshot.site_screenshot_path(3, 'g' * 32))
+        self.assertEqual(url_screenshot.site_screenshot_path(3, 'a' * 32).name, f'site-3-{"a" * 32}.jpg')
+
+    def test_capture_stores_under_owner_with_a_random_name(self):
+        with patch('services.url_screenshot.requests.get', return_value=provider_response(png())) as get, \
+             patch('services.url_screenshot.rendered_text', return_value='Welcome to our shop'):
+            name = url_screenshot.capture_site_screenshot('example.com', 9, base_url='http://urlvet:8080')
+        self.assertRegex(name, r'^[0-9a-f]{32}$')
+        self.assertTrue((self.directory/f'site-9-{name}.jpg').is_file())
+        self.assertEqual(get.call_args.kwargs['params'], {'url': 'https://example.com/'})
+
+    def test_adult_page_preview_is_deleted(self):
+        with patch('services.url_screenshot.requests.get', return_value=provider_response(png())), \
+             patch('services.url_screenshot.rendered_text', return_value='text'), \
+             patch('services.scam_content.adult_content', return_value=True):
+            self.assertIsNone(url_screenshot.capture_site_screenshot('example.com', 9, base_url='http://urlvet:8080'))
+        self.assertEqual(list(self.directory.glob('*.jpg')), [])
+
+    def test_no_provider_means_no_preview(self):
+        with patch.dict(os.environ, {'URLVET_URL': ''}):
+            self.assertIsNone(url_screenshot.capture_site_screenshot('example.com', 9))
+
+    def test_removal_is_per_person_and_respects_before(self):
+        from datetime import datetime, timedelta, timezone
+        old, new, other = (self.directory/f'site-4-{"a"*32}.jpg', self.directory/f'site-4-{"b"*32}.jpg', self.directory/f'site-5-{"c"*32}.jpg')
+        for path in (old, new, other):
+            path.write_bytes(b'x')
+        week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).timestamp()
+        os.utime(old, (week_ago, week_ago))
+        url_screenshot.remove_site_screenshots(4, datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=3))
+        self.assertEqual((old.exists(), new.exists(), other.exists()), (False, True, True))
+        url_screenshot.remove_site_screenshots(4)
+        self.assertEqual((new.exists(), other.exists()), (False, True))
 
 
 if __name__ == '__main__':

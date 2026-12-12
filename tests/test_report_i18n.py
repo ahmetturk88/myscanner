@@ -320,7 +320,7 @@ class CoverageTests(unittest.TestCase):
                     for part in english.split(' · ') if english else []:
                         self.assertNotEqual(translate(part, lang), part, part)
             if plain.get('share_text'):
-                self.assertTrue(turkish['share_text'].endswith('https://myscanners.com'))
+                self.assertTrue(turkish['share_text'].endswith(f'https://myscanners.com/?lang={lang}'), turkish['share_text'])  # opens in the reader's language
         self.assertGreater(count, 2000)
         self.assertEqual(sorted(untranslated), [])
 
@@ -329,6 +329,25 @@ class CoverageTests(unittest.TestCase):
         turkish = translate_plain(plain, 'tr')['share_text']
         self.assertIn('hxxp://update-chrome-free[.]top/setup[.]exe', turkish)
         self.assertTrue(turkish.startswith('Uyarı: MyScanner bu bağlantıyı tehlikeli olarak'))
+
+    def test_arabic_share_text_isolates_the_address_and_links_in_arabic(self):
+        _, plain = url_fixtures.report('http://update-chrome-free.top/setup.exe', https=False, age=12, urlhaus=True)
+        arabic = translate_plain(plain, 'ar')['share_text']
+        self.assertIn('\u2066hxxp://update-chrome-free[.]top/setup[.]exe\u2069', arabic)
+        self.assertTrue(arabic.endswith('https://myscanners.com/?lang=ar'))
+        self.assertTrue(plain['share_text'].endswith('https://myscanners.com'))  # English keeps the plain address
+
+    def test_email_ip_and_file_share_texts_are_defanged(self):
+        # A chat app turns 'name.com' into a link; the share text must not hand anyone a clickable address.
+        seen = 0
+        for builder in (email_reports, ip_reports, file_reports):
+            for plain in builder():
+                text = plain.get('share_text') or ''
+                body = text.rsplit(' Check ', 1)[0]
+                if re.search(r'\w\.\w', body):
+                    self.fail(text)
+                seen += bool(text)
+        self.assertGreater(seen, 10)
 
     def test_catalog_templates_are_consistent(self):
         placeholder = re.compile(r'\{([a-z_]+)\}')

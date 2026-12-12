@@ -29,7 +29,7 @@ TOOLS = {
     # the older async_scan_file endpoint returns raw analyzer output with no summary. 'site' is the
     # website's evidence job; the older async_scan_site saved a report with no summary, so the app
     # showed no green, yellow or red verdict for websites.
-    'url': 'api_url_analyze', 'site': 'api_site_scan', 'file': 'api_scan_file', 'qr-url': 'api_scan_qr_url',
+    'url': 'api_url_analyze', 'site': 'api_site_scan', 'file': 'api_scan_file',
     'email': 'api_check_email', 'password': 'api_check_password', 'ip': 'api_check_ip',
     'domain': 'api_domain_lookup', 'subdomain': 'api_subdomain_finder', 'ssl': 'api_ssl_checker',
     'message': 'api_check_message', 'message-feedback': 'api_message_feedback',

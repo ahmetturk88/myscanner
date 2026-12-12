@@ -453,7 +453,8 @@ def invalid_input(page, base, path, field, submit, lang, r):
     page.click(submit)
     page.wait_for_timeout(1500)
     shown = [t.strip() for t in page.locator('[role=alert], .error, .toast, [id*=error], [class*=error]').all_inner_texts() if t.strip()]
-    left = leftovers(lang, shown) + [e for e in errors if any(e in text for text in shown)]
+    # The API answers in the visitor's language too; an error shown as sent fails only if it is still English.
+    left = leftovers(lang, shown) + [e for e in errors if any(e in text for text in shown) and leftovers(lang, [e])]
     r.check(f'tool {path} invalid-input [{lang}]', all(status < 500 for status in answers) and not left,
             f'api {answers} english {left[:3]!r}')
 

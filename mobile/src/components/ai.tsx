@@ -228,7 +228,7 @@ export function AIPanel({ tool, evidence, reportId }: { tool: string; evidence: 
       {!explanation && !explaining ? (
         <>
           <Text style={{ color: colors.text, fontSize: 21, fontFamily: fonts.bold, letterSpacing: track(-0.4) }}>{t('Understand this report')}</Text>
-          <Muted>{t('A plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.')}</Muted>
+          <Muted>{t('The AI doesn’t run on its own here: tap the button for a plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.')}</Muted>
           <Button label={t('Explain with AI')} icon="spark" onPress={explain} />
         </>
       ) : explanation ? <ExplanationView data={explanation} /> : <TypingDots />}

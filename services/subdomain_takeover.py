@@ -121,7 +121,7 @@ def threat_lists(rows):
             found = {'status': 'unavailable'}
         if found.get('status') == 'matched':
             listed.append('URLhaus')
-        elif found.get('status') != 'not_found':
+        elif found.get('status') not in ('not_found', 'shared'):
             status['urlhaus'] = 'unavailable'
         if listed:
             row['listed_on'] = listed

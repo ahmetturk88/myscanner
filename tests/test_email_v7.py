@@ -92,6 +92,55 @@ class ThreatListTests(unittest.TestCase):
         self.assertEqual(result['official_brand'], 'Akbank')
 
 
+class MalwareLinksTests(unittest.TestCase):
+    """email-evidence-v9: URLhaus lists links, not domains, so links found on a domain never make it dangerous."""
+    def lists(self, urlhaus):
+        return ThreatListTests.lists(self, urlhaus=urlhaus)
+
+    def test_a_urlhaus_host_match_is_malware_links_not_a_listing(self):
+        found = self.lists('matched')
+        self.assertEqual((found['is_blacklisted'], found['blacklisted_on'], found['malware_links_on']), (False, [], ['URLhaus']))
+        self.assertEqual(found['coverage_status'], 'completed')
+        shared = self.lists('shared')  # github.com, google.com, example.com…
+        self.assertEqual((shared['is_blacklisted'], shared['malware_links_on'], shared['clean_on']), (False, [], ['USOM', 'URLhaus']))
+
+    def test_a_young_domain_with_malware_links_is_be_careful(self):
+        report = fixtures.report(blacklist=self.lists('matched'), domain_info={'age_days': 400})
+        self.assertEqual(report['assessment']['verdict'], 'review')
+        plain = plain_email_report(report)
+        self.assertEqual(plain['tone'], 'caution')
+        self.assertEqual(checks(plain)['Threat lists'], ('warn', 'Malware links'))
+        self.assertIn('Malware links were found on it', [r['title'] for r in plain['reasons']])
+        self.assertNotIn('Listed as harmful', [r['title'] for r in plain['reasons']])
+
+    def test_a_long_standing_domain_with_malware_links_is_only_a_note(self):
+        report = fixtures.report(blacklist=self.lists('matched'), domain_info={'age_days': 7000})
+        self.assertNotEqual(report['assessment']['verdict'], 'dangerous')
+        plain = plain_email_report(report)
+        self.assertNotEqual(plain['tone'], 'danger')
+        self.assertEqual(checks(plain)['Threat lists'], ('info', 'Malware links'))
+        self.assertNotIn('Not on threat lists', [r['title'] for r in plain['reasons']])
+        for lang in ('tr', 'ar'):
+            translated = translate_plain(plain, lang)
+            self.assertNotIn('URLhaus recorded', ' '.join(r['detail'] for r in translated['reasons']), lang)
+
+    def test_young_malware_links_are_translated(self):
+        plain = plain_email_report(fixtures.report(blacklist=self.lists('matched'), domain_info={'age_days': 400}))
+        for lang in ('tr', 'ar'):
+            translated = translate_plain(plain, lang)
+            self.assertNotIn('Malware links', str(translated['checks']), lang)
+            self.assertNotIn('URLhaus recorded', translated['summary'] + ' '.join(r['detail'] for r in translated['reasons']), lang)
+
+
+class SharedHostTests(unittest.TestCase):
+    def test_platforms_brands_and_example_names_are_shared(self):
+        from services.urlhaus_feed import shared_host
+        for host in ('github.com', 'raw.githubusercontent.com', 'drive.google.com', 'example.com', 'www.example.org', 'evil.test', 'kargo.example'):
+            self.assertTrue(shared_host(host), host)
+        for host in ('evil-sample.wixsite.com', 'kargo-takip-sample.xyz', '203.0.113.9', ''):
+            self.assertFalse(shared_host(host), host)
+
+
 class OfficialDomainTests(unittest.TestCase):
     def plain(self, policy):
         report = fixtures.report(official_brand='Akbank')

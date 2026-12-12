@@ -197,7 +197,7 @@ export const TR: Record<string, string> = {
   "Technical notes": "Teknik notlar",
   "✦ AI ASSISTANT": "✦ YAPAY ZEKÂ ASİSTANI",
   "Understand this report": "Bu raporu anla",
-  "A plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.": "Kanıtların sade bir dille açıklaması; ardından ek sorular sorabilirsin. Günlük yapay zekâ yanıtlarından 1 tanesini kullanır.",
+  "The AI doesn’t run on its own here: tap the button for a plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.": "Yapay zekâ burada kendiliğinden çalışmaz: kanıtların sade bir açıklaması için düğmeye dokun, sonra ek sorular sor. Günlük yapay zekâ yanıtlarından 1 tanesini kullanır.",
   "Explain with AI": "Yapay zekâ ile açıkla",
   "Ask about this report…": "Bu rapor hakkında sor…",
   "Ask": "Sor",

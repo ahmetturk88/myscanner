@@ -2,7 +2,9 @@
 import math
 from services.web_risk import validated_observation
 
-POLICY_VERSION = 'email-evidence-v8'
+POLICY_VERSION = 'email-evidence-v9'
+# v9: URLhaus lists links, not domains: malware links found on the domain make it BE CAREFUL (none on a domain registered
+# 5+ years ago), never dangerous; only USOM's domain listing is dangerous. File platforms and example names don't count.
 # v8: missing SPF or DMARC on a domain registered 5+ years ago is reported but does not make the address BE CAREFUL.
 # v7: the domain is checked against USOM and URLhaus (our copies) instead of mail-server spam blocklists; a listing is
 # dangerous. A domain one letter off a big email provider's (gmial.com) is a strong disguise. Throwaway domains come
@@ -80,11 +82,16 @@ def assess_email(report):
     rep=[]
     threat_lists=reputation.get('kind')=='threat_lists'
     if reputation.get('is_blacklisted') is True:
-        rep.append((25,'A threat list (USOM or URLhaus) lists this domain as harmful.') if threat_lists else
+        rep.append((25,'USOM lists this domain as harmful.' if 'USOM' in (reputation.get('blacklisted_on') or []) else 'A threat list lists this domain as harmful.') if threat_lists else
                    (20,'A DNS blocklist reports a sampled mail-infrastructure IP; this does not prove that the mailbox is malicious.'))
+    age_now=domain.get('age_days')
+    settled=isinstance(age_now,(int,float)) and not isinstance(age_now,bool) and math.isfinite(age_now) and age_now>=ESTABLISHED_DAYS and not domain.get('error')
+    if threat_lists and reputation.get('malware_links_on'):
+        rep.append((0,'URLhaus recorded malware links on this long-standing domain; it may have been hacked once, which says little about its mail.') if settled
+                   else (15,'URLhaus recorded malware links on this domain.'))
     if report.get('is_disposable') is True:rep.append((10,'The domain appears in the local disposable-domain dataset.'))
     # One blocklist that answered covers reputation; ones that refused are listed, not counted as a gap (v3).
-    answered=reputation.get('coverage_status')=='completed' or bool(reputation.get('clean_on')) or reputation.get('is_blacklisted') is True
+    answered=reputation.get('coverage_status')=='completed' or bool(reputation.get('clean_on')) or reputation.get('is_blacklisted') is True or bool(reputation.get('malware_links_on'))
     reputation_gaps = [None if answered else ('Threat list coverage incomplete' if threat_lists else 'DNS blocklist coverage incomplete')]
     web_risk = validated_observation(report.get('web_risk')) if 'web_risk' in report else {'status': 'not_configured', 'threat_types': []}
     if web_risk.get('status') == 'unavailable':
@@ -96,6 +103,7 @@ def assess_email(report):
     # A probe that was not requested (or is disabled) is out of scope, not a coverage gap (v3).
     probed=smtp.get('coverage_status') in ('checked','skipped','not_applicable')
     category('mailbox','Mailbox acceptance',15,[None if probed else 'SMTP acceptance not verified'],mailbox)
+    if smtp.get('coverage_status')!='checked':categories[-1]['probed']=False  # out of scope: shown as not checked, never as 100/100
     age=domain.get('age_days');known=isinstance(age,(int,float)) and not isinstance(age,bool) and math.isfinite(age) and age>=0 and not domain.get('error')
     category('identity','Domain history',15,[None if known else 'Registration age unavailable'],[(5,'The domain was registered less than 30 days ago.')] if known and age<30 else [])
     names=[n for n in report.get('name_signals') or [] if isinstance(n,dict)]

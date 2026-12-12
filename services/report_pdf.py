@@ -188,7 +188,7 @@ def _document(ctx, story, title):
     return buffer
 
 
-def _summary(plain, t, first_card, tone):
+def _summary(plain, t, first_card, tone, unchecked=0):
     """Section 1: the page's own verdict, reasons, actions and checks."""
     vcol = TONE_COLORS[tone]
     story = [SectionHeader(1, t('SUMMARY'), t('What this report means for you')), Spacer(1, 12),
@@ -199,7 +199,8 @@ def _summary(plain, t, first_card, tone):
                          (t('WARNINGS'), count('bad', 'warn'), t('in the checks'),
                           COLORS['red'] if count('bad') else COLORS['yellow'] if count('warn') else COLORS['green']),
                          (t('FINE'), count('ok'), f'{len(checks)} {t("check" if len(checks) == 1 else "checks")}', COLORS['green']),
-                         (t('NOT CHECKED'), count('na'), t('checks'), COLORS['muted'])]), Spacer(1, 16)]
+                         # What the report lists as not checked, whether a summary row or a note further down.
+                         (t('NOT CHECKED'), max(count('na'), unchecked), t('checks'), COLORS['muted'])]), Spacer(1, 16)]
     reasons = [r for r in _list(plain.get('reasons')) if isinstance(r, dict)]
     if reasons:
         story += [SubHeader(plain.get('why_title') or t('Why we think so'), vcol, len(reasons)), reasons_table(reasons), Spacer(1, 16)]
@@ -448,7 +449,8 @@ def generate_email_report(report, username, lang='en'):
            'target_label': 'CHECKED ADDRESS', 'incomplete': score is None, 'trust': score or 0,
            'score_display': str(score) if score is not None else 'N/A', 'vcolor': vcol, 'vlabel': plain.get('label') or '',
            'url': email, 'scanned': checked, 'report_id': report_id, 'username': str(username or t('MyScanner user'))}
-    story = _summary(plain, t, (t('EVIDENCE INDEX'), score if score is not None else 'N/A', t('out of 100'), vcol), tone)
+    notes = [n for n in _list(assessment.get('missing_checks')) + _list(assessment.get('not_checked')) if isinstance(n, str)]
+    story = _summary(plain, t, (t('EVIDENCE INDEX'), score if score is not None else 'N/A', t('out of 100'), vcol), tone, len(notes))
 
     story += _section(2, 'TECHNICAL EVIDENCE', 'For experts: how the verdict was reached', t)
     story += _table('Scan overview', [(t('Email address'), email, None), (t('Domain'), report.get('domain'), None),
@@ -457,7 +459,9 @@ def generate_email_report(report, username, lang='en'):
                                       (t('Policy'), assessment.get('policy_version'), None)], t)
     bars = []
     for item in _list(assessment.get('categories')):
-        if isinstance(item, dict) and item.get('weight'):
+        if isinstance(item, dict) and item.get('weight') and item.get('probed') is False:
+            bars.append((t(str(item.get('label') or item.get('key'))), None, t('Not checked')))  # nothing was asked: no score
+        elif isinstance(item, dict) and item.get('weight'):
             weight = item['weight']
             kept = max(0, weight - (item.get('risk_deduction') or 0) - (item.get('coverage_deduction') or 0))
             taken = (item.get('risk_deduction') or 0) + (item.get('coverage_deduction') or 0)
@@ -467,9 +471,13 @@ def generate_email_report(report, username, lang='en'):
         story += [KeepTogether([SubHeader(t('Evidence by category'), COLORS['accent']), ScoreBars(bars)]), Spacer(1, 16)]
     findings = [f for f in _list(assessment.get('findings')) if isinstance(f, dict) and f.get('message')]
     if findings:
-        story += [SubHeader(t('Findings'), COLORS['accent'], len(findings)),
-                  flag_table([f'{t(f["message"])}   (−{f.get("deduction", 0):g} {t("pts")})' if f.get('deduction') else t(f['message'])
-                              for f in findings[:20]], 'info'), Spacer(1, 16)]
+        # A finding that cost points is a warning; one that cost none is a note.
+        story += [SubHeader(t('Findings'), COLORS['accent'], len(findings))]
+        for kind, part in (('warn', [f for f in findings[:20] if f.get('deduction')]), ('info', [f for f in findings[:20] if not f.get('deduction')])):
+            if part:
+                story.append(flag_table([f'{t(f["message"])}   (−{f.get("deduction", 0):g} {t("pts")})' if f.get('deduction') else t(f['message'])
+                                         for f in part], kind))
+        story.append(Spacer(1, 16))
     dns = _dict(report.get('dns'))
     mx, spf, dmarc = _dict(dns.get('mx')), _dict(dns.get('spf')), _dict(dns.get('dmarc'))
     servers = [r.get('exchange') for r in _list(mx.get('records')) if isinstance(r, dict) and r.get('exchange')]
@@ -503,7 +511,6 @@ def generate_email_report(report, username, lang='en'):
         (t('Mailbox probe'), t('Accepted') if smtp.get('valid') is True else t('Rejected') if smtp.get('valid') is False else t('Not requested'),
          'good' if smtp.get('valid') is True else 'bad' if smtp.get('valid') is False else None),
     ], t)
-    notes = [n for n in _list(assessment.get('missing_checks')) + _list(assessment.get('not_checked')) if isinstance(n, str)]
     if notes:
         story += [SubHeader(t('Not checked here'), COLORS['muted'], len(notes)), flag_table([t(n) for n in notes[:10]], 'info')]
     story += _closing(3, t, 'The verdict comes from MyScanner’s checks of the address: its domain and mail servers, sender authentication (SPF and DMARC), blocklists, Google Web Risk, the domain’s age and names that copy a company. The evidence index (0–100) summarises the deductions; it is not a probability.',

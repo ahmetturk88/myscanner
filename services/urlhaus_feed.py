@@ -269,8 +269,35 @@ def check(url):
     return {'status': 'matched' if at < len(hashes) and hashes[at] == wanted else 'not_found'}
 
 
+# urlhaus-host-v1: URLhaus lists links, not domains. A link on a platform where anyone can upload files (github.com,
+# drive.google.com…), on a known brand's own domain, or on a name reserved for examples (RFC 2606/6761) says nothing about
+# the domain's owner, so a host match there is 'shared', never 'matched'.
+FILE_PLATFORMS = {'github.com', 'githubusercontent.com', 'gitlab.com', 'bitbucket.org', 'sourceforge.net', 'google.com',
+                  'googleusercontent.com', 'dropbox.com', 'dropboxusercontent.com', 'discordapp.com', 'discord.com', 'mediafire.com',
+                  'live.com', '1drv.ms', 'sharepoint.com', 'archive.org', 'pastebin.com', 'catbox.moe', 'mega.nz', 'yandex.ru',
+                  'yandex.com.tr', 'box.com', 'wetransfer.com', 'telegram.org', 'amazonaws.com', 'cloudfront.net',
+                  'firebasestorage.googleapis.com', 'googleapis.com', 'blogspot.com', 'wordpress.com', 'weebly.com', 'wixsite.com'}
+RESERVED_DOMAINS = {'example.com', 'example.net', 'example.org'}
+RESERVED_ENDINGS = {'test', 'example', 'invalid', 'localhost', 'local'}
+
+
+def shared_host(host):
+    """True when a URLhaus link on this host can't be blamed on the host's owner (see urlhaus-host-v1)."""
+    from services.domain_reputation import official_brand
+    from services.url_tricks import split_host
+    host = (host or '').lower().rstrip('.') if isinstance(host, str) else ''
+    if not host or host.rsplit('.', 1)[-1] in RESERVED_ENDINGS:
+        return bool(host)
+    _, registrable, on_platform = split_host(host)
+    if registrable in RESERVED_DOMAINS:
+        return True
+    return not on_platform and (registrable in FILE_PLATFORMS or bool(official_brand(host)))
+
+
 def check_host(host):
-    """{'status': 'matched'|'not_found'|'unavailable'}: whether URLhaus listed malware links on this host (or www.)."""
+    """{'status': 'matched'|'shared'|'not_found'|'unavailable'}: whether URLhaus listed malware links on this host (or www.).
+
+    'shared': it did, but on a file platform, a brand's own domain or an example name (urlhaus-host-v1)."""
     from services.source_switches import source_enabled
     if not source_enabled('urlhaus'):
         return {'status': 'unavailable', 'reason': 'disabled_by_operator'}
@@ -284,5 +311,5 @@ def check_host(host):
             wanted = fingerprint(key)
             at = bisect.bisect_left(hashes, wanted)
             if at < len(hashes) and hashes[at] == wanted:
-                return {'status': 'matched'}
+                return {'status': 'shared' if shared_host(host) else 'matched'}
     return {'status': 'not_found'}

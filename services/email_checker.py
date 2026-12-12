@@ -317,14 +317,22 @@ class AdvancedEmailChecker:
         result = {'is_blacklisted': False, 'total_lists': 2, 'blacklisted_on': [], 'clean_on': [], 'unavailable_on': [],
                   'coverage_status': 'partial', 'checks': [], 'kind': 'threat_lists',
                   'scope': 'The domain against our own copies of USOM and URLhaus; nothing is sent to an outside service.'}
+        # USOM lists domains; URLhaus lists links, so a URLhaus host match says malware links were found on the domain
+        # ('malware_links'), not that the domain is harmful, and on a file platform or an example name it says nothing
+        # (urlhaus-host-v1, email-evidence-v9).
+        result['malware_links_on'] = []
         for source, lookup in (('USOM', lambda: usom.check('http://' + domain + '/')), ('URLhaus', lambda: urlhaus_feed.check_host(domain))):
             try:
                 status = (lookup() or {}).get('status')
             except Exception:
                 status = None
-            status = {'matched': 'listed', 'not_found': 'not_found'}.get(status, 'unavailable')
+            if source == 'URLhaus':
+                status = {'matched': 'malware_links', 'shared': 'not_found', 'not_found': 'not_found'}.get(status, 'unavailable')
+            else:
+                status = {'matched': 'listed', 'not_found': 'not_found'}.get(status, 'unavailable')
             result['checks'].append({'source': source, 'status': status})
-            {'listed': result['blacklisted_on'], 'not_found': result['clean_on'], 'unavailable': result['unavailable_on']}[status].append(source)
+            {'listed': result['blacklisted_on'], 'malware_links': result['malware_links_on'], 'not_found': result['clean_on'],
+             'unavailable': result['unavailable_on']}[status].append(source)
         result['is_blacklisted'] = bool(result['blacklisted_on'])
         result['coverage_status'] = 'completed' if not result['unavailable_on'] else 'partial'
         return result

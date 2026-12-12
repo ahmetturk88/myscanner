@@ -75,11 +75,7 @@ BIG_DISCOUNT = re.compile(r'(?:%\s?[7-9]\d|\b[7-9]\d\s?%)\s*(?:\'?(?:ye|ya|e|a)\
 
 LIST_NAMES = {'usom': 'USOM', 'urlhaus': 'URLhaus'}
 # Platforms where anyone can upload files: URLhaus lists malware their users host, which says nothing about the platform.
-FILE_PLATFORMS = {'github.com', 'githubusercontent.com', 'gitlab.com', 'bitbucket.org', 'sourceforge.net', 'google.com',
-                  'googleusercontent.com', 'dropbox.com', 'dropboxusercontent.com', 'discordapp.com', 'discord.com', 'mediafire.com',
-                  'live.com', '1drv.ms', 'sharepoint.com', 'archive.org', 'pastebin.com', 'catbox.moe', 'mega.nz', 'yandex.ru',
-                  'yandex.com.tr', 'box.com', 'wetransfer.com', 'telegram.org', 'amazonaws.com', 'cloudfront.net',
-                  'firebasestorage.googleapis.com', 'googleapis.com', 'blogspot.com', 'wordpress.com', 'weebly.com', 'wixsite.com'}
+from services.urlhaus_feed import FILE_PLATFORMS  # noqa: E402  (one list for every tool, urlhaus-host-v1)
 # site-compromise-v1 signs: (title, sentence). Observations (info) until the server evaluation shows no false alarms.
 HACK_SIGNS = {
     'hidden_spam_links': ('Hidden spam links',
@@ -453,7 +449,7 @@ def assess(found, age_days=None, lookup=None, scan=None):
             malware_host = urlhaus_feed.check_host(site_host).get('status', 'unavailable')
         except Exception:
             malware_host = 'unavailable'
-        if malware_host == 'matched' and (official_brand(site_host) or _registrable(pages[0]['url']) in FILE_PLATFORMS):
+        if malware_host == 'shared' or (malware_host == 'matched' and (official_brand(site_host) or _registrable(pages[0]['url']) in FILE_PLATFORMS)):
             malware_host = 'official'  # a brand's own platform or a file host (github.com…) holds other people's files
     from services import js_libraries, site_compromise
     hacked = site_compromise.findings(pages)

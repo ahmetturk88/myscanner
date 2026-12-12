@@ -94,6 +94,20 @@ def test_email_pdf_says_what_the_page_says(lang):
         assert 'E-POSTA ADRESİ RAPORU' in text and 'UYARI İŞARETİ YOK' in text
 
 
+def test_email_pdf_counts_what_was_not_checked_and_never_scores_an_unasked_probe():
+    from services.email_assessment import assess_email
+    result = email_result()
+    result['assessment'] = assess_email(result)  # the mailbox probe was skipped
+    mailbox = [c for c in result['assessment']['categories'] if c['key'] == 'mailbox'][0]
+    assert mailbox['probed'] is False
+    result['plain'] = plain_email_report(result)
+    receipt = issue_receipt('email', result, '7', SECRET)
+    text = text_of(generate_email_report(load_receipt('email', receipt, '7', SECRET), 'ahmed'))
+    notes = len(result['assessment']['missing_checks']) + len(result['assessment']['not_checked'])
+    assert notes == 3 and 'NOT CHECKED\n3' in text.replace(' \n', '\n'), text[:900]
+    assert 'Mailbox acceptance' in text and 'Mailbox acceptance\nNo deductions' not in text
+
+
 def test_receipts_belong_to_their_owner_and_kind():
     receipt = issue_receipt('site', site_result(), '7', SECRET)
     with pytest.raises(BadData):

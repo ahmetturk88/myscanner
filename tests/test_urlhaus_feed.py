@@ -136,8 +136,11 @@ class UrlhausFeedTests(unittest.TestCase):
 
     def test_a_host_that_served_malware_links(self):
         urlhaus_feed.refresh(Session(dump()), 'full')
-        self.assertEqual(urlhaus_feed.check_host('evil.example')['status'], 'matched')
-        self.assertEqual(urlhaus_feed.check_host('EVIL.example.')['status'], 'matched')
+        # .example is reserved for examples (urlhaus-host-v1): a match there is 'shared'; any other host is 'matched'.
+        self.assertEqual(urlhaus_feed.check_host('evil.example')['status'], 'shared')
+        with patch('services.urlhaus_feed.shared_host', return_value=False):
+            self.assertEqual(urlhaus_feed.check_host('evil.example')['status'], 'matched')
+            self.assertEqual(urlhaus_feed.check_host('EVIL.example.')['status'], 'matched')
         self.assertEqual(urlhaus_feed.check_host('example')['status'], 'not_found')
         self.assertEqual(urlhaus_feed.check_host('other.example')['status'], 'not_found')
         self.assertEqual(self.status('http://evil.example'), 'not_found')  # a host key never matches as a link

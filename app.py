@@ -1608,7 +1608,9 @@ def api_check_email():
             "is_valid": result["valid"],
             "is_disposable": result["is_disposable"],
             "is_free": result["is_free"],
-            "is_mx": result["dns"]["mx"]["exists"] if result["dns"]["mx"].get("status") != "unavailable" else None,
+            # A null MX ("0 .") is a record that says the domain never receives mail, so it is not a mail server.
+            "is_mx": (result["dns"]["mx"]["exists"] and not any(isinstance(r, dict) and r.get("exchange") in ("", ".")
+                      for r in result["dns"]["mx"].get("records") or [])) if result["dns"]["mx"].get("status") != "unavailable" else None,
             "is_smtp": result["smtp"]["valid"],
             "deliverability": result["deliverability"],
             "quality_score": result["quality_score"] / 100,

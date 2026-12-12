@@ -189,7 +189,7 @@ def probe_lists(name):
     for list_name, check in (('USOM', lambda: usom.check(url)), ('URLhaus', lambda: urlhaus_feed.check(url)),
                              ('URLhaus', lambda: urlhaus_feed.check_host(name))):
         status = (_safe(check) or {}).get('status')
-        answered = answered or status in ('matched', 'not_found')
+        answered = answered or status in ('matched', 'not_found', 'shared')
         if status == 'matched' and list_name not in found:
             found.append(list_name)
     with requests.Session() as session:

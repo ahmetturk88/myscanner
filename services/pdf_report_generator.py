@@ -801,6 +801,7 @@ def flag_table(items, kind):
     """قائمة بطاقات: red / green / info"""
     st = get_styles()
     cfg = {'red': (COLORS['red'], '!'),
+           'warn': (COLORS['yellow'], '!'),
            'green': (COLORS['green'], '+'),
            'info': (COLORS['accent'], 'i')}
     col, sym = cfg[kind]

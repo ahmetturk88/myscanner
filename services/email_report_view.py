@@ -36,6 +36,9 @@ def plain_email_report(report):
     threat_lists = lists.get('kind') == 'threat_lists'  # USOM and URLhaus for the domain (email-evidence-v7)
     listed = lists.get('is_blacklisted') is True
     listed_on = ', '.join(s for s in lists.get('blacklisted_on') or [] if isinstance(s, str))[:120]
+    # URLhaus lists links, not domains (email-evidence-v9): malware links on the domain are a warning, or only a note
+    # on a domain registered 5+ years ago (a site hacked once).
+    malware_links = threat_lists and bool(lists.get('malware_links_on'))
     lists_answered = lists.get('coverage_status') == 'completed' or bool(lists.get('clean_on')) or listed
     disposable, free = report.get('is_disposable') is True, report.get('is_free') is True
     age = whole(domain_info.get('age_days')) if not domain_info.get('error') else None
@@ -86,6 +89,10 @@ def plain_email_report(report):
         add('warn', 'A throwaway address', 'The domain hands out temporary inboxes that disappear after a while. Spammers and fake accounts use them.')
     if listed and threat_lists:
         add('bad', 'Listed as harmful', f'{listed_on or "A threat list"} lists this domain as harmful (phishing or malware).')
+    if malware_links and age is not None and age >= 5 * 365:
+        add('info', 'Malware links were found on it once', 'URLhaus recorded malware links on this long-standing domain. It may have been hacked once; that says little about its email.')
+    elif malware_links:
+        add('warn', 'Malware links were found on it', 'URLhaus recorded links on this domain that spread malware. The site may have been hacked; that doesn’t make every message from it a scam.')
     elif listed:
         add('warn', 'Its mail server is on a spam blocklist', (f'{listed_on} lists' if listed_on else 'A blocklist lists') + ' a server this domain uses. That is about the server, not proof this person is a scammer.')
     # A domain that doesn't exist can't be spoofed or misconfigured: "not a real address" says it all.
@@ -101,7 +108,7 @@ def plain_email_report(report):
     if verdict == 'no_indicators':
         if mx.get('status') == 'found' and not null_mx:
             add('ok', 'Set up to receive email', 'The domain has working mail servers.')
-        if listed is False and lists_answered:
+        if listed is False and lists_answered and not malware_links:
             add('ok', 'Not on threat lists', 'USOM and URLhaus don’t list this domain.') if threat_lists else \
                 add('ok', 'Not on spam blocklists', 'None of the blocklists that answered list its mail servers.')
         if age is not None and age >= 730:
@@ -134,6 +141,7 @@ def plain_email_report(report):
     elif tone == 'caution':
         summary = ('It is a throwaway address, often used for spam and fake sign-ups.' if disposable
                    else 'Its mail server is on a spam blocklist.' if listed and not threat_lists
+                   else 'URLhaus recorded malware links on this domain. The site may have been hacked.' if malware_links
                    else 'Email from this domain can be faked easily.' if spoofable and not (null_mx or rejected)
                    else 'We found warning signs about this address.')
         actions = ['Don’t send money, passwords or documents until you’ve confirmed who is behind it.',
@@ -179,7 +187,8 @@ def plain_email_report(report):
             else check('Fake-mail protection', 'info', 'Monitoring only') if monitoring
             else check('Fake-mail protection', 'ok', 'SPF + DMARC') if spf.get('status') == 'found' and dmarc.get('status') == 'found'
             else check('Fake-mail protection', 'na', 'Not checked'),
-            (check('Threat lists', 'bad', 'Listed') if listed else check('Threat lists', 'ok', 'Not listed') if lists_answered else check('Threat lists', 'na', 'Not checked'))
+            (check('Threat lists', 'bad', 'Listed') if listed else check('Threat lists', 'info' if age is not None and age >= 5 * 365 else 'warn', 'Malware links')
+             if malware_links else check('Threat lists', 'ok', 'Not listed') if lists_answered else check('Threat lists', 'na', 'Not checked'))
             if threat_lists else
             check('Spam blocklists', 'warn', 'Listed') if listed else check('Spam blocklists', 'ok', 'Not listed') if lists_answered else check('Spam blocklists', 'na', 'Not checked'),
             check('Throwaway address', 'warn', 'Yes') if disposable else check('Throwaway address', 'ok', 'No'),

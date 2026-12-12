@@ -20,15 +20,16 @@ import { Screen } from '@/components/screen';
 import { ShotButton } from '@/components/shot-view';
 import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Field, Muted } from '@/components/ui';
-import { Working } from '@/components/working';
+import { useFinishing, Working } from '@/components/working';
 import { api, openPdf, upload } from '@/lib/api';
 import { notifyIfAway } from '@/lib/notify-done';
 import { lang, t } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
 import { keepShot } from '@/lib/shots';
-import { getSettings, updateSettings, useSettings } from '@/lib/settings';
+import { updateSettings, useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
+import { track } from '@/lib/direction';
 
 type Shot = { uri: string; name: string; mimeType?: string | null };
 type LinkState = 'bad' | 'warn' | 'ok' | 'official' | 'scanning' | 'na';
@@ -63,14 +64,15 @@ export default function MessageCheck() {
   const params = useLocalSearchParams<{ text?: string; image?: string }>();
   const [shot, setShot] = useState<Shot | null>(null);
   const [busy, setBusy] = useState(false);
+  const { finishing, finish, onFinished } = useFinishing();
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [showRead, setShowRead] = useState(false);
   const [how, setHow] = useState(false);
-  // Per check: "private" uses no AI at all, only our rules and link scans.
-  const [privateCheck, setPrivateCheck] = useState(() => getSettings().privateByDefault);
+  // Per check: "private" uses no AI at all, only our rules and link scans (chosen on the check itself, never a default).
+  const [privateCheck, setPrivateCheck] = useState(false);
   // Simple view: one large answer and a way to ask family; the full report is one tap away.
   const { simpleView } = useSettings();
   const [details, setDetails] = useState(false);
@@ -101,6 +103,7 @@ export default function MessageCheck() {
         data = await api.tool('message-finish', { token, final: round >= 32 });
         if (data?.status === 'scanning') data.token = token;
       }
+      await finish();
       setResult(data);
       if (image && !isEmail(image)) keepShot(data?.saved_id, image.uri);
       notifyIfAway();
@@ -200,7 +203,7 @@ export default function MessageCheck() {
         <>
           {shot ? <Image source={{ uri: shot.uri }} style={s.thumb} resizeMode="cover" /> : null}
           <Working steps={[t('Reading the screenshot'), t('Hiding personal data'), t('Scanning the links in our isolated browser'),
-            t('Writing the summary')]} every={3000} />
+            t('Writing the summary')]} every={3000} finishing={finishing} onFinished={onFinished} />
         </>
       ) : null}
       {result && hasPlain(result.plain) && simpleView && !details ? (
@@ -273,6 +276,13 @@ export default function MessageCheck() {
                   </View>
                 </View>
               ))}
+            </Animated.View>
+          ) : null}
+          {result?.check_site === true ? (
+            <Animated.View entering={enter(6)} style={s.card}>
+              <Text style={s.title}>{t('Check the shop’s web address')}</Text>
+              <Text style={s.body}>{t('Copy the address from your browser’s address bar and check it with our link check before you pay.')}</Text>
+              <Button label={t('Open the link check')} icon="link" kind="secondary" onPress={() => router.navigate('/')} />
             </Animated.View>
           ) : null}
           {asks.length ? (
@@ -392,7 +402,7 @@ const s = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6 },
   link: { color: colors.text, fontSize: 14, fontFamily: fonts.mono },
   note: { color: colors.faint, fontSize: 12.5, fontFamily: fonts.regular },
-  state: { fontSize: 11.5, fontFamily: fonts.bold, letterSpacing: 0.6 },
+  state: { fontSize: 11.5, fontFamily: fonts.bold, letterSpacing: track(0.6) },
   source: { borderColor: 'rgba(94,234,212,.35)', backgroundColor: 'rgba(10,30,32,.92)' },
   privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   withEmail: { color: '#9fe8d6', fontSize: 14, fontFamily: fonts.semibold, padding: 12, borderRadius: 14, borderWidth: 1,

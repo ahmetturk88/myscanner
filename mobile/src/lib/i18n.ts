@@ -24,10 +24,32 @@ export function useLang(): Lang {
 }
 
 export function t(english: string, vars?: Record<string, string | number>): string {
-  const text = DICTIONARIES[lang()]?.[english] ?? english;
+  return fill(DICTIONARIES[lang()]?.[english] ?? english, vars);
+}
+
+/** `{name}` placeholders filled, with no translation: the technical evidence stays in English in every language. */
+export function fill(text: string, vars?: Record<string, string | number>): string {
   if (!vars) return text;
   return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
 }
+
+/**
+ * A number with its noun in Arabic grammar: 1 and 2 have their own words, 3 to 10 take the plural,
+ * 11 and up the singular with tanween ('دقيقة واحدة', 'دقيقتين', '5 دقائق', '14 دقيقة').
+ */
+export function arabicCount(n: number, [one, two, few, many]: readonly [string, string, string, string]) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  const rest = n % 100;
+  return `${n} ${rest >= 3 && rest <= 10 ? few : many}`;
+}
+
+export const AR_NOUNS = {
+  minute: ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة'],
+  hour: ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة'],
+  day: ['يوم واحد', 'يومين', 'أيام', 'يومًا'],
+  section: ['قسم واحد', 'قسمين', 'أقسام', 'قسمًا'],
+} as const;
 
 /** Locale for numbers, dates and letter case. Arabic keeps Western digits, as the website does. */
 export function locale() {

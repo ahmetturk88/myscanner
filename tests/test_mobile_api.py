@@ -153,6 +153,22 @@ class MobileApiTests(unittest.TestCase):
         self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'))
         self.assertEqual(response.headers['Cache-Control'], 'private, no-store')
 
+    def test_a_site_preview_reaches_only_its_owner_with_the_app_token(self):
+        from services.url_screenshot import site_screenshot_path
+        name = 'cd' * 16
+        path = site_screenshot_path(self.owner, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'\xff\xd8\xff\xe0jpeg')
+        self.addCleanup(path.unlink, missing_ok=True)
+        url = f'/api/mobile/v1/site-screenshots/{name}'
+        self.assertEqual(self.client.get(url).status_code, 401)
+        response = self.client.get(url, headers=self.auth(self.token()))
+        self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'))
+        self.assertEqual(response.headers['Cache-Control'], 'private, no-store')
+        other = self.auth(self.token(email='other@example.invalid'))
+        self.assertEqual(self.client.get(url, headers=other).status_code, 404)
+        self.assertEqual(self.client.get('/api/mobile/v1/site-screenshots/' + 'CD' * 16, headers=other).status_code, 404)
+
     def test_ai_assistant_streams_through_the_app_api(self):
         token = self.token()
         stream = iter(['Use the URL ', 'Scanner.'])

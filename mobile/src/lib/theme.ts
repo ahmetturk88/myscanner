@@ -1,4 +1,4 @@
-import { capitalize, t } from '@/lib/i18n';
+import { AR_NOUNS, arabicCount, capitalize, lang, t } from '@/lib/i18n';
 
 /** MyScanner brand colours, matching the website. */
 export const colors = {
@@ -114,7 +114,8 @@ export function ago(date?: string) {
   if (Number.isNaN(then)) return date;
   const s = Math.max(0, (Date.now() - then) / 1000);
   if (s < 60) return t('just now');
-  if (s < 3600) return t('{n} min ago', { n: Math.floor(s / 60) });
-  if (s < 86400) return t('{n} h ago', { n: Math.floor(s / 3600) });
-  return t('{n} d ago', { n: Math.floor(s / 86400) });
+  const [n, unit] = s < 3600 ? [Math.floor(s / 60), 'minute'] as const : s < 86400 ? [Math.floor(s / 3600), 'hour'] as const : [Math.floor(s / 86400), 'day'] as const;
+  // Arabic says 'منذ 5 دقائق' and 'منذ يومين', never an abbreviation.
+  if (lang() === 'ar') return `منذ ${arabicCount(n, AR_NOUNS[unit])}`;
+  return unit === 'minute' ? t('{n} min ago', { n }) : unit === 'hour' ? t('{n} h ago', { n }) : t('{n} d ago', { n });
 }

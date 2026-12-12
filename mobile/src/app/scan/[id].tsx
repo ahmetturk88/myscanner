@@ -12,12 +12,13 @@ import { hasPlain, PlainReport, withoutPlain } from '@/components/report';
 import { ScoreRing, VerdictPill } from '@/components/result';
 import { Screen } from '@/components/screen';
 import { Button, Chip, ErrorText, Muted } from '@/components/ui';
-import { Working } from '@/components/working';
+import { useFinishing, Working } from '@/components/working';
 import { api, openPdf, signedImage, SITE } from '@/lib/api';
 import { notifyIfAway } from '@/lib/notify-done';
 import { t, upper } from '@/lib/i18n';
 import { startUrlScan } from '@/lib/scan';
 import { ago, colors, fonts, tone, toneStyle } from '@/lib/theme';
+import { track } from '@/lib/direction';
 
 const WORKING = ['pending', 'queued', 'running', 'processing', 'started'];
 const steps = () => [t('Resolving the address'), t('Checking the certificate'), t('Following redirects'), t('Reading the page content'),
@@ -39,6 +40,7 @@ export default function ScanReport() {
   const [error, setError] = useState<string | null>(null);
   const [rescanning, setRescanning] = useState(false);
   const [STEPS] = useState(steps);
+  const { finishing, finish, onFinished } = useFinishing();
 
   useEffect(() => {
     let alive = true;
@@ -56,6 +58,8 @@ export default function ScanReport() {
         // The plain-language report and its evidence; scans saved before it existed fall back to the score view.
         const [full, detail] = await Promise.all([api.scan(scanId), api.scanAnalysis(scanId).catch(() => null)]);
         if (!alive) return;
+        // A scan watched live ticks its remaining steps before the report appears.
+        if (tries > 0) { await finish(); if (!alive) return; }
         setAnalysis(detail);
         setReport(full);
         setFresh(tries > 0);
@@ -71,7 +75,7 @@ export default function ScanReport() {
     };
     poll(0);
     return () => { alive = false; clearTimeout(timer); };
-  }, [scanId, STEPS.length]);
+  }, [scanId, STEPS.length, finish]);
 
   const assessment = report?.raw_report?.aggregate_assessment;
   const verdict = assessment?.verdict ?? report?.verdict;
@@ -119,9 +123,9 @@ export default function ScanReport() {
         </Animated.View>
       ) : null}
       <ErrorText>{error}</ErrorText>
-      {!report && !error ? <Working steps={STEPS} step={step} /> : null}
+      {!report && !error ? <Working steps={STEPS} step={step} finishing={finishing} onFinished={onFinished} /> : null}
       {report && plain ? (
-        <PlainReport plain={plain} haptic={fresh} checked={report.date ? t('Checked {time}', { time: ago(report.date) }) : undefined} screenshot={report.screenshot_url ? signedImage(`/scans/${scanId}/screenshot`) : null}
+        <PlainReport plain={plain} haptic={fresh} publicLink={{ kind: 'url', id: scanId }} checked={report.date ? t('Checked {time}', { time: ago(report.date) }) : undefined} screenshot={report.screenshot_url ? signedImage(`/scans/${scanId}/screenshot`) : null}
           again={{ label: t('Check another link'), icon: 'link', onPress: () => router.navigate('/') }}
           pdf={() => openPdf(`/scans/${scanId}/pdf`)}>
           {evidence ? <Animated.View entering={enter(7)}><AIPanel tool="url" reportId={scanId} evidence={{ plain, ...evidence }} /></Animated.View> : null}
@@ -147,12 +151,12 @@ export default function ScanReport() {
           {evidence ? <Animated.View entering={enter(3)}><AIPanel tool="url" reportId={scanId} evidence={evidence} /></Animated.View> : null}
           {reasons.length ? (
             <View style={{ gap: 10 }}>
-              <Text style={{ color: colors.text, fontSize: 21, fontFamily: fonts.bold, letterSpacing: -0.5, marginTop: 6 }}>{t('What we found')}</Text>
+              <Text style={{ color: colors.text, fontSize: 21, fontFamily: fonts.bold, letterSpacing: track(-0.5), marginTop: 6 }}>{t('What we found')}</Text>
               {reasons.slice(0, 10).map((r, i) => {
                 const sev = severity(r.deduction ?? 0);
                 return (
                   <Animated.View key={r.code ?? i} entering={enter(i + 3)} style={[st.finding, { borderLeftColor: sev.color }]}>
-                    <Text style={{ color: sev.color, fontSize: 11, fontFamily: fonts.monoBold, letterSpacing: 1 }}>{upper(sev.label)}</Text>
+                    <Text style={{ color: sev.color, fontSize: 11, fontFamily: fonts.monoBold, letterSpacing: track(1) }}>{upper(sev.label)}</Text>
                     <Text style={{ color: colors.text, fontSize: 14.5, lineHeight: 22, fontFamily: fonts.regular }}>{r.message}</Text>
                   </Animated.View>
                 );

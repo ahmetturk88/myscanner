@@ -14,7 +14,7 @@ import { ResultCard } from '@/components/result';
 import { Screen } from '@/components/screen';
 import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText } from '@/components/ui';
-import { Working } from '@/components/working';
+import { useFinishing, Working } from '@/components/working';
 import { openPdf, upload, waitForTask } from '@/lib/api';
 import { notifyIfAway } from '@/lib/notify-done';
 import { t } from '@/lib/i18n';
@@ -37,6 +37,7 @@ export default function FileScanner() {
   const TOOL = toolByName('file')!;
   const [file, setFile] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [busy, setBusy] = useState(false);
+  const { finishing, finish, onFinished } = useFinishing();
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +64,7 @@ export default function FileScanner() {
         (fraction) => { if (alive.current) setProgress(t('Uploading {percent}%', { percent: Math.round(fraction * 100) })); });
       let data = await waitForTask(queued.task_id, setProgress, () => alive.current);
       data = reportOf(data);
+      await finish();
       setResult(data);
       notifyIfAway();
       if (!hasPlain(data?.plain)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -91,7 +93,7 @@ export default function FileScanner() {
       </Animated.View>
       {!busy ? <Button label={t('Analyze file')} arrow="→" onPress={scan} disabled={!file} /> : null}
       <ErrorText>{error}</ErrorText>
-      {busy ? <Working steps={steps()} status={progress} every={3500} /> : null}
+      {busy ? <Working steps={steps()} status={progress} every={3500} finishing={finishing} onFinished={onFinished} /> : null}
       {result && hasPlain(result.plain) ? (
         <PlainReport plain={result.plain} haptic again={{ label: t('Check another file'), icon: 'file', onPress: () => { setResult(null); setFile(null); pick(); } }}
           pdf={typeof result._pdf_receipt === 'string' && result._pdf_receipt ? () => openPdf('/reports/file/pdf', { receipt: result._pdf_receipt }) : undefined}>

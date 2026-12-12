@@ -262,6 +262,12 @@ def scan_screenshot(scan_id):
     return _call('api_scan_screenshot', scan_id=scan_id)
 
 
+@mobile_bp.route('/site-screenshots/<name>')
+def site_screenshot(name):
+    """A website report's front-page preview: the owner's only, never cached (the website's endpoint)."""
+    return _call('api_site_screenshot', name=name)
+
+
 @mobile_bp.route('/tasks/<task_id>')
 def task(task_id):
     return _call('task_status', task_id=task_id)

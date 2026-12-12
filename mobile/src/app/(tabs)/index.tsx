@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -18,6 +18,7 @@ import { t } from '@/lib/i18n';
 import { startUrlScan } from '@/lib/scan';
 import { colors, fonts, gradients, tone } from '@/lib/theme';
 import { findLink, toolByName, tools } from '@/lib/tools';
+import { track } from '@/lib/direction';
 
 const quick = (): [string, IconName, string][] => [['qr', 'qr', t('QR code')], ['file', 'file', t('File')], ['email', 'mail', t('Email')], ['message', 'send', t('Message')]];
 
@@ -45,6 +46,13 @@ export default function Home() {
   const [cardHeight, setCardHeight] = useState(0);
   const input = useRef<TextInput>(null);
 
+  // "Check it" on a website report's outside link fills the box; the user still taps Scan.
+  const { check } = useLocalSearchParams<{ check?: string }>();
+  useFocusEffect(useCallback(() => {
+    if (typeof check !== 'string' || !check) return;
+    if (/^https?:\/\/\S{1,490}$/i.test(check)) { setUrl(check); setError(null); input.current?.focus(); }
+    router.setParams({ check: undefined });
+  }, [check]));
   const load = useCallback(() => api.history(4).then((d) => setRecent(d.reports.map(fromHistory))).catch(() => {}), []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   // A link the user copied, offered once (only when they turned this on: it reads the clipboard).
@@ -167,8 +175,8 @@ const s = StyleSheet.create({
   avatarRing: { width: 42, height: 42, borderRadius: 21, padding: 2 },
   avatar: { flex: 1, borderRadius: 20, backgroundColor: '#0d1726', alignItems: 'center', justifyContent: 'center' },
   hero: { borderRadius: 26, borderWidth: 1, borderColor: 'rgba(119,220,255,.22)', padding: 20, gap: 14, overflow: 'hidden' },
-  kicker: { color: colors.cyan, fontFamily: fonts.mono, fontSize: 12, letterSpacing: 2 },
-  heroTitle: { color: colors.text, fontFamily: fonts.bold, fontSize: 27, lineHeight: 32, letterSpacing: -0.9 },
+  kicker: { color: colors.cyan, fontFamily: fonts.mono, fontSize: 12, letterSpacing: track(2) },
+  heroTitle: { color: colors.text, fontFamily: fonts.bold, fontSize: 27, lineHeight: 32, letterSpacing: track(-0.9) },
   paste: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(119,220,255,.1)', borderWidth: 1, borderColor: 'rgba(119,220,255,.3)' },
   quick: { alignItems: 'center', gap: 8, paddingVertical: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: '#0e1825' },
   quickIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(119,220,255,.08)', borderWidth: 1, borderColor: 'rgba(119,220,255,.2)' },

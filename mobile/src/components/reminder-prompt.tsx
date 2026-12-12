@@ -15,6 +15,7 @@ import { t, upper } from '@/lib/i18n';
 import { setReminders } from '@/lib/reminders';
 import { updateSettings } from '@/lib/settings';
 import { colors, fonts, gradients, radius } from '@/lib/theme';
+import { track } from '@/lib/direction';
 
 const points = () => [
   { icon: 'clock' as const, text: t('Three short tips a day: morning, afternoon and evening. Never at night.') },
@@ -83,8 +84,8 @@ const s = StyleSheet.create({
   border: { borderRadius: radius.lg + 4, padding: 1.2, shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 22, elevation: 16 },
   card: { borderRadius: radius.lg + 3, backgroundColor: '#0d1828', padding: 20, gap: 14 },
   tile: { width: 70, height: 70, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(119,220,255,.28)' },
-  eyebrow: { color: colors.cyan, fontFamily: fonts.mono, fontSize: 11.5, letterSpacing: 2.2, textAlign: 'center', marginTop: 4 },
-  title: { color: colors.text, fontFamily: fonts.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, textAlign: 'center' },
+  eyebrow: { color: colors.cyan, fontFamily: fonts.mono, fontSize: 11.5, letterSpacing: track(2.2), textAlign: 'center', marginTop: 4 },
+  title: { color: colors.text, fontFamily: fonts.bold, fontSize: 24, lineHeight: 30, letterSpacing: track(-0.6), textAlign: 'center' },
   body: { color: colors.soft, fontFamily: fonts.regular, fontSize: 14.5, lineHeight: 22, textAlign: 'center' },
   points: { gap: 11, padding: 14, borderRadius: radius.md, backgroundColor: 'rgba(16,27,43,.82)', borderWidth: 1, borderColor: colors.line },
   point: { flexDirection: 'row', alignItems: 'center', gap: 11 },

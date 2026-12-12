@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { lang, t, upper } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
 import { colors, fonts, gradients, tone } from '@/lib/theme';
+import { track } from '@/lib/direction';
 
 function Stat({ label, value, color, icon, index }: { label: string; value?: number; color: string; icon: IconName; index: number }) {
   const n = useCountUp(value);
@@ -66,10 +67,10 @@ export default function Account() {
         <Text style={{ color: colors.soft, fontSize: 14, fontFamily: fonts.regular }}>{user.email}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
           <View style={[s.tag, { borderColor: 'rgba(74,222,128,.4)', backgroundColor: 'rgba(74,222,128,.07)' }]}>
-            <Text style={{ color: '#86efac', fontSize: 10.5, letterSpacing: 1, fontFamily: fonts.monoBold }}>{t('✓ VERIFIED')}</Text>
+            <Text style={{ color: '#86efac', fontSize: 10.5, letterSpacing: track(1), fontFamily: fonts.monoBold }}>{t('✓ VERIFIED')}</Text>
           </View>
           <View style={s.tag}>
-            <Text style={{ color: colors.soft, fontSize: 10.5, letterSpacing: 1, fontFamily: fonts.monoBold }}>{user.role === 'user' ? t('FREE PLAN') : upper(user.role)}</Text>
+            <Text style={{ color: colors.soft, fontSize: 10.5, letterSpacing: track(1), fontFamily: fonts.monoBold }}>{user.role === 'user' ? t('FREE PLAN') : upper(user.role)}</Text>
           </View>
         </View>
       </Animated.View>

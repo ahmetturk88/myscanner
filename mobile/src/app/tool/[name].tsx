@@ -13,8 +13,9 @@ import { ResultCard } from '@/components/result';
 import { Screen } from '@/components/screen';
 import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Field, Muted } from '@/components/ui';
-import { Working } from '@/components/working';
-import { api, openPdf, waitForTask } from '@/lib/api';
+import { useFinishing, Working } from '@/components/working';
+import { OutsideSites } from '@/components/site-links';
+import { api, openPdf, sitePreview, waitForTask } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { notifyIfAway } from '@/lib/notify-done';
 import { t } from '@/lib/i18n';
@@ -35,6 +36,7 @@ export default function ToolScreen() {
   const { user } = useAuth();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
+  const { finishing, finish, onFinished } = useFinishing();
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +57,7 @@ export default function ToolScreen() {
       if (data?.task_id) data = await waitForTask(data.task_id, setProgress, () => alive.current);
       if (field.secure) setValue('');
       data = reportOf(data);
+      await finish();
       setResult(data);
       notifyIfAway();
       // A summary buzzes by its verdict; older servers without one get the plain success buzz.
@@ -77,17 +80,21 @@ export default function ToolScreen() {
         {field.secure ? <Muted>{t('Checked on this phone. Only the first five characters of its hash go to Have I Been Pwned for the leak check; MyScanner receives only the results.')}</Muted> : null}
         <ErrorText>{error}</ErrorText>
       </Animated.View>
-      {busy ? <Working steps={steps()} status={progress} every={3500} /> : null}
+      {busy ? <Working steps={steps()} status={progress} every={3500} finishing={finishing} onFinished={onFinished} /> : null}
       {result && hasPlain(result.plain) ? (
         <PlainReport plain={result.plain} haptic plainShare={tool.name !== 'email'} pdf={pdfOf(tool.name, result)}
+          screenshot={tool.name === 'site' ? sitePreview(result) : null}
+          publicLink={(tool.name === 'domain' || tool.name === 'ip') && Number.isInteger(result.saved_id) ? { kind: tool.name, id: result.saved_id } : null}
           again={{ label: t('Check another'), onPress: () => { setResult(null); setValue(''); } }}>
-          <Animated.View entering={enter(6)}><AIPanel tool={tool.aiTool} evidence={result} /></Animated.View>
+          {/* A password is checked on the phone and never explained by the AI or kept (as on the website). */}
+          {tool.name === 'site' ? <OutsideSites result={result} start={6} /> : null}
+          {tool.name !== 'password' ? <Animated.View entering={enter(6)}><AIPanel tool={tool.aiTool} evidence={result} /></Animated.View> : null}
           <Evidence data={withoutPlain(result)} start={7} />
         </PlainReport>
       ) : result ? (
         <>
           <ResultCard result={result} title={t('Assessment')} />
-          <Animated.View entering={enter(2)}><AIPanel tool={tool.aiTool} evidence={result} /></Animated.View>
+          {tool.name !== 'password' ? <Animated.View entering={enter(2)}><AIPanel tool={tool.aiTool} evidence={result} /></Animated.View> : null}
           <Evidence data={result} start={3} />
           <Text style={{ color: colors.faint, fontSize: 12.5, lineHeight: 19, fontFamily: fonts.regular, textAlign: 'center' }}>
             {t('The result describes evidence and coverage, not a guarantee of safety.')}

@@ -10,11 +10,13 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/icon';
 import { enter, PressableScale } from '@/components/motion';
+import { type PublicLink, ShareLink } from '@/components/share-link';
 import { Button } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
 
 import { heroTone, state, type Plain, type HeroTone, type State } from '@/lib/report-contract';
+import { isolate, track } from '@/lib/direction';
 export { hasPlain, reportOf, withoutPlain, type Plain } from '@/lib/report-contract';
 
 const HERO: Record<HeroTone, { color: string; icon: IconName }> = {
@@ -89,16 +91,18 @@ function Hero({ plain, tone, checked }: { plain: Plain; tone: HeroTone; checked?
       <Seal tone={tone} />
       <Animated.View entering={ZoomIn.delay(300).springify()} style={[s.label, { borderColor: color + '66', backgroundColor: color + '18' }]}>
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
-        <Text style={{ color, fontSize: 12, fontFamily: fonts.monoBold, letterSpacing: 1.6 }}>{str(plain.label)}</Text>
+        <Text style={{ color, fontSize: 12, fontFamily: fonts.monoBold, letterSpacing: track(1.6) }}>{str(plain.label)}</Text>
       </Animated.View>
       {CONFIDENCE()[str(plain.confidence)] ? (
-        <Text style={{ color: colors.soft, fontSize: 12, fontFamily: fonts.monoBold, letterSpacing: 0.8 }}>{CONFIDENCE()[str(plain.confidence)]}</Text>
+        <Text style={{ color: colors.soft, fontSize: 12, fontFamily: fonts.monoBold, letterSpacing: track(0.8) }}>{CONFIDENCE()[str(plain.confidence)]}</Text>
       ) : null}
-      <Text accessibilityRole="header" style={s.headline}>{str(plain.headline)}</Text>
-      {plain.summary ? <Text style={s.summary}>{plain.summary}</Text> : null}
+      <Text accessibilityRole="header" style={s.headline}>{isolate(str(plain.headline))}</Text>
+      {plain.summary ? <Text style={s.summary}>{isolate(str(plain.summary))}</Text> : null}
       {host || target.prefix || target.rest ? (
         <View style={s.target}>
-          <Text selectable numberOfLines={3} style={{ color: colors.faint, fontSize: 13.5, fontFamily: fonts.regular, textAlign: 'center' }}>
+          {/* An address reads left to right also in Arabic ('/https://…' otherwise); a message check's Arabic description stays right to left. */}
+          <Text selectable numberOfLines={3} style={{ color: colors.faint, fontSize: 13.5, fontFamily: fonts.regular, textAlign: 'center',
+            writingDirection: /[\u0600-\u06FF]/.test(`${host}${str(target.rest)}`) ? 'rtl' : 'ltr' }}>
             {str(target.prefix)}<Text style={{ color: colors.text, fontFamily: fonts.bold }}>{host}</Text>{str(target.rest)}
           </Text>
         </View>
@@ -131,13 +135,13 @@ function Reasons({ plain, start }: { plain: Plain; start: number }) {
               <Icon name={look.icon} size={19} color={look.color} />
             </View>
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ color: colors.text, fontSize: 15.5, fontFamily: fonts.bold, lineHeight: 21 }}>{str(r.title)}</Text>
+              <Text style={{ color: colors.text, fontSize: 15.5, fontFamily: fonts.bold, lineHeight: 21 }}>{isolate(str(r.title))}</Text>
               {STRENGTH()[str(r.strength)] ? (
-                <Text style={{ color: WEIGHT_COLOR[str(r.strength)], fontSize: 11, fontFamily: fonts.monoBold, letterSpacing: 0.6 }}>
+                <Text style={{ color: WEIGHT_COLOR[str(r.strength)], fontSize: 11, fontFamily: fonts.monoBold, letterSpacing: track(0.6) }}>
                   {STRENGTH()[str(r.strength)].toUpperCase()}
                 </Text>
               ) : null}
-              <Text style={{ color: colors.soft, fontSize: 14, lineHeight: 21, fontFamily: fonts.regular }}>{str(r.detail)}</Text>
+              <Text style={{ color: colors.soft, fontSize: 14, lineHeight: 21, fontFamily: fonts.regular }}>{isolate(str(r.detail))}</Text>
             </View>
           </Animated.View>
         );
@@ -158,7 +162,7 @@ function Actions({ plain, tone, start }: { plain: Plain; tone: HeroTone; start: 
           <View style={[s.number, { backgroundColor: color + '1f', borderColor: color + '55' }]}>
             <Text style={{ color, fontSize: 13, fontFamily: fonts.monoBold }}>{i + 1}</Text>
           </View>
-          <Text style={{ flex: 1, color: colors.text, fontSize: 15, lineHeight: 23, fontFamily: fonts.regular }}>{a}</Text>
+          <Text style={{ flex: 1, color: colors.text, fontSize: 15, lineHeight: 23, fontFamily: fonts.regular }}>{isolate(a)}</Text>
         </View>
       ))}
     </Animated.View>
@@ -191,7 +195,10 @@ function Checks({ plain, start }: { plain: Plain; start: number }) {
           return (
             <View key={`${c.name}-${i}`} style={[s.check, i === checks.length - 1 && { borderBottomWidth: 0 }]}>
               <Icon name={kind === 'info' ? 'dot' : look.icon} size={18} color={look.color} />
-              <Text style={{ flex: 1, color: colors.soft, fontSize: 14.5, fontFamily: fonts.regular }}>{str(c.name)}</Text>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={{ color: colors.soft, fontSize: 14.5, fontFamily: fonts.regular }}>{str(c.name)}</Text>
+                {str(c.note) ? <Text style={s.small}>{isolate(str(c.note))}</Text> : null}
+              </View>
               <Text selectable style={{ maxWidth: '48%', color: kind === 'info' ? colors.text : look.color, fontSize: 14, fontFamily: fonts.semibold, textAlign: 'right' }}>{str(c.result)}</Text>
             </View>
           );
@@ -257,10 +264,12 @@ export type ReportProps = {
   children?: React.ReactNode;
   /** Downloads this report as a PDF (only where the server can build one). */
   pdf?: () => Promise<void>;
+  /** The report a public page can be made of (link, domain and IP reports the user owns). */
+  publicLink?: PublicLink | null;
 };
 
 /** The full report, drawn natively: verdict, why, what to do, what we checked. */
-export function PlainReport({ plain, again, plainShare, screenshot, haptic, checked, children, pdf }: ReportProps) {
+export function PlainReport({ plain, again, plainShare, screenshot, haptic, checked, children, pdf, publicLink }: ReportProps) {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState('');
   const downloadPdf = () => {
@@ -311,6 +320,7 @@ export function PlainReport({ plain, again, plainShare, screenshot, haptic, chec
           {pdfError ? <Text style={[s.small, { textAlign: 'center', color: colors.red }]}>{pdfError}</Text> : null}
         </Animated.View>
       ) : null}
+      {publicLink ? <ShareLink link={publicLink} start={after + 1} /> : null}
       <Checks plain={plain} start={after + 2} />
       {screenshot ? <Preview source={screenshot} start={after + 3} why={str(plain.no_preview)} />
         : str(plain.no_preview) ? <NoPreview text={str(plain.no_preview)} start={after + 3} /> : null}
@@ -323,10 +333,10 @@ export function PlainReport({ plain, again, plainShare, screenshot, haptic, chec
 const s = StyleSheet.create({
   hero: { alignItems: 'center', gap: 12, paddingVertical: 26, paddingHorizontal: 20, borderRadius: 28, borderWidth: 1, overflow: 'hidden', backgroundColor: 'rgba(14,24,37,.92)' },
   label: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1 },
-  headline: { color: colors.text, fontSize: 26, lineHeight: 32, fontFamily: fonts.extrabold, letterSpacing: -0.7, textAlign: 'center' },
+  headline: { color: colors.text, fontSize: 26, lineHeight: 32, fontFamily: fonts.extrabold, letterSpacing: track(-0.7), textAlign: 'center' },
   summary: { color: colors.soft, fontSize: 15.5, lineHeight: 24, fontFamily: fonts.regular, textAlign: 'center' },
   target: { alignSelf: 'stretch', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: 'rgba(9,19,32,.85)' },
-  section: { color: colors.text, fontSize: 19, fontFamily: fonts.bold, letterSpacing: -0.4 },
+  section: { color: colors.text, fontSize: 19, fontFamily: fonts.bold, letterSpacing: track(-0.4) },
   card: { gap: 14, padding: 18, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: 'rgba(14,24,37,.9)' },
   reason: { flexDirection: 'row', gap: 13, padding: 15, borderRadius: 18, borderWidth: 1, borderLeftWidth: 3, borderColor: colors.line, backgroundColor: '#0e1825' },
   dot: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },

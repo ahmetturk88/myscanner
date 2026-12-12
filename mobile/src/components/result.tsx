@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { enter, Gauge, useCountUp } from '@/components/motion';
 import { upper } from '@/lib/i18n';
 import { colors, fonts, tone, verdictStyle } from '@/lib/theme';
+import { track } from '@/lib/direction';
 
 /** Pick a verdict-like value and score from any tool's result. */
 export function headline(result: any): { verdict?: string; score?: number } {
@@ -58,7 +59,7 @@ export function ResultCard({ result, title }: { result: any; title: string }) {
   const look = verdictStyle(top.verdict);
   return (
     <Animated.View entering={enter(0)} style={{ gap: 16, padding: 20, borderRadius: 24, borderWidth: 1, borderColor: look.color + '44', backgroundColor: 'rgba(14,24,37,.92)' }}>
-      <Text style={{ color: colors.cyan, fontFamily: fonts.mono, fontSize: 12, letterSpacing: 2 }}>{upper(title)}</Text>
+      <Text style={{ color: colors.cyan, fontFamily: fonts.mono, fontSize: 12, letterSpacing: track(2) }}>{upper(title)}</Text>
       {top.verdict || typeof top.score === 'number' ? (
         <View style={{ alignItems: 'center', gap: 12 }}>
           {typeof top.score === 'number' ? <ScoreRing score={top.score} color={look.color} size={130} /> : null}

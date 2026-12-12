@@ -21,8 +21,10 @@ COLLECT_FIELDS = re.compile(r'phone|mobile|gsm|telefon|tel\b|card|cvv|cvc|expir|
 FAKE_SOCIAL = re.compile(r'(?:like\s*·?\s*reply|beğen\s*·?\s*yanıtla|يحب\s*·?\s*رد|رد\s*·?\s*يحب)', re.I)
 
 
-# Adult content (English, Turkish, Arabic). A strong word alone, or two distinct milder ones, mark an adult page:
-# its preview is never shown, and on a new or unknown site it is the "adult content, tap continue" trap.
+# Adult content (English, Turkish, Arabic): its preview is never shown, and on a new or unknown site it is the
+# "adult content, tap continue" trap. On a short page (the trap is a warning and a button) one strong word or two
+# distinct milder ones are enough; a long page such as an encyclopedia or news front page ("naval escort") needs
+# two distinct strong words, a strong and a milder one, or three distinct milder ones.
 ADULT_STRONG = re.compile(r'\bporn|\bxxx\b|\bnudes?\b|naked (?:photos?|pics?|girls?)|nude (?:photos?|pics?)|çıplak (?:foto|resim|kız)|'
                           r'\bseks\b|sex (?:video|chat|cam)|\bescort|\bonlyfans|\berotik|\berotic|إباحي|عاري(?:ة)?|صور ساخنة', re.I)
 ADULT_MILD = re.compile(r'\+18|18\+|\bsexy\b|\bhot (?:girls?|singles?)|\bsingles? (?:near|in your)|yetişkin içerik|adult content|'
@@ -32,10 +34,16 @@ CONTINUE = re.compile(r'\b(?:devam(?: et)?|continue|enter|giriş yap|18 yaşınd
                       r'yes,? i am 18|متابعة|دخول|أنا فوق 18)\b', re.I)
 
 
+ADULT_SHORT_PAGE = 2000
+
+
 def adult_content(text):
     text = text if isinstance(text, str) else ''
+    strong = {m.group(0).lower() for m in ADULT_STRONG.finditer(text)}
     mild = {m.group(0).lower() for m in ADULT_MILD.finditer(text)}
-    return bool(ADULT_STRONG.search(text)) or len(mild) >= 2
+    if len(text) < ADULT_SHORT_PAGE:
+        return bool(strong) or len(mild) >= 2
+    return len(strong) >= 2 or (bool(strong) and bool(mild)) or len(mild) >= 3
 
 
 # Casino and betting words (English, Turkish, Chinese, Vietnamese): one may be news, three distinct

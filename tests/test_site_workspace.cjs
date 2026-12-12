@@ -44,3 +44,14 @@ for(const a of links.filter(a=>a.textContent==='Check it'))assert(String(a.href)
 assert(links.every(a=>!String(a.href||'').startsWith('http')),'no direct link to an outside site');
 assert(outNodes.some(n=>n.tagName==='details'),'more than 10 rows fold away');
 console.log('PASS: outside sites render as text with a checker link only.');
+// Pages as people read them, the expiry as a date, and every page signal in words (never a raw code).
+const readHost=new Element('section');
+render({domain:'shop.example',verdict:'safe',assessment:{score:10},checks:[],findings:[],discovery:{},tls:{expires_at:'2027-03-03T18:11:15+00:00'},
+  crawl:{policy:'site-crawl-v1',pages_read:1,pages:[{url:'https://shop.example/wiki/%D8%B5%D9%81%D8%AD%D8%A9',status:'read',title:'x',signals:['adult_content','new_code']}]}},readHost);
+const readNodes=[];(function walk(n){readNodes.push(n);n.children.forEach(walk);})(readHost);
+const readTexts=readNodes.map(n=>n.textContent);
+assert(readTexts.includes('/wiki/صفحة'));
+assert(readTexts.includes('3 Mar 2027'));
+assert(readTexts.includes('Adult content · new code'));
+assert(!readTexts.some(t=>/adult_content|%D8/.test(String(t))));
+console.log('PASS: decoded paths, readable expiry and worded page signals.');

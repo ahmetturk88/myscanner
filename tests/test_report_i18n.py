@@ -349,6 +349,24 @@ class CoverageTests(unittest.TestCase):
                 seen += bool(text)
         self.assertGreater(seen, 10)
 
+    def test_website_share_text_speaks_of_a_website(self):
+        seen = set()
+        for plain in (r for r in web_reports() if r.get('share_text') and 'website' in r['share_text']):
+            self.assertTrue(plain['share_text'].endswith('Check sites free at https://myscanners.com'), plain['share_text'])
+            self.assertIn('هذا الموقع', translate_plain(plain, 'ar')['share_text'])
+            self.assertIn('Siteleri', translate_plain(plain, 'tr')['share_text'])
+            seen.add(plain['tone'])
+        self.assertEqual(seen, {'danger', 'caution', 'safe', 'unknown'})
+
+    def test_site_page_findings_are_translated(self):
+        from services.site_i18n import _catalogs, _lookup
+        for lang, expected in (('ar', 'الإنجليزية'), ('tr', 'İngilizce')):
+            catalog = _catalogs()[lang]
+            sentence = 'Our server is outside Turkey, so the site showed its English pages. What you see in Turkey may differ.'
+            self.assertIn(expected, _lookup(sentence, catalog, lang))
+            self.assertNotIn('years', _lookup('Long-standing domain history (25 years 11 months).', catalog, lang))
+        self.assertIn('25 سنة و11 شهرًا', _lookup('Long-standing domain history (25 years 11 months).', _catalogs()['ar'], 'ar'))
+
     def test_catalog_templates_are_consistent(self):
         placeholder = re.compile(r'\{([a-z_]+)\}')
         for english, turkish in TR.items():

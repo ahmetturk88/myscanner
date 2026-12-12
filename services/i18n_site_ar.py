@@ -2424,6 +2424,8 @@ SITE_AR_PATTERNS = [
     ('^Analyzed (\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d) UTC$', 'وقت التحليل: \\1 UTC'),
     ('^(\\d+) coverage gaps were reported\\. Review the missing-check section before relying on the index\\.$', 'فجوات تغطية مُبلّغ عنها: \\1. راجع قسم الفحوصات المفقودة قبل الاعتماد على المؤشر.'),
     ('^Possible typosquatting of (.+)$', 'تقليد إملائي محتمل لـ \\1'),
+    ('^Long-standing domain history \\((\\d+) years? (\\d+) months?\\)\\.$', 'تاريخ نطاق طويل (\\1 سنة و\\2 شهر).'),
+    ('^Long-standing domain history \\((\\d+) years?\\)\\.$', 'تاريخ نطاق طويل (\\1 سنة).'),
     ('^Long-standing domain history \\((.+)\\)\\.$', 'تاريخ نطاق طويل (\\1).'),
     ('^Hi (.+), how can I help you stay safe today\\?$', 'مرحبًا \\1، كيف يمكنني مساعدتك لتبقى آمنًا اليوم؟'),
     ('^Hi (.+) 👋$', 'مرحبًا \\1 👋'),

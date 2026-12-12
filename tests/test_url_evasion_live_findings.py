@@ -227,6 +227,11 @@ class BlindRunFindingTests(unittest.TestCase):
         signals = scam_signals('UYARI! Çıplak fotoğraflar göreceksiniz. Lütfen tedbirli olun. DEVAM', [])
         self.assertEqual(signals, ['adult_content', 'adult_continue'])
         self.assertEqual(scam_signals('Sex education in schools: a new study', []), [])
+        # A long page (an encyclopedia front page) needs two signs: one strong word in a news line is not enough.
+        long = 'Today in the encyclopedia: history, science and sport. ' * 60
+        self.assertEqual(scam_signals(long + 'The destroyer served as a naval escort in 1942.', []), [])
+        self.assertIn('adult_content', scam_signals(long + 'escort porn', []))
+        self.assertIn('adult_content', scam_signals(long + 'porn for 18+ only', []))
         page = {'title': 'UYARI', 'content_risk_score': 0, 'status_code': 200, 'visible_text_length': 300, 'scam_signals': signals}
         local, deep = evidence('https://v0z14a4acn2c0drjhj.piluflua.biz/w928qwrb7jitwv5j', age=33, rank=0, page=page)
         result = assess_url(local, deep)

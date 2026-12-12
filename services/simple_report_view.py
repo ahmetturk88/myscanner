@@ -466,6 +466,15 @@ def plain_web_report(result, source='link'):
             check('Page content', 'ok', 'Nothing suspicious') if mapping(result.get('content')).get('status') == 'completed' else
             check('Page content', 'na', 'Not checked'),
         ]
+    if source == 'site':  # a website check is shared as a website, with the site checker at the end
+        share = (f'Warning: MyScanner rates this website as dangerous: {defang(url)}. Don’t use it.' if tone == 'danger'
+                 else f'Careful: MyScanner found warning signs on this website: {defang(url)}.' if tone == 'caution'
+                 else f'MyScanner found no warning signs on this website: {defang(url)}.' if tone == 'safe'
+                 else f'MyScanner couldn’t fully check this website: {defang(url)}.')
+        return {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
+                'url': url_parts(url) if url else {'prefix': '', 'host': host, 'rest': ''},
+                'reasons': ordered(reasons, limit=5), 'actions': actions, 'checks': checks, 'tally': tally(checks),
+                'share_text': share + ' Check sites free at https://myscanners.com'}
     share = (f'Warning: MyScanner rates this link as dangerous: {defang(url)}. Don’t open it.' if tone == 'danger'
              else f'Careful: MyScanner found warning signs on this link: {defang(url)}.' if tone == 'caution'
              else f'MyScanner found no warning signs on this link: {defang(url)}.' if tone == 'safe'

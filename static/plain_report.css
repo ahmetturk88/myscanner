@@ -80,3 +80,5 @@
 .share-link-actions{display:flex;flex-wrap:wrap;gap:10px}
 .share-link-url{width:100%;box-sizing:border-box;margin:0 0 14px;padding:10px 12px;border:1px solid var(--border,#24304a);border-radius:10px;background:var(--bg,#07070f);color:var(--text,#e8eef7);font:14px ui-monospace,monospace}
 .share-link-status{min-height:1.4em;margin:12px 0 0!important}
+/* The checked address always reads left-to-right, also on an Arabic page. */
+.rp .rp-url{direction:ltr;unicode-bidi:isolate;text-align:left}

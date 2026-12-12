@@ -504,6 +504,8 @@ REPORTS_TR_PATTERNS = [
     (r'^(\d+) coverage gaps were reported\. Review the missing-check section before relying on the index\.$',
      r'\1 kapsam boşluğu bildirildi. Endekse güvenmeden önce eksik kontroller bölümünü incele.'),
     (r'^Possible typosquatting of (.+)$', r'\1 adresinin olası yazım taklidi'),
+    (r'^Long-standing domain history \((\d+) years? (\d+) months?\)\.$', r'Uzun süreli alan adı geçmişi (\1 yıl \2 ay).'),
+    (r'^Long-standing domain history \((\d+) years?\)\.$', r'Uzun süreli alan adı geçmişi (\1 yıl).'),
     (r'^Long-standing domain history \((.+)\)\.$', r'Uzun süredir var olan alan adı geçmişi (\1).'),
     (r'^Hi (.+), how can I help you stay safe today\?$', r'Merhaba \1, bugün güvende kalman için nasıl yardımcı olabilirim?'),
     (r'^Hi (.+) 👋$', r'Merhaba \1 👋'),

@@ -41,5 +41,17 @@ SHARE = {
          'زر «افحص» يفتح فاحص الروابط والعنوان مكتوب فيه. لا يُفتح شيء على جهازك.'),
 }
 
+# The site report's "another country's version" finding, one sentence per language name (services/site_crawl.LANGUAGES).
+_LANGUAGE_NAMES = {'German': ('Almanca', 'الألمانية'), 'English': ('İngilizce', 'الإنجليزية'), 'Arabic': ('Arapça', 'العربية'),
+                   'Russian': ('Rusça', 'الروسية'), 'French': ('Fransızca', 'الفرنسية'), 'Dutch': ('Felemenkçe', 'الهولندية'),
+                   'Spanish': ('İspanyolca', 'الإسبانية'), 'Italian': ('İtalyanca', 'الإيطالية')}
+SHARE['We were shown another country’s version'] = ('Bize başka bir ülkenin sürümü gösterildi', 'عُرضت علينا نسخة بلد آخر')
+SHARE['Adult content'] = ('Yetişkin içeriği', 'محتوى للبالغين')
+SHARE['Adult content behind a Continue button'] = ('Devam düğmesinin arkasında yetişkin içeriği', 'محتوى للبالغين خلف زر «متابعة»')
+for _name, (_tr, _ar) in _LANGUAGE_NAMES.items():
+    SHARE[f'Our server is outside Turkey, so the site showed its {_name} pages. What you see in Turkey may differ.'] = (
+        f'Sunucumuz Türkiye dışında olduğu için site {_tr} sayfalarını gösterdi. Türkiye’de gördüğünüz farklı olabilir.',
+        f'خادمنا خارج تركيا، لذلك عرض لنا الموقع صفحاته باللغة {_ar}. ما تراه في تركيا قد يختلف.')
+
 SHARE_TR = {english: pair[0] for english, pair in SHARE.items()}
 SHARE_AR = {english: pair[1] for english, pair in SHARE.items()}

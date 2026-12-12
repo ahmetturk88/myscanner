@@ -522,6 +522,14 @@ TR = {
         'Dikkat: MyScanner bu bağlantıda uyarı işaretleri buldu: {url}. Bağlantıları ücretsiz kontrol et: https://myscanners.com',
     'MyScanner couldn’t fully check this link: {url}. Check links free at https://myscanners.com':
         'MyScanner bu bağlantıyı tam olarak kontrol edemedi: {url}. Bağlantıları ücretsiz kontrol et: https://myscanners.com',
+    'Warning: MyScanner rates this website as {label}: {url}. Don’t use it. Check sites free at https://myscanners.com':
+        'Uyarı: MyScanner bu siteyi {label} olarak değerlendiriyor: {url}. Kullanma. Siteleri ücretsiz kontrol et: https://myscanners.com',
+    'Careful: MyScanner found warning signs on this website: {url}. Check sites free at https://myscanners.com':
+        'Dikkat: MyScanner bu sitede uyarı işaretleri buldu: {url}. Siteleri ücretsiz kontrol et: https://myscanners.com',
+    'MyScanner couldn’t fully check this website: {url}. Check sites free at https://myscanners.com':
+        'MyScanner bu siteyi tam olarak kontrol edemedi: {url}. Siteleri ücretsiz kontrol et: https://myscanners.com',
+    'MyScanner found no warning signs on this website: {url}. Check sites free at https://myscanners.com':
+        'MyScanner bu sitede uyarı işareti bulmadı: {url}. Siteleri ücretsiz kontrol et: https://myscanners.com',
     'MyScanner found no warning signs on this link: {url}. Check links free at https://myscanners.com':
         'MyScanner bu bağlantıda uyarı işareti bulmadı: {url}. Bağlantıları ücretsiz kontrol et: https://myscanners.com',
     # v16: a site name that doesn't exist in DNS

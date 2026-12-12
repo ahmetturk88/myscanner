@@ -29,3 +29,18 @@ for(const words of ['Site setup','Email in its name','Not protected (DMARC none)
 assert(setupNodes.every(n=>!['img','iframe','script'].includes(n.tagName)));
 assert(setupNodes.some(n=>String(n.className||'').includes('warning')&&n.textContent==='warning'));
 console.log('PASS: the site setup card and the PDF button render server evidence as text.');
+// #36: links to other sites, each with "Check it" that only fills the link checker; never a link to the site itself.
+const outHost=new Element('section');
+const sites=[{host:evil,url:'https://evil.example/a?b=1',kind:'listed'},{host:'x.example',url:'javascript:alert(1)',kind:'other'}];
+for(let i=0;i<12;i++)sites.push({host:`s${i}.example`,url:`https://s${i}.example/`,kind:'other'});
+render({domain:'shop.example',verdict:'safe',assessment:{score:10},checks:[],findings:[],discovery:{},crawl:{policy:'site-crawl-v1',pages_read:2,pages:[],outside_sites:sites}},outHost);
+const outNodes=[];(function walk(n){outNodes.push(n);n.children.forEach(walk);})(outHost);
+const links=outNodes.filter(n=>n.tagName==='a');
+assert(outNodes.some(n=>n.textContent==='Links to other sites'));
+assert(outNodes.some(n=>n.textContent===evil));
+assert(!outNodes.some(n=>n.textContent==='x.example'),'javascript: rows are dropped');
+assert(links.length>=13);
+for(const a of links.filter(a=>a.textContent==='Check it'))assert(String(a.href).startsWith('/?check=https%3A%2F%2F'),a.href);
+assert(links.every(a=>!String(a.href||'').startsWith('http')),'no direct link to an outside site');
+assert(outNodes.some(n=>n.tagName==='details'),'more than 10 rows fold away');
+console.log('PASS: outside sites render as text with a checker link only.');

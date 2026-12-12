@@ -325,6 +325,19 @@ def crawl(start_url, budget=BUDGET_SECONDS, max_pages=MAX_PAGES, pause=PAUSE):
     return result
 
 
+MAX_OUTSIDE_LISTED = 60
+
+
+def outside_sites(lookalikes, betting, others, listed):
+    """The sites its pages link to, each with one address to check: listed and look-alike ones first."""
+    flagged = {item['host'] for item in listed}
+    rows = ([{'host': x['host'], 'url': x['url'], 'kind': 'listed'} for x in listed]
+            + [{'host': x['host'], 'url': x['url'], 'kind': 'lookalike'} for x in lookalikes if x['host'] not in flagged]
+            + [{'host': x['host'], 'url': x['url'], 'kind': 'betting'} for x in betting if x['host'] not in flagged]
+            + [{'host': x['host'], 'url': x['url'], 'kind': 'other'} for x in others if x['host'] not in flagged])
+    return [dict(row, url=row['url'][:500]) for row in rows[:MAX_OUTSIDE_LISTED]]
+
+
 def shop_signals(text, contacts, age_days=None, schema_pages=0):
     """What an online shop shows about itself. None when the site doesn't look like a shop."""
     if (len(SHOP.findall(text)) < 3 or not SHOP_ACTION.search(text)) and not schema_pages:
@@ -514,6 +527,7 @@ def assess(found, age_days=None, lookup=None, scan=None):
     risk_status = ('matched' if listed or listed_pages else 'unavailable' if 'unavailable' in statuses
                    else 'not_configured' if statuses and all(s == 'not_configured' for s in statuses) else 'checked')
     evidence = {'policy': 'site-crawl-v1', 'pages_read': found.get('pages_read', 0), 'pages': found['pages'],
+                'outside_sites': outside_sites(lookalikes, betting, others, listed),
                 'external_sites': len(found['external']), 'links_checked': len(statuses) - len(pages[1:1 + WEB_RISK_INTERNAL]),
                 'web_risk': risk_status, 'local_lists': 'unavailable' if 'unavailable' in local else 'checked',
                 'malware_host': malware_host, 'libraries': libraries, 'cloaking': found.get('cloaking') or [], 'hack_signs': {c: {'url': v['url'], 'pages': v['pages']} for c, v in hacked.items()},

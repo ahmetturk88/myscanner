@@ -14,13 +14,13 @@ class WebEndpointTests(unittest.TestCase):
     def setUp(self):
         test_task_ownership.TaskOwnershipTests.setUp(self)
         self.app.register_error_handler(UnsafeTargetError,self.production.unsafe_scan_target)
-        for path,name in [('/api/subdomain-finder','api_subdomain_finder'),('/api/scan-subdomain','api_scan_subdomain'),('/api/scan-qr-url','api_scan_qr_url')]:
+        for path,name in [('/api/subdomain-finder','api_subdomain_finder'),('/api/scan-subdomain','api_scan_subdomain'),('/api/ssl-checker','api_ssl_checker')]:
             self.app.add_url_rule(path,name,getattr(self.production,name),methods=['POST'])
     def tearDown(self):test_task_ownership.TaskOwnershipTests.tearDown(self)
     def login(self):test_task_ownership.TaskOwnershipTests.sign_in(self,self.admin)
 
     def test_anonymous_cannot_start_any_analysis(self):
-        for path in ['/api/subdomain-finder','/api/scan-subdomain','/api/scan-qr-url']:
+        for path in ['/api/subdomain-finder','/api/scan-subdomain','/api/ssl-checker']:
             self.assertEqual(self.client.post(path,json={}).status_code,401)
 
     def test_bad_payloads_and_non_boolean_external_options_are_400(self):
@@ -28,7 +28,7 @@ class WebEndpointTests(unittest.TestCase):
         from extensions import db
         from models import User
         before=db.session.get(User,self.admin).subdomain_finder_remaining
-        for path,field in [('/api/subdomain-finder','domain'),('/api/scan-subdomain','domain'),('/api/scan-qr-url','url')]:
+        for path,field in [('/api/subdomain-finder','domain'),('/api/scan-subdomain','domain')]:
             for payload in [None,[],{}, {field:99},{field:'example.com','include_ct':'true'} if path.endswith('finder') else {field:'example.com','include_provider':'false'}]:
                 with self.subTest(path=path,payload=payload):self.assertEqual(self.client.post(path,json=payload).status_code,400)
 
@@ -49,13 +49,14 @@ class WebEndpointTests(unittest.TestCase):
             self.assertEqual(result,{'schema_version':2,'results':[],'takeover':{'count':0,'owner':False,'details':[]}})
             finder.return_value.find_subdomains.assert_called_once_with('example.com',include_ct=False)
 
-    def test_qr_opt_in_is_explicit_and_response_not_cached(self):
-        self.login()
-        with patch.object(self.production,'QRAnalyzer') as qr:
-            qr.return_value.scan_url.return_value={'schema_version':2,'verdict':'unknown'}
-            r=self.client.post('/api/scan-qr-url',json={'url':'https://example.com'})
-            qr.return_value.scan_url.assert_called_once_with('https://example.com',include_provider=False)
-        self.assertEqual(r.status_code,200);self.assertEqual(r.headers['Cache-Control'],'no-store')
+    def test_qr_has_no_engine_or_quota_of_its_own(self):
+        # One engine and one quota for links: the QR page sends a website to the full link scan.
+        from services.quota_policy import DAILY_LIMITS, SERVICE_COST
+        self.assertFalse(hasattr(self.production,'api_scan_qr_url'))
+        self.assertNotIn('qr_scan',SERVICE_COST)
+        self.assertTrue(all('qr_scan' not in tier for tier in DAILY_LIMITS.values()))
+        from routes.mobile_api import TOOLS
+        self.assertNotIn('qr-url',TOOLS)
 
     def test_hostname_inspection_normalizes_and_preserves_deep_report(self):
         self.login()
@@ -72,8 +73,8 @@ class WebEndpointTests(unittest.TestCase):
 
     def test_analysis_error_has_generic_503_and_does_not_expose_raw_error(self):
         self.login()
-        with patch.object(self.production,'QRAnalyzer') as qr:
-            qr.return_value.scan_url.side_effect=RuntimeError('sensitive-private-value')
-            with patch.object(self.production.app.logger,'exception'):
-                r=self.client.post('/api/scan-qr-url',json={'url':'https://example.com'})
+        with patch.object(self.production,'SSLAnalyzer') as ssl:
+            ssl.return_value.analyze_certificate.side_effect=RuntimeError('sensitive-private-value')
+            with patch.object(self.production.app.logger,'error'):
+                r=self.client.post('/api/ssl-checker',json={'domain':'example.com'})
         self.assertEqual(r.status_code,503);self.assertNotIn('sensitive',r.json['error'])

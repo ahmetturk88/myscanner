@@ -65,6 +65,12 @@ class CrawlTests(unittest.TestCase):
         self.assertEqual(evidence['listed_links'][0]['host'], 'evil-listed.example')
         self.assertTrue(evidence['shop']['bank_transfer_only'])
         self.assertIn('etbis', evidence['shop']['missing'])
+        outside = {row['host']: row['kind'] for row in evidence['outside_sites']}
+        self.assertEqual(outside['evil-listed.example'], 'listed')  # flagged sites first, each once, with a link to check
+        self.assertEqual(outside['garanti-bbva-giris.xyz'], 'lookalike')
+        self.assertEqual(outside['reffpa.com'], 'betting')
+        self.assertEqual(evidence['outside_sites'][0]['kind'], 'listed')
+        self.assertTrue(all(row['url'].startswith('https://') for row in evidence['outside_sites']))
 
     def test_a_plain_company_site_raises_nothing(self):
         PAGES_PLAIN = {'https://firma.example/': b'<html><title>Firma</title><p>Hakkimizda. Iletisim: 0212 555 44 33</p><a href="/hakkimizda">x</a></html>',

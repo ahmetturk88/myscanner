@@ -53,7 +53,7 @@ def check_permission(service_name, cost=1):
             if service_name != 'file_scan':
                 data = request.get_json(silent=True)
                 field = {'site_scan':'domain','email_check':'email','ip_check':'ip',
-                         'domain_lookup':'domain','ssl_check':'domain','qr_scan':'url',
+                         'domain_lookup':'domain','ssl_check':'domain',
                          'subdomain_finder':'domain','password_check':'password','url_analyzer':'url'}.get(service_name)
                 if not isinstance(data, dict) or field and (not isinstance(data.get(field), str) or not data[field].strip() or len(data[field]) > (1024 if field == 'password' else 2048)):
                     return jsonify(error='Provide a valid scan request.'), 400

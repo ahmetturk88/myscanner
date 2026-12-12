@@ -29,6 +29,16 @@ SHARE = {
     'Sharing stopped. The link no longer works.': ('Paylaşım durduruldu. Bağlantı artık çalışmıyor.', 'توقفت المشاركة. الرابط لم يعد يعمل.'),
     'This report can’t be shared.': ('Bu rapor paylaşılamaz.', 'لا يمكن مشاركة هذا التقرير.'),
     'Too many links in a row. Please try again later.': ('Arka arkaya çok fazla bağlantı oluşturuldu. Lütfen daha sonra tekrar deneyin.', 'روابط كثيرة متتالية. حاول مرة أخرى لاحقًا.'),
+    # The site report's outside-links card (static/site_workspace.js).
+    'On a threat list': ('Bir tehdit listesinde', 'في قائمة تهديدات'),
+    'Copies a brand name': ('Bir marka adını taklit ediyor', 'يقلّد اسم علامة تجارية'),
+    'Betting site': ('Bahis sitesi', 'موقع مراهنات'),
+    'Check it': ('Kontrol et', 'افحص'),
+    'Links to other sites': ('Başka sitelere bağlantılar', 'روابط إلى مواقع أخرى'),
+    'Show all sites': ('Tüm siteleri göster', 'اعرض كل المواقع'),
+    'Check it opens the link checker with the address filled in. Nothing is opened on your device.':
+        ('Kontrol et, bağlantı kontrolünü adres yazılmış olarak açar. Cihazınızda hiçbir şey açılmaz.',
+         'زر «افحص» يفتح فاحص الروابط والعنوان مكتوب فيه. لا يُفتح شيء على جهازك.'),
 }
 
 SHARE_TR = {english: pair[0] for english, pair in SHARE.items()}

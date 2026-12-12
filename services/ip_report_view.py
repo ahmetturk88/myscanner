@@ -162,4 +162,4 @@ def plain_ip_report(result):
     return {'tone': tone, 'label': label, 'headline': headline, 'summary': summary,
             'url': {'prefix': '', 'host': ip, 'rest': ' · IPv6' if result.get('ip_version') == 6 else ' · IPv4' if ip else ''},
             'reasons': reasons, 'actions': actions, 'checks': checks, 'tally': tally(checks),
-            'share_text': share + ' Check addresses free at https://myscanners.com'}
+            'share_text': (share.replace(ip, ip.replace('.', '[.]')) if ip else share) + ' Check addresses free at https://myscanners.com'}

@@ -88,7 +88,7 @@
     const link = opts.publicLink && /^(url|domain|ip)$/.test(opts.publicLink.kind) && Number.isInteger(opts.publicLink.id) && opts.publicLink.id > 0 ? opts.publicLink : null;
     const linkButton = link && window.ShareLink ? `<button type="button" class="rp-btn rp-ghost" data-rp-link>${SHARE}Share a public link</button>` : '';
     const pdfButton = typeof opts.pdf === 'function' ? `<button type="button" class="rp-btn rp-ghost" data-rp-pdf>${DOWNLOAD}Download PDF</button>` : '';
-    const shot = /^\/api\/scan_screenshot\/\d+$/.test(opts.screenshot || '') ? opts.screenshot : '';
+    const shot = /^\/api\/(?:scan_screenshot\/\d+|site_screenshot\/[0-9a-f]{32})$/.test(opts.screenshot || '') ? opts.screenshot : '';
     // Without a screenshot, say why (bad certificate, a download, the site down…) instead of hiding the card.
     const why = typeof plain.no_preview === 'string' ? plain.no_preview : '';
     const missing = `<div class="rp-nopreview">${NO_CAMERA}<div><strong>No preview</strong><span>${esc(why)}</span></div></div>`;

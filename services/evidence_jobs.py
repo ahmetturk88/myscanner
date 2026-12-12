@@ -54,6 +54,11 @@ def _site(params, user_id):
         raise ValueError(result['error'])
     from services.simple_report_view import plain_web_report
     result['plain'] = plain_web_report(result, source='site')
+    # A preview from the isolated browser the link check uses; the page shows it blurred until asked (site-shot-v1).
+    from services.url_screenshot import capture_site_screenshot
+    shot = capture_site_screenshot(params['domain'], user_id)
+    if shot:
+        result['screenshot_url'] = f'/api/site_screenshot/{shot}'
     _add_ai_receipt('site', result, user_id)
     from services.report_receipts import issue_receipt
     try:

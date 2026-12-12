@@ -20,6 +20,8 @@
     workspace.querySelectorAll('[data-filter]').forEach(other=>other.setAttribute('aria-pressed',String(other===button)));
     filterTools();
   }));
+  // From the site report's outside-links list: fill the address in; nothing is scanned until the person asks.
+  try{const asked=new URLSearchParams(window.location.search).get('check');if(asked&&/^https?:\/\/[^\s]{1,490}$/i.test(asked)){const input=document.getElementById('url-input');input.value=asked;input.focus();}}catch(error){}
   document.getElementById('sample-url').addEventListener('click',()=>{
     const input=document.getElementById('url-input');input.value='https://example.com/';input.focus();
   });

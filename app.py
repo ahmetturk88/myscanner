@@ -1660,7 +1660,7 @@ def download_pdf(scan_id):
 
     # توليد PDF
     # Same verdict and wording as the report page, in the language the user reads the site in.
-    buffer = generate_vulnerability_report(scan, analysis, current_user.username,
+    buffer = generate_vulnerability_report(scan, analysis, None,  # 'MyScanner user', not the account name
                                            deep=saved.get('deep_analysis') if isinstance(saved.get('deep_analysis'), dict) else {},
                                            lang=current_language())
     
@@ -1974,7 +1974,7 @@ def api_message_pdf():
         result = build(state)
         if state.get('shown_text'):
             result['text'] = state.get('shown') or state['masked']
-        pdf = generate_message_report(result, current_user.username, lang=current_language())
+        pdf = generate_message_report(result, None, lang=current_language())  # 'MyScanner user', not the account name
     except Exception as error:
         report_exception(error, sensitive=True)
         return jsonify(error='PDF generation is temporarily unavailable.'), 503

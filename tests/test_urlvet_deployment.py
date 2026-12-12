@@ -42,9 +42,13 @@ class ProviderDeploymentTests(unittest.TestCase):
     def test_cache_and_browser_images_are_digest_locked(self):
         source=(ROOT/'compose.urlvet.yml').read_text()
         self.assertIn('valkey/valkey@sha256:4436c94fc34ce4af0354b9379d433a1f258998fb955f995c89822f98c14a8cab',source)
-        self.assertIn('chromedp/headless-shell@sha256:2d349b544a1ea6b5b5fd7c0fe99215ff662339c57407ee2e8c0a11af93516b04',source)
-        self.assertNotIn(':latest',source)
+        browser=(ROOT/'deploy/browser.Dockerfile').read_text()
+        # The screenshot browser adds only Debian's font packages to the pinned upstream image.
+        self.assertIn('FROM chromedp/headless-shell@sha256:2d349b544a1ea6b5b5fd7c0fe99215ff662339c57407ee2e8c0a11af93516b04\n',browser)
+        self.assertEqual(browser.count('FROM '),1)
+        self.assertIn('dockerfile: browser.Dockerfile',source)
+        self.assertNotIn(':latest',source+browser)
     def test_build_context_excludes_host_files(self):
         source=(ROOT/'deploy/.dockerignore').read_text().splitlines()
-        self.assertEqual(source,['**','!urlvet.Dockerfile','!urlvet-entrypoint.sh','!urlvet-mobile.patch','!urlvet-rendered-text.patch','!egress.Dockerfile','!scanner-egress.py','!egress-check.py'])
+        self.assertEqual(source,['**','!urlvet.Dockerfile','!browser.Dockerfile','!urlvet-entrypoint.sh','!urlvet-mobile.patch','!urlvet-rendered-text.patch','!egress.Dockerfile','!scanner-egress.py','!egress-check.py'])
 if __name__=='__main__':unittest.main()

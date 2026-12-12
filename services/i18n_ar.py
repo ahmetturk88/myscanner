@@ -1701,4 +1701,10 @@ AR.update({
     'One report hasn’t been confirmed by reviewers; no confirmed list includes this link.':
         'يوجد بلاغ واحد غير مؤكد لم يثبته المراجعون، ولا تتضمن أي قائمة مؤكدة هذا الرابط.',
     'Keep questions under {n} characters': 'اجعل السؤال أقصر من {n} حرف',
+    'None of the malware and phishing lists we checked include this site.': 'لا تتضمن أي من قوائم البرمجيات الخبيثة والتصيّد الاحتيالي التي فحصناها هذا الموقع.',
+    'It has a privacy notice': 'لديه إشعار خصوصية',
+    'Its pages mention a privacy or KVKK notice, as Turkish law asks of sites that collect personal data.':
+        'تذكر صفحاته إشعار خصوصية أو KVKK، كما يطلب القانون التركي من المواقع التي تجمع بيانات شخصية.',
+    'No code from other sites': 'لا يوجد كود من مواقع أخرى',
+    'Its pages load scripts only from its own address.': 'تحمّل صفحاته البرامج النصية من عنوانه فقط.',
 })

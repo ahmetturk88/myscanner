@@ -128,7 +128,7 @@ PDF_TR = {
     'PREPARED FOR': 'HAZIRLANDIĞI KİŞİ', 'CONFIDENTIAL REPORT': 'GİZLİ RAPOR', 'CONFIDENTIAL': 'GİZLİ', 'Page': 'Sayfa',
     'SUMMARY': 'ÖZET', 'What this report means for you': 'Bu rapor senin için ne anlama geliyor',
     'WARNINGS': 'UYARI', 'FINE': 'SORUNSUZ', 'NOT CHECKED': 'KONTROL EDİLMEDİ',
-    'out of 100': '100 üzerinden', 'in the checks': 'kontrollerde', 'checks': 'kontrol', 'check': 'kontrol',
+    'out of 100': '100 üzerinden', 'in the checks': 'kontrollerde', 'checks': 'kontrol', 'MyScanner user': 'MyScanner kullanıcısı', 'check': 'kontrol',
     'What to do': 'Ne yapmalı', 'What we checked': 'Neleri kontrol ettik', 'Good to know': 'Bilmekte fayda var',
     'TECHNICAL EVIDENCE': 'TEKNİK KANITLAR', 'For experts: how the verdict was reached': 'Uzmanlar için: sonuca nasıl ulaşıldı',
     'Scan overview': 'Tarama özeti', 'Checked link': 'Kontrol edilen bağlantı', 'Final address': 'Son adres',
@@ -1037,7 +1037,7 @@ def generate_vulnerability_report(scan, analysis, username, deep=None, lang='en'
         scanned = scanned_at.strftime('%Y-%m-%d %H:%M UTC')
     except AttributeError:
         scanned = now.strftime('%Y-%m-%d %H:%M UTC')
-    username = str(username or 'N/A')
+    username = str(username or t('MyScanner user'))
 
     ctx = {
         't': t, 'incomplete': score is None, 'trust': to_num(score or 0), 'score_display': str(score) if score is not None else 'N/A',

@@ -1974,4 +1974,10 @@ TR.update({
     'One report hasn’t been confirmed by reviewers; no confirmed list includes this link.':
         "Bir bildirim incelemeciler tarafından doğrulanmadı; doğrulanmış hiçbir liste bu bağlantıyı içermiyor.",
     'Keep questions under {n} characters': 'Soruları {n} karakterin altında tutun',
+    'None of the malware and phishing lists we checked include this site.': 'Kontrol ettiğimiz kötü amaçlı yazılım ve oltalama listelerinin hiçbirinde bu site yok.',
+    'It has a privacy notice': 'Gizlilik bildirimi var',
+    'Its pages mention a privacy or KVKK notice, as Turkish law asks of sites that collect personal data.':
+        'Sayfalarında, kişisel veri toplayan sitelerden Türk hukukunun istediği gibi bir gizlilik veya KVKK bildirimi geçiyor.',
+    'No code from other sites': 'Başka sitelerden kod yok',
+    'Its pages load scripts only from its own address.': 'Sayfaları betikleri yalnızca kendi adresinden yüklüyor.',
 })

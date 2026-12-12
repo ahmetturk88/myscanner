@@ -25,7 +25,8 @@ def delete_account(user_id):
         Vulnerability.query.filter(Vulnerability.scan_id.in_(scans)).delete(synchronize_session=False)
     Vulnerability.query.filter_by(assigned_to=user_id).update({'assigned_to': None}, synchronize_session=False)
     IoCMatch.query.filter_by(user_id=user_id).update({'user_id': None}, synchronize_session=False)
-    from models import PageMemoryMatch, SavedReport, UrlJudgement
+    from models import PageMemoryMatch, SavedReport, ShareLink, UrlJudgement
+    ShareLink.query.filter_by(user_id=user_id).delete(synchronize_session=False)  # public links stop working at once
     SavedReport.query.filter_by(user_id=user_id).delete(synchronize_session=False)
     for shadow in (UrlJudgement, PageMemoryMatch):
         shadow.query.filter(shadow.scan_id.in_(

@@ -2471,3 +2471,6 @@ SITE_AR_PATTERNS += MESSAGES_AR_PATTERNS
 from services.i18n_site_api_errors import API_ERRORS_AR  # noqa: E402  (errors from the tools' endpoints)
 for _key, _value in API_ERRORS_AR.items():
     SITE_AR.setdefault(_key, _value)
+from services.i18n_site_share import SHARE_AR  # noqa: E402  (the public report page and share dialog)
+for _key, _value in SHARE_AR.items():
+    SITE_AR.setdefault(_key, _value)

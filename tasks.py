@@ -230,7 +230,9 @@ def prune_url_screenshots():
         reports = prune_reports()
         from services.saved_reports import prune_chosen
         reports += prune_chosen()
-    return {'removed': removed, 'judgements': judgements, 'saved_reports': reports}
+        from services.public_share import prune as prune_shares
+        shares = prune_shares()
+    return {'shares': shares, 'removed': removed, 'judgements': judgements, 'saved_reports': reports}
 
 
 @celery.task(bind=True, name='scan_site_task')

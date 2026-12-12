@@ -231,6 +231,17 @@ def delete_saved_report(report_id):
     return _call('api_delete_saved_report', report_id=report_id)
 
 
+@mobile_bp.route('/shares', methods=['GET', 'POST'])
+def shares():
+    """share-link-v1: the user's public report links, and making one (the website's endpoint)."""
+    return _call('api_shares')
+
+
+@mobile_bp.route('/shares/<int:link_id>/revoke', methods=['POST'])
+def revoke_share(link_id):
+    return _call('api_revoke_share', link_id=link_id)
+
+
 @mobile_bp.route('/scans/<int:scan_id>/status')
 def scan_status(scan_id):
     return _call('api_scan_status', scan_id=scan_id)

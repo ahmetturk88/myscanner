@@ -84,6 +84,9 @@
       ? share('rp-primary', tone === 'danger' && !opts.plainShare ? 'Warn whoever sent it' : 'Share this warning') + another('rp-ghost')
       : another('rp-primary') + share('rp-ghost', 'Share report');
     // pdf: a function that downloads the server-built PDF of this same result.
+    // publicLink: {kind, id} of a saved link, domain or IP report; the owner can make a public page of it (share-link-v1).
+    const link = opts.publicLink && /^(url|domain|ip)$/.test(opts.publicLink.kind) && Number.isInteger(opts.publicLink.id) && opts.publicLink.id > 0 ? opts.publicLink : null;
+    const linkButton = link && window.ShareLink ? `<button type="button" class="rp-btn rp-ghost" data-rp-link>${SHARE}Share a public link</button>` : '';
     const pdfButton = typeof opts.pdf === 'function' ? `<button type="button" class="rp-btn rp-ghost" data-rp-pdf>${DOWNLOAD}Download PDF</button>` : '';
     const shot = /^\/api\/scan_screenshot\/\d+$/.test(opts.screenshot || '') ? opts.screenshot : '';
     // Without a screenshot, say why (bad certificate, a download, the site down…) instead of hiding the card.
@@ -100,7 +103,7 @@
         <div class="rp-url">${esc(target.prefix)}<b>${esc(target.host)}</b>${esc(target.rest)}</div><span class="rp-when">${esc(checked)}</span></div></section>
       <div class="rp-pair">${reasons ? `<section class="rp-card rp-why"><h2>${esc(typeof plain.why_title === 'string' ? plain.why_title : 'Why we think so')}</h2><ul>${reasons}</ul></section>` : ''}
       <section class="rp-card rp-do"><h2>${tone === 'safe' ? 'Good to know' : 'What to do'}</h2><ol>${actions}</ol></section></div>
-      ${opts.buttons === false ? '' : `<div class="rp-buttons">${buttons}${pdfButton}</div>`}<div class="rp-ai"></div></div>
+      ${opts.buttons === false ? '' : `<div class="rp-buttons">${buttons}${linkButton}${pdfButton}</div>`}<div class="rp-ai"></div></div>
     <aside class="rp-side"><section class="rp-card rp-checks"><div class="rp-head"><h2>What we checked</h2><span>${esc(plain.tally)}</span></div><ul>${checks}</ul></section>${preview}${opts.buttons === false ? '' : nextCard(again.href, tone)}
       <p class="rp-note">A scan checks known warning signs at one moment in time. It can’t guarantee that something is safe.</p></aside>`;
     const img = box.querySelector('.rp-preview img');
@@ -114,6 +117,7 @@
       button.parentElement.classList.remove('rp-blurred'); button.remove();
     }));
     box.querySelectorAll('[data-rp-pdf]').forEach(button => button.addEventListener('click', () => opts.pdf()));
+    box.querySelectorAll('[data-rp-link]').forEach(button => button.addEventListener('click', () => window.ShareLink.open(link, opts.feedback)));
     box.querySelectorAll('[data-rp-share]').forEach(button => button.addEventListener('click', () => shareText(plain.share_text, opts.feedback)));
     box.hidden = false;
     return true;

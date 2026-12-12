@@ -57,7 +57,9 @@ def with_ai_receipt(tool):
                     from flask import g
                     from services.saved_reports import save
                     # The history keeps every check, whole, so it reopens as it was (g.saved_extra: what its PDF needs).
-                    save(current_user.get_id(), tool, data.get('plain'), result=dict(data, **(g.pop('saved_extra', None) or {})))
+                    row = save(current_user.get_id(), tool, data.get('plain'), result=dict(data, **(g.pop('saved_extra', None) or {})))
+                    if row is not None and row.kind in ('domain', 'ip'):
+                        data['saved_id'] = row.id  # what the page's "Share a public link" button names
                     receipt = issue(tool, data, current_user.get_id(), current_app.config['SECRET_KEY'])
                     if receipt:
                         data[FIELD] = receipt

@@ -799,3 +799,6 @@ SITE_TR_PATTERNS += MESSAGES_TR_PATTERNS
 from services.i18n_site_api_errors import API_ERRORS_TR  # noqa: E402  (errors from the tools' endpoints)
 for _key, _value in API_ERRORS_TR.items():
     SITE_TR.setdefault(_key, _value)
+from services.i18n_site_share import SHARE_TR  # noqa: E402  (the public report page and share dialog)
+for _key, _value in SHARE_TR.items():
+    SITE_TR.setdefault(_key, _value)

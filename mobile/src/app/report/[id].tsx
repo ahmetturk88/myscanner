@@ -11,7 +11,8 @@ import { enter } from '@/components/motion';
 import { hasPlain, PlainReport, withoutPlain, type Plain } from '@/components/report';
 import { openTool, Screen } from '@/components/screen';
 import { Button, ErrorText, Muted, Skeleton } from '@/components/ui';
-import { api, openPdf } from '@/lib/api';
+import { OutsideSites } from '@/components/site-links';
+import { api, openPdf, sitePreview } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { dropShot, shotFor } from '@/lib/shots';
 import { colors, fonts } from '@/lib/theme';
@@ -70,7 +71,10 @@ export default function SavedReport() {
       ) : null}
       {plain && report ? (
         <PlainReport plain={plain} plainShare={report.kind !== 'email'} checked={t('Checked {time}', { time: report.date.slice(0, 16) })}
+          screenshot={report.kind === 'site' && full ? sitePreview(full) : null}
+          publicLink={report.kind === 'domain' || report.kind === 'ip' ? { kind: report.kind, id: reportId } : null}
           again={tool ? { label: t('Check again'), icon: tool.icon, onPress: () => openTool(tool) } : undefined} pdf={full ? pdfOf(report.kind, full) : undefined}>
+          {full && report.kind === 'site' ? <OutsideSites result={full} start={6} /> : null}
           {full && tool && report.kind !== 'message' ? <Animated.View entering={enter(6)}><AIPanel tool={tool.aiTool} evidence={full} /></Animated.View> : null}
           {full && report.kind !== 'message' ? <Evidence data={withoutPlain(full)} start={7} /> : null}
           <Button label={t('Delete this report')} icon="trash" kind="secondary" onPress={remove} busy={deleting} />

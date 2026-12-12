@@ -186,6 +186,12 @@ export function signedImage(path: string) {
   return { uri: BASE + path, headers: headers(false) };
 }
 
+/** A website report's front-page preview, when the check kept one (only its owner can load it). */
+export function sitePreview(result: any) {
+  const match = typeof result?.screenshot_url === 'string' ? /^\/api\/site_screenshot\/([0-9a-f]{32})$/.exec(result.screenshot_url) : null;
+  return match ? signedImage(`/site-screenshots/${match[1]}`) : null;
+}
+
 /** Same clean-up the website applies to AI text: no tags, no Markdown emphasis or headings. */
 export function plain(text: string) {
   return String(text)
@@ -280,7 +286,20 @@ export const api = {
   /** The assistant reads only server-made evidence: a saved report's number or a tool result's signed receipt. */
   createContext: (tool: string, source: { report_id: number } | { receipt: string }) =>
     request<{ id: string }>('/ai/contexts', { body: { tool, ...source } }),
+  /** A public page of a link, domain or IP report (30 days, stoppable); see shareUrl for the address. */
+  makeShare: (kind: ShareKind, id: number) =>
+    request<{ id: number; url: string; expires_at: string }>('/shares', { body: { kind, id } }),
+  revokeShare: (id: number) => request(`/shares/${id}/revoke`, { method: 'POST', body: {} }),
 };
+
+export type ShareKind = 'url' | 'domain' | 'ip';
+
+/** The public page's address, rebuilt on our own site: only a /s/<token> path from the server is accepted. */
+export function shareUrl(url: unknown) {
+  if (typeof url !== 'string') return null;
+  const path = url.replace(/^https?:\/\/[^/]+/i, '');
+  return /^\/s\/[A-Za-z0-9_-]{16,128}$/.test(path) ? SITE + path : null;
+}
 
 
 /**

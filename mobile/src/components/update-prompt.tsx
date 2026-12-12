@@ -15,6 +15,7 @@ import { Button } from '@/components/ui';
 import { t, upper } from '@/lib/i18n';
 import { colors, fonts, gradients, radius } from '@/lib/theme';
 import { VERSION } from '@/lib/update';
+import { track } from '@/lib/direction';
 
 const points = () => [t('The latest security checks'), t('Your reports stay saved'), t('Takes less than a minute')];
 
@@ -86,8 +87,8 @@ const s = StyleSheet.create({
   tile: { width: 108, height: 108, borderRadius: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(119,220,255,.28)' },
   badge: { position: 'absolute', right: 6, bottom: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.teal,
            alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.bg },
-  eyebrow: { color: colors.cyan, fontFamily: fonts.mono, fontSize: 12, letterSpacing: 2.4, marginTop: 18 },
-  title: { color: colors.text, fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, textAlign: 'center' },
+  eyebrow: { color: colors.cyan, fontFamily: fonts.mono, fontSize: 12, letterSpacing: track(2.4), marginTop: 18 },
+  title: { color: colors.text, fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: track(-0.8), textAlign: 'center' },
   body: { color: colors.soft, fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, textAlign: 'center', maxWidth: 360 },
   points: { alignSelf: 'stretch', gap: 10, marginTop: 10, padding: 16, borderRadius: radius.lg, backgroundColor: 'rgba(16,27,43,.82)',
             borderWidth: 1, borderColor: colors.line },

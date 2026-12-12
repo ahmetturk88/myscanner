@@ -18,6 +18,7 @@ import { t } from '@/lib/i18n';
 import { startUrlScan } from '@/lib/scan';
 import { colors, fonts, gradients } from '@/lib/theme';
 import { findLink } from '@/lib/tools';
+import { track } from '@/lib/direction';
 
 type Message = { role: 'user' | 'assistant'; text: string; link?: string | null };
 const suggestions = (): [string, string][] => [
@@ -102,7 +103,7 @@ export default function Assistant() {
             <View style={{ gap: 12, flex: 1, justifyContent: 'center' }}>
               <Animated.View entering={enter(0)} style={{ alignItems: 'center', gap: 16, marginBottom: 10 }}>
                 <Orb size={86} />
-                <Text style={{ color: colors.text, fontSize: 26, fontFamily: fonts.bold, letterSpacing: -0.8, textAlign: 'center' }}>
+                <Text style={{ color: colors.text, fontSize: 26, fontFamily: fonts.bold, letterSpacing: track(-0.8), textAlign: 'center' }}>
                   <Accent text={t('How can I help you\nstay safe?')} accent={t('safe?')} />
                 </Text>
                 <Text style={[ui.muted, { textAlign: 'center' }]}>{t('Ask about links, messages and scams. Paste a link and I can scan it.')}</Text>

@@ -6,7 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTim
 
 import { Icon, type IconName } from '@/components/icon';
 import { colors, fonts, gradients, radius, verdictStyle } from '@/lib/theme';
-import { arrow as pointing } from '@/lib/direction';
+import { arrow as pointing, rtl, track } from '@/lib/direction';
 
 export function Chips({ items }: { items: string[] }) {
   return (
@@ -115,7 +115,7 @@ export function Skeleton({ height = 64, style }: { height?: number; style?: View
 }
 
 export const styles = StyleSheet.create({
-  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 2, color: colors.cyan },
+  kicker: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: track(2), color: colors.cyan },
   muted: { color: colors.muted, fontSize: 14, lineHeight: 22, fontFamily: fonts.regular },
   body: { color: colors.text, fontSize: 15, lineHeight: 24, fontFamily: fonts.regular },
   label: { color: colors.text, fontSize: 14.5, fontFamily: fonts.semibold },
@@ -127,7 +127,8 @@ export const styles = StyleSheet.create({
   buttonText: { fontSize: 15, fontFamily: fonts.bold },
   linkText: { textDecorationLine: 'underline', fontFamily: fonts.semibold },
   inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(135,169,191,.27)', backgroundColor: colors.input, paddingLeft: 15, paddingRight: 6 },
-  input: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 12, fontFamily: fonts.regular },
+  // Arabic fields start at the right, where the placeholder and typing begin (Android keeps 'left' otherwise).
+  input: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 12, fontFamily: fonts.regular, textAlign: rtl ? 'right' : 'left' },
   errorBox: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', padding: 12, borderRadius: 10, backgroundColor: 'rgba(251,191,36,.08)', borderWidth: 1, borderColor: 'rgba(251,191,36,.3)' },
   error: { color: '#fde68a', fontSize: 14, lineHeight: 20, flex: 1, fontFamily: fonts.regular },
   chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: 'rgba(13,24,40,.7)', borderWidth: 1, borderColor: 'rgba(145,188,220,.18)' },

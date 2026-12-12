@@ -13,6 +13,26 @@ import type { Language } from '@/lib/settings';
 /** True while the app is laid out right-to-left. */
 export const rtl = I18nManager.isRTL;
 
+/** Letter spacing for Latin text only: Android measures spaced Arabic wrongly and breaks a heading that fits. */
+export const track = (value: number) => (rtl ? 0 : value);
+
+// Web addresses, defanged ones ('hxxps://example[.]com') and host names inside a sentence.
+const ADDRESS = /(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?/gi;
+const TRAILING = /[.,;:!?)»"'’،؛؟]+$/;
+
+/**
+ * In an Arabic sentence an address is kept left to right as one piece (Unicode isolates), so 'https://example.com/a'
+ * never shows as '/https://example.com/a' or 'example/.com'. A full stop after it stays with the sentence.
+ */
+export function isolate(text: string) {
+  if (!rtl || !text) return text;
+  return text.replace(ADDRESS, (match) => {
+    const trail = match.match(TRAILING)?.[0] ?? '';
+    const core = trail ? match.slice(0, -trail.length) : match;
+    return core ? `\u2066${core}\u2069${trail}` : match;
+  });
+}
+
 /** -1 when sideways movement must be reversed (right-to-left), otherwise 1. */
 export const sideways = rtl ? -1 : 1;
 

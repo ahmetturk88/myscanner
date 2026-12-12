@@ -5,7 +5,8 @@ export type Plain = {
   /** How much each reason weighs (message check): strong, sign or check. */
   reasons?: { tone: string; title: string; detail: string; strength?: string }[];
   actions?: string[];
-  checks?: { name: string; state: string; result: string }[];
+  /** `note`: a short line under a check (where a finding came from, what it means). */
+  checks?: { name: string; state: string; result: string; note?: string }[];
   tally?: string; share_text?: string; why_title?: string; checked?: string;
   /** Why a link report has no page preview; shown in place of the screenshot. */
   no_preview?: string;

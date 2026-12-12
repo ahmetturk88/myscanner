@@ -11,6 +11,7 @@ import { api, plain, stream } from '@/lib/api';
 import { t, upper } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
 import { colors, fonts, gradients } from '@/lib/theme';
+import { isolate, track } from '@/lib/direction';
 
 type Explanation = {
   headline: string; summary: string;
@@ -64,15 +65,15 @@ function ExplanationView({ data }: { data: Explanation }) {
         if (!items.length) return null;
         return (
           <View key={key} style={{ gap: 6, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
-            <Text style={{ color: tint, fontSize: 12, fontFamily: fonts.mono, letterSpacing: 1.5 }}>{upper(title)}</Text>
+            <Text style={{ color: tint, fontSize: 12, fontFamily: fonts.mono, letterSpacing: track(1.5) }}>{upper(title)}</Text>
             {items.map((item, i) => {
               const point = typeof item === 'string' ? item : item.point;
               const rtl = isRtl(point);
               return (
                 <View key={i} style={{ gap: 2 }}>
-                  <Text style={[ui.body, { writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }]}>{'•  '}{point}</Text>
+                  <Text style={[ui.body, { writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }]}>{'•  '}{isolate(point)}</Text>
                   {typeof item === 'object' && item.evidence ? (
-                    <Text style={{ color: colors.faint, fontSize: 13, paddingHorizontal: 16, writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }}>{item.evidence}</Text>
+                    <Text style={{ color: colors.faint, fontSize: 13, paddingHorizontal: 16, writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }}>{isolate(String(item.evidence))}</Text>
                   ) : null}
                 </View>
               );
@@ -101,7 +102,7 @@ export function DirectedText({ text, style }: { text: string; style: any }) {
         const rtl = isRtl(line);
         return (
           <Text key={i} selectable style={[style, { writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }]}>
-            {line || ' '}
+            {isolate(line) || ' '}
           </Text>
         );
       })}
@@ -226,7 +227,7 @@ export function AIPanel({ tool, evidence, reportId }: { tool: string; evidence: 
       <Text style={ui.kicker}>{t('✦ AI ASSISTANT')}</Text>
       {!explanation && !explaining ? (
         <>
-          <Text style={{ color: colors.text, fontSize: 21, fontFamily: fonts.bold, letterSpacing: -0.4 }}>{t('Understand this report')}</Text>
+          <Text style={{ color: colors.text, fontSize: 21, fontFamily: fonts.bold, letterSpacing: track(-0.4) }}>{t('Understand this report')}</Text>
           <Muted>{t('A plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.')}</Muted>
           <Button label={t('Explain with AI')} icon="spark" onPress={explain} />
         </>

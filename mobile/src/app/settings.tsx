@@ -16,7 +16,7 @@ import { dropAllShots } from '@/lib/shots';
 import { setReminders } from '@/lib/reminders';
 import { type Language, updateSettings, useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
-import { applyDirection, directionPending } from '@/lib/direction';
+import { applyDirection, directionPending, track } from '@/lib/direction';
 
 const languages = (): { code: Language; name: string; native: string; ready: boolean }[] => [
   { code: 'en', name: t('English'), native: 'English', ready: true },
@@ -178,8 +178,6 @@ export default function SettingsScreen() {
           <Toggle icon="lock" label={t('App lock')} hint={t('Ask for your fingerprint or the phone’s screen lock when MyScanner opens.')}
             value={settings.appLock} onChange={(v) => { toggleLock(v).catch(() => {}); }} />
         ) : null}
-        <Toggle icon="shield" label={t('Private message checks')} hint={t('Message checks start as fully private: no AI, only our rules and link scans. You can still change it per check.')}
-          value={settings.privateByDefault} onChange={(v) => updateSettings({ privateByDefault: v })} />
         <Toggle icon="paste" label={t('Offer to check copied links')} hint={t('When you open the app, a link you copied is offered for checking. The app reads the clipboard only then.')}
           value={settings.clipboardSuggest} onChange={(v) => updateSettings({ clipboardSuggest: v })} last />
       </Section>
@@ -200,7 +198,7 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  section: { color: colors.faint, fontFamily: fonts.mono, fontSize: 11.5, letterSpacing: 1.8, paddingHorizontal: 4 },
+  section: { color: colors.faint, fontFamily: fonts.mono, fontSize: 11.5, letterSpacing: track(1.8), paddingHorizontal: 4 },
   card: { paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: '#0e1825' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   line: { borderBottomWidth: 1, borderBottomColor: 'rgba(145,188,220,.1)' },
@@ -214,5 +212,5 @@ const s = StyleSheet.create({
   chipText: { color: colors.soft, fontSize: 13.5, fontFamily: fonts.semibold },
   notice: { padding: 14, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(103,232,249,.35)', backgroundColor: 'rgba(103,232,249,.07)' },
   soon: { paddingVertical: 4, paddingHorizontal: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.line2 },
-  soonText: { color: colors.soft, fontSize: 9.5, letterSpacing: 1, fontFamily: fonts.monoBold },
+  soonText: { color: colors.soft, fontSize: 9.5, letterSpacing: track(1), fontFamily: fonts.monoBold },
 });

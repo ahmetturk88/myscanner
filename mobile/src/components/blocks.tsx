@@ -12,6 +12,7 @@ import type { HistoryItem } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { ago, colors, fonts, tone, toneStyle } from '@/lib/theme';
 import type { Tool } from '@/lib/tools';
+import { track } from '@/lib/direction';
 
 export type Report = { id: number; url: string; verdict: string; date: string; kind?: string; kind_label?: string; saved?: boolean };
 
@@ -59,11 +60,20 @@ export function ToolTile({ tool, index }: { tool: Tool; index: number }) {
   );
 }
 
+function oldMessageTitle(title: string) {
+  const [head, ...rest] = title.split(' · ');
+  const name: Record<string, string> = { Message: t('Message'), Screenshot: t('Screenshot'), Email: t('Email'), Text: t('Text') };
+  const links = rest.map((part) => part === 'no links' ? t('no links') : part === '1 link' ? t('1 link') : part);
+  return [name[head] ?? head, ...links].join(' · ');
+}
+
 /** One saved report in a list, with a colour rail for its verdict. */
 export const ReportRow = memo(function ReportRow({ report, index }: { report: Report; index: number }) {
   const look = toneStyle[tone(report.verdict)];
   let host = report.url;
   try { host = new URL(report.url).host || report.url; } catch {}
+  // Message checks saved before the app spoke Arabic or Turkish kept an English name ('Message', 'Screenshot · 1 link').
+  if (report.kind === 'message' && /^(Message|Screenshot|Email|Text)\b/.test(host)) host = oldMessageTitle(host);
   const label = kindLabel(report.kind, report.kind_label);
   // Link and website scans open their full report; every other tool's check opens its saved summary.
   const open = () => (report.saved
@@ -109,7 +119,7 @@ export function Empty({ icon, title, text }: { icon: 'clock' | 'search' | 'link'
 const s = StyleSheet.create({
   kind: { color: colors.cyan, fontSize: 11.5, fontFamily: fonts.semibold, paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 999,
     borderWidth: 1, borderColor: 'rgba(119,220,255,.32)', backgroundColor: 'rgba(119,220,255,.07)', overflow: 'hidden' },
-  section: { color: colors.text, fontSize: 21, fontFamily: fonts.bold, letterSpacing: -0.5 },
+  section: { color: colors.text, fontSize: 21, fontFamily: fonts.bold, letterSpacing: track(-0.5) },
   tile: { padding: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.line, gap: 6, minHeight: 138 },
   tileIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
     borderColor: 'rgba(119,220,255,.22)', backgroundColor: 'rgba(119,220,255,.07)', marginBottom: 6 },

@@ -14,6 +14,7 @@ import { NetworkBackground } from '@/components/network-background';
 import { t, upper } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
 import type { Tool } from '@/lib/tools';
+import { track } from '@/lib/direction';
 
 /** On tablets and foldables the content stays a readable column instead of stretching edge to edge. */
 const MAX_WIDTH = 760;
@@ -115,7 +116,7 @@ const s = StyleSheet.create({
   headerBg: { backgroundColor: 'rgba(7,11,20,.99)', borderBottomWidth: 1, borderBottomColor: 'rgba(145,188,220,.14)' },
   compact: { color: colors.text, fontSize: 17, fontFamily: fonts.bold, flexShrink: 1 },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(17,35,56,.85)', borderWidth: 1, borderColor: '#2b4560' },
-  eyebrow: { color: colors.cyan, fontFamily: fonts.mono, fontSize: 12, letterSpacing: 2 },
-  title: { color: colors.text, fontFamily: fonts.bold, fontSize: 32, lineHeight: 37, letterSpacing: -1.1 },
+  eyebrow: { color: colors.cyan, fontFamily: fonts.mono, fontSize: 12, letterSpacing: track(2) },
+  title: { color: colors.text, fontFamily: fonts.bold, fontSize: 32, lineHeight: 37, letterSpacing: track(-1.1) },
   subtitle: { color: colors.soft, fontFamily: fonts.regular, fontSize: 15, lineHeight: 23 },
 });

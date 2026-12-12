@@ -5,6 +5,7 @@ import { enter } from '@/components/motion';
 
 import { t } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
+import { track } from '@/lib/direction';
 
 // Internal or technical fields that only add noise to a quick read; the AI explanation covers them.
 const SKIP = /html|screenshot|image|base64|raw|privacy|polic|schema|token|estimator|deduction|guesses|scope|weight|version|^final$|coverage|status_url|task|^id$/i;
@@ -48,7 +49,7 @@ export function Details({ data, limit = 12 }: { data: Record<string, unknown>; l
       ))}
       {advice.length ? (
         <View style={{ gap: 6, marginTop: 4 }}>
-          <Text style={{ color: colors.teal, fontSize: 12, letterSpacing: 2, fontFamily: fonts.mono }}>{t('WHAT TO DO')}</Text>
+          <Text style={{ color: colors.teal, fontSize: 12, letterSpacing: track(2), fontFamily: fonts.mono }}>{t('WHAT TO DO')}</Text>
           {advice.map((a) => <Text key={a} style={{ color: colors.soft, fontSize: 14.5, lineHeight: 22, fontFamily: fonts.regular }}>{'•  '}{a}</Text>)}
         </View>
       ) : null}

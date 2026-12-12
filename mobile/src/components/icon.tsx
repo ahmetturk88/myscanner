@@ -57,11 +57,12 @@ const PATHS: Record<string, React.ReactNode> = {
 export type IconName = keyof typeof PATHS;
 
 // Icons that point the reading way; they are mirrored right-to-left.
-const POINTING: Set<IconName> = new Set(['chevron']);
+const POINTING: Set<IconName> = new Set(['chevron', 'back']);
 
-export function Icon({ name, size = 22, color = '#67e8f9', stroke = 2 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
+/** `ltr` keeps an icon unmirrored inside a left-to-right block (the technical evidence). */
+export function Icon({ name, size = 22, color = '#67e8f9', stroke = 2, ltr = false }: { name: IconName; size?: number; color?: string; stroke?: number; ltr?: boolean }) {
   return (
-    <Svg width={size} height={size} style={rtl && POINTING.has(name) ? { transform: [{ scaleX: -1 }] } : undefined} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} style={rtl && !ltr && POINTING.has(name) ? { transform: [{ scaleX: -1 }] } : undefined} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
       {PATHS[name]}
     </Svg>
   );

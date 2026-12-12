@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { lang, t } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
 import { colors, fonts } from '@/lib/theme';
+import { track } from '@/lib/direction';
 
 /** The website's sign-in page: the brand panel, then the sign-in form. */
 export default function Login() {
@@ -47,10 +48,10 @@ export default function Login() {
               <Pulse size={84}>
                 <View style={s.mark}><BrandMark size={50} /></View>
               </Pulse>
-              <Text style={{ color: colors.text, fontSize: 26, fontFamily: fonts.extrabold, letterSpacing: -0.8 }}>My<Text style={{ color: '#00c8f2' }}>Scanner</Text></Text>
+              <Text style={{ color: colors.text, fontSize: 26, fontFamily: fonts.extrabold, letterSpacing: track(-0.8) }}>My<Text style={{ color: '#00c8f2' }}>Scanner</Text></Text>
             </Animated.View>
             <Animated.View entering={enter(1)} style={{ gap: 8, alignItems: 'center' }}>
-              <Text style={{ color: colors.text, fontSize: 30, lineHeight: 35, fontFamily: fonts.bold, letterSpacing: -1.1, textAlign: 'center' }}>
+              <Text style={{ color: colors.text, fontSize: 30, lineHeight: 35, fontFamily: fonts.bold, letterSpacing: track(-1.1), textAlign: 'center' }}>
                 {t('Evidence ')}<Text style={{ color: colors.cyan }}>{t('before')}</Text>{t(' trust.')}
               </Text>
               <Text style={{ color: colors.soft, fontSize: 15, lineHeight: 23, fontFamily: fonts.regular, textAlign: 'center', maxWidth: 320 }}>

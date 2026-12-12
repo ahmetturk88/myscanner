@@ -198,7 +198,7 @@ export const AR: Record<string, string> = {
   "Technical notes": "ملاحظات تقنية",
   "✦ AI ASSISTANT": "✦ مساعد الذكاء الاصطناعي",
   "Understand this report": "افهم هذا التقرير",
-  "A plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.": "شرح بلغة بسيطة للأدلة، ثم اطرح أسئلة متابعة. يستهلك إجابة واحدة من إجابات الذكاء الاصطناعي اليومية.",
+  "The AI doesn’t run on its own here: tap the button for a plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.": "لا يعمل الذكاء الاصطناعي هنا تلقائيًا: اضغط الزر لتحصل على شرح بلغة بسيطة للأدلة، ثم اطرح أسئلة متابعة. يستهلك إجابة واحدة من إجابات الذكاء الاصطناعي اليومية.",
   "Explain with AI": "اشرح بالذكاء الاصطناعي",
   "Ask about this report…": "اسأل عن هذا التقرير…",
   "Ask": "اسأل",

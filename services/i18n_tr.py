@@ -1481,6 +1481,12 @@ TR = {
     'A threat list lists this domain as harmful (phishing or malware).': 'Bir tehdit listesi bu alan adını zararlı olarak listeliyor (oltalama ya da zararlı yazılım).',
     '{listed} lists this domain as harmful. Treat messages from it as a scam.': '{listed} bu alan adını zararlı olarak listeliyor. Buradan gelen mesajları dolandırıcılık say.',
     'A threat list lists this domain as harmful. Treat messages from it as a scam.': 'Bir tehdit listesi bu alan adını zararlı olarak listeliyor. Buradan gelen mesajları dolandırıcılık say.',
+    'Malware links were found on it once': 'Bir kez zararlı yazılım bağlantıları bulunmuş',
+    'URLhaus recorded malware links on this long-standing domain. It may have been hacked once; that says little about its email.': 'URLhaus bu eski alan adında zararlı yazılım bağlantıları kaydetmiş. Bir kez hacklenmiş olabilir; bu, e-postaları hakkında pek bir şey söylemez.',
+    'Malware links were found on it': 'Üzerinde zararlı yazılım bağlantıları bulunmuş',
+    'URLhaus recorded links on this domain that spread malware. The site may have been hacked; that doesn’t make every message from it a scam.': 'URLhaus bu alan adında zararlı yazılım yayan bağlantılar kaydetmiş. Site hacklenmiş olabilir; bu, buradan gelen her mesajı dolandırıcılık yapmaz.',
+    'URLhaus recorded malware links on this domain. The site may have been hacked.': 'URLhaus bu alan adında zararlı yazılım bağlantıları kaydetmiş. Site hacklenmiş olabilir.',
+    'Malware links': 'Zararlı yazılım bağlantıları',
     'Not on threat lists': 'Tehdit listelerinde yok',
     'It is an established domain and isn’t on a threat list, but email from it is easy to fake, so a message showing this address may not be real.':
         'Köklü bir alan adı ve bir tehdit listesinde yok; ama bu alan adından gelen e-postalar kolayca taklit edilebilir, bu yüzden bu adresi gösteren bir mesaj gerçek olmayabilir.',

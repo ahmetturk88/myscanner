@@ -1,6 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from '@/lib/haptics';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
@@ -20,6 +21,10 @@ import { notifyIfAway } from '@/lib/notify-done';
 import { t } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
+
+/** A 68-byte file showed as '0 KB'. */
+const sizeText = (bytes: number) => (bytes < 1024 ? t('{n} bytes', { n: bytes })
+  : bytes < 1024 * 1024 ? t('{n} KB', { n: Math.round(bytes / 1024) }) : t('{n} MB', { n: (bytes / 1024 / 1024).toFixed(1) }));
 
 const MAX_SIZE = 50 * 1024 * 1024;
 
@@ -43,6 +48,18 @@ export default function FileScanner() {
   const [error, setError] = useState<string | null>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
+
+  // A file shared from another app arrives filled in; it is checked only when the user taps the button (#86).
+  const shared = useLocalSearchParams<{ shared?: string; name?: string; mime?: string; size?: string }>();
+  useFocusEffect(useCallback(() => {
+    if (typeof shared.shared !== 'string' || !/^(file|content):\/\//i.test(shared.shared)) return;
+    const size = Number(shared.size) || undefined;
+    router.setParams({ shared: undefined, name: undefined, mime: undefined, size: undefined });
+    setResult(null);
+    if (size && size > MAX_SIZE) { setFile(null); setError(t('This file is larger than 50 MB.')); return; }
+    setError(null);
+    setFile({ uri: shared.shared, name: shared.name || 'shared file', size, mimeType: shared.mime || undefined } as DocumentPicker.DocumentPickerAsset);
+  }, [shared.shared, shared.name, shared.mime, shared.size]));
 
   async function pick() {
     setError(null);
@@ -88,7 +105,7 @@ export default function FileScanner() {
             </View>
           </Floating>
           <Text style={{ color: colors.text, fontSize: 16, fontFamily: fonts.bold, textAlign: 'center' }} numberOfLines={2}>{file ? file.name : t('Choose a file')}</Text>
-          <Text style={{ color: colors.faint, fontSize: 13, textAlign: 'center', fontFamily: fonts.regular }}>{file?.size ? t('{size} KB · tap to change', { size: (file.size / 1024).toFixed(0) }) : t('Any file type · up to 50 MB')}</Text>
+          <Text style={{ color: colors.faint, fontSize: 13, textAlign: 'center', fontFamily: fonts.regular }}>{file?.size ? t('{size} · tap to change', { size: sizeText(file.size) }) : t('Any file type · up to 50 MB')}</Text>
         </PressableScale>
       </Animated.View>
       {!busy ? <Button label={t('Analyze file')} arrow="→" onPress={scan} disabled={!file} /> : null}

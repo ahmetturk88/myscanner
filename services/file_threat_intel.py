@@ -223,6 +223,8 @@ class FileThreatIntel:
             recommendations.append(
                 "🔍 Scan your system for other infected files."
             )
+        elif verdict == 'malicious':
+            pass  # found by the antivirus engine (or the EICAR test file): its own line below says why
         elif verdict == 'safe':
             recommendations.append(
                 "✅ File appears safe. Still, always be cautious "

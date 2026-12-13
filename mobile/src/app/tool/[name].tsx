@@ -1,6 +1,6 @@
 import * as Haptics from '@/lib/haptics';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -31,7 +31,7 @@ function pdfOf(name: string, result: any) {
 const steps = () => [t('Sending the request securely'), t('Collecting the evidence'), t('Checking available sources'), t('Building your report')];
 
 export default function ToolScreen() {
-  const { name } = useLocalSearchParams<{ name: string }>();
+  const { name, fill } = useLocalSearchParams<{ name: string; fill?: string }>();
   const tool = toolByName(name);
   const { user } = useAuth();
   const [value, setValue] = useState('');
@@ -42,6 +42,12 @@ export default function ToolScreen() {
   const [error, setError] = useState<string | null>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
+  // An email address shared from another app fills the box; never a password field (#86).
+  useFocusEffect(useCallback(() => {
+    if (typeof fill !== 'string' || name !== 'email') return;
+    setValue(fill.slice(0, 254)); setResult(null); setError(null);
+    router.setParams({ fill: undefined });
+  }, [fill, name]));
 
   if (!tool || !tool.field || !(tool.body || tool.local)) return <Screen back title={t('Tool')}><ErrorText>{t('Unknown tool.')}</ErrorText></Screen>;
   const { field, body, local } = tool;

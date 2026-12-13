@@ -140,11 +140,16 @@ def translate_plain(plain, lang):
             for key in ('name', 'result', 'note'):
                 if key in item:
                     item[key] = translate(item[key], lang)
+    url = out.get('url')
+    if isinstance(url, dict) and isinstance(url.get('rest'), str) and lang in BYTES:
+        # A small file's size ('eicar.txt · 68 bytes'); KB and MB read the same in every language.
+        url['rest'] = re.sub(r'(\d+) bytes$', lambda m: BYTES[lang].format(n=m.group(1)), url['rest'])
     if isinstance(out.get('share_text'), str) and out['share_text']:
         out['share_text'] = finish_share(out['share_text'], lang)
     return out
 
 
+BYTES = {'ar': '{n} بايت', 'tr': '{n} bayt'}
 SITE = 'https://myscanners.com'
 LRI, PDI = '\u2066', '\u2069'
 # A defanged address or name in a share text: hxxps://site[.]com/x, site[.]com, name@site[.]com, 203[.]0[.]113[.]9.

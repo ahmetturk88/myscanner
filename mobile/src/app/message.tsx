@@ -7,8 +7,8 @@
  */
 import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from '@/lib/haptics';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Image, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -61,7 +61,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export default function MessageCheck() {
   const TOOL = toolByName('message')!;
-  const params = useLocalSearchParams<{ text?: string; image?: string }>();
+  const params = useLocalSearchParams<{ text?: string; image?: string; name?: string; mime?: string }>();
   const [shot, setShot] = useState<Shot | null>(null);
   const [busy, setBusy] = useState(false);
   const { finishing, finish, onFinished } = useFinishing();
@@ -77,7 +77,6 @@ export default function MessageCheck() {
   const { simpleView } = useSettings();
   const [details, setDetails] = useState(false);
   const [answered, setAnsweredText] = useState<string | null>(null);
-  const started = useRef(false);
 
   /** One check: a screenshot, or a message's text shared from another app. Waits for the link scans. */
   // What the last check read, so the same message can be checked again with the smart review.
@@ -114,13 +113,24 @@ export default function MessageCheck() {
     } finally { setBusy(false); }
   }
 
-  // Something shared to MyScanner is checked straight away.
-  useEffect(() => {
-    if (started.current || (!params.text && !params.image)) return;
-    started.current = true;
-    check(params.image ? { uri: params.image, name: 'shared.png', mimeType: 'image/png' } : null, params.text ?? '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Something shared to MyScanner waits for the user's tap (#86): they can pick the private check first,
+  // or send a picture to the file scanner instead. Nothing leaves the phone until then.
+  const [pending, setPending] = useState<{ image: Shot | null; text: string } | null>(null);
+  useFocusEffect(useCallback(() => {
+    if (!params.text && !params.image) return;
+    const image = typeof params.image === 'string' && /^(file|content):\/\//i.test(params.image)
+      ? { uri: params.image, name: params.name || 'shared.png', mimeType: params.mime?.startsWith('image/') ? params.mime : 'image/png' } : null;
+    const text = typeof params.text === 'string' ? params.text.slice(0, 6000) : '';
+    router.setParams({ text: undefined, image: undefined, name: undefined, mime: undefined });
+    if (image || text.trim()) { setResult(null); setError(null); setPending({ image, text }); }
+  }, [params.text, params.image, params.name, params.mime]));
+  const checkPending = () => { if (pending) { const p = pending; setPending(null); check(p.image, p.text); } };
+  const asFile = () => {
+    if (!pending?.image) return;
+    const { uri, name, mimeType } = pending.image;
+    setPending(null);
+    router.replace({ pathname: '/file', params: { shared: uri, name, mime: mimeType ?? '', size: '' } });
+  };
 
   async function choose(emailOnly = false) {
     const picked = await DocumentPicker.getDocumentAsync({ type: emailOnly ? ['message/rfc822', 'application/octet-stream'] : ['image/png', 'image/jpeg', 'image/webp', 'message/rfc822'],
@@ -160,6 +170,16 @@ export default function MessageCheck() {
       {!result && !busy ? (
         <>
           <ToolChips tool={TOOL} />
+          {pending ? (
+            <Animated.View entering={enter(2)} style={[s.card, { gap: 10 }]}>
+              <Text style={s.title}>{pending.image ? t('Shared screenshot') : t('Shared message')}</Text>
+              {pending.image ? <Image source={{ uri: pending.image.uri }} style={s.thumb} resizeMode="cover" /> : null}
+              {pending.text ? <Text style={s.body} numberOfLines={6}>{pending.text}</Text> : null}
+              <Button label={t('Check this message')} icon="shield" onPress={checkPending} />
+              {pending.image ? <Button label={t('Check it as a file instead')} icon="doc" kind="secondary" onPress={asFile} /> : null}
+              <Text onPress={() => setPending(null)} accessibilityRole="button" style={s.readLink}>{t('Cancel')}</Text>
+            </Animated.View>
+          ) : (
           <Animated.View entering={enter(2)}>
             <Pressable onPress={() => choose()} accessibilityRole="button" accessibilityLabel={t('Choose a screenshot')} style={s.drop}>
               <Icon name="image" size={44} color={colors.cyan} />
@@ -168,6 +188,7 @@ export default function MessageCheck() {
               <View style={{ alignSelf: 'stretch' }}><Button label={t('Choose a screenshot')} icon="image" onPress={() => choose()} /></View>
             </Pressable>
           </Animated.View>
+          )}
           <Animated.View entering={enter(3)} style={[s.card, s.privacyRow]}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.title}>{t('Simple view')}</Text>

@@ -57,6 +57,11 @@ def check_permission(service_name, cost=1):
                          'subdomain_finder':'domain','password_check':'password','url_analyzer':'url'}.get(service_name)
                 if not isinstance(data, dict) or field and (not isinstance(data.get(field), str) or not data[field].strip() or len(data[field]) > (1024 if field == 'password' else 2048)):
                     return jsonify(error='Provide a valid scan request.'), 400
+                # An IP address in the email box, a domain in the IP box... (#92): say which tool it belongs to, uncharged.
+                from services.input_kind import mismatch
+                wrong = mismatch(service_name, data[field]) if field else None
+                if wrong:
+                    return jsonify(wrong), 400
             failure = reserve_request_quota(service_name, cost)
             if failure is not None:
                 return failure

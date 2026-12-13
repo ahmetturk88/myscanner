@@ -900,6 +900,12 @@ SCRIPTS_TR = {
     'Not a safety guarantee': 'Güvenlik garantisi değil',
     'Scan history could not be loaded.': 'Tarama geçmişi yüklenemedi.',
     'History unavailable, retrying': 'Geçmiş yüklenemedi, tekrar deneniyor',
+    # #92: a box given the wrong kind of input
+    'Open IP Lookup': 'IP Sorgulama’yı aç',
+    'Open Email Checker': 'E-posta Denetleyici’yi aç',
+    'Open URL Scanner': 'URL Tarayıcı’yı aç',
+    'Open Domain Lookup': 'Alan Adı Sorgulama’yı aç',
+    'Open Message Check': 'Mesaj Kontrolü’nü aç',
 }
 
 # Script text with a number or name inside: (pattern, replacement), merged into SITE_TR_PATTERNS.

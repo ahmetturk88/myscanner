@@ -11,10 +11,12 @@ import { Beam, enter, PressableScale, useCountUp } from '@/components/motion';
 import { Screen } from '@/components/screen';
 import { Accent } from '@/components/tool-hero';
 import { Button, ErrorText, Skeleton, styles as ui } from '@/components/ui';
+import { WrongTool } from '@/components/wrong-tool';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useSettings } from '@/lib/settings';
 import { t } from '@/lib/i18n';
+import { mismatch } from '@/lib/input-kind';
 import { startUrlScan } from '@/lib/scan';
 import { colors, fonts, gradients, tone } from '@/lib/theme';
 import { findLink, toolByName, tools } from '@/lib/tools';
@@ -42,6 +44,7 @@ export default function Home() {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<ReturnType<typeof mismatch>>(null);
   const [recent, setRecent] = useState<Report[] | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
   const input = useRef<TextInput>(null);
@@ -50,7 +53,8 @@ export default function Home() {
   const { check } = useLocalSearchParams<{ check?: string }>();
   useFocusEffect(useCallback(() => {
     if (typeof check !== 'string' || !check) return;
-    if (/^https?:\/\/\S{1,490}$/i.test(check)) { setUrl(check); setError(null); input.current?.focus(); }
+    // A shared link, or a link typed into another tool's box (#92): filled in, never scanned on arrival.
+    if (/^\S{1,500}$/.test(check)) { setUrl(check); setError(null); setWrong(null); input.current?.focus(); }
     router.setParams({ check: undefined });
   }, [check]));
   const load = useCallback(() => api.history(4).then((d) => setRecent(d.reports.map(fromHistory))).catch(() => {}), []);
@@ -69,6 +73,10 @@ export default function Home() {
 
   async function scan() {
     if (!url.trim()) { input.current?.focus(); return; }
+    // A bare IP address, an email address or a whole message belongs to another tool (#92).
+    const found = mismatch('url', url);
+    setWrong(found);
+    if (found) { setError(null); return; }
     setBusy(true); setError(null);
     try { await startUrlScan(url); setUrl(''); } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
@@ -76,7 +84,7 @@ export default function Home() {
   async function paste() {
     const text = await Clipboard.getStringAsync().catch(() => '');
     const link = findLink(text) ?? text.trim();
-    if (link) { setUrl(link); setError(null); } else setError(t('Your clipboard has no link to paste.'));
+    if (link) { setUrl(link); setError(null); setWrong(null); } else setError(t('Your clipboard has no link to paste.'));
   }
 
   const avatar = (
@@ -101,13 +109,14 @@ export default function Home() {
           <Text style={s.heroTitle}><Accent text={t("What's behind this link?")} accent={t('this link?')} /></Text>
           <View style={ui.inputWrap}>
             <Icon name="link" size={17} color={colors.faint} />
-            <TextInput ref={input} value={url} onChangeText={setUrl} placeholder={t('Paste or type a link')} placeholderTextColor="#5f7590"
+            <TextInput ref={input} value={url} onChangeText={(v) => { setUrl(v); setWrong(null); }} placeholder={t('Paste or type a link')} placeholderTextColor="#5f7590"
               style={ui.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="go" onSubmitEditing={scan} />
             <PressableScale accessibilityLabel={t('Paste from clipboard')} onPress={paste} style={s.paste}>
               <Icon name="paste" size={17} color={colors.cyan} />
             </PressableScale>
           </View>
           <Button label={t('Scan link')} arrow="→" onPress={scan} busy={busy} />
+          {wrong ? <WrongTool home={wrong.home} value={url} /> : null}
           <ErrorText>{error}</ErrorText>
         </LinearGradient>
       </Animated.View>

@@ -16,6 +16,10 @@ MAX_URL_LENGTH = 500
 def queue_url_scan(url):
     if not isinstance(url, str) or not url.strip() or len(url.strip()) > MAX_URL_LENGTH:
         return jsonify(error='Provide an HTTP or HTTPS URL of at most 500 characters'), 400
+    from services.input_kind import mismatch
+    wrong = mismatch('url', url)
+    if wrong:
+        return jsonify(wrong), 400  # a bare IP address, an email address or a whole message (#92)
     from services.url_tricks import unmask
     url, tricks = unmask(url.strip())
     try:

@@ -216,6 +216,7 @@ const pct = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >=
 
 /** The same number the website shows above each tool's technical evidence, with what it means. */
 export function evidenceScore(data: Record<string, unknown>): Score | null {
+  if (data.eicar === true) return null;  // the harmless test file: a red 0 read as danger
   const strength = isObject(data.local_strength) ? pct(data.local_strength.score) : null;
   if (strength !== null) return { value: strength, label: t('Strength index'), note: t('How hard the password is to guess. Higher is stronger.'), coverage: false };
   const url = isObject(data.aggregate_assessment) ? data.aggregate_assessment : null;

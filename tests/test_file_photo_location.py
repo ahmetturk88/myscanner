@@ -88,3 +88,23 @@ def test_a_photo_gets_photo_advice_and_no_link_row():
     document = plain_file_report({'verdict': 'not_found', 'filename': 'blob.bin', 'file_type': {'actual_type': 'unknown'},
                                   'metadata': {'ioc_scope': PATTERN_SCOPE}})
     assert {'name': 'Links inside', 'state': 'na', 'result': 'Not checked'} in document['checks']
+
+
+def test_a_local_detection_is_not_called_missing_reputation():
+    from services.file_threat_intel import FileThreatIntel
+    scanner = FileThreatIntel.__new__(FileThreatIntel)
+    scanner.mb_client = None
+    local = {'security_score': 0, 'verdict': 'malicious', 'eicar': True,
+             'recommendations': ['This is the EICAR antivirus test file. It is harmless by design.']}
+    result = scanner._merge_results(local, {'status': 'not_found', 'is_malicious': False}, 'eicar.txt', b'x')
+    assert result['eicar'] is True
+    assert result['recommendations'][0].startswith('This is the EICAR')
+    assert not any('unavailable' in r for r in result['recommendations'])
+
+
+def test_a_small_file_size_is_shown_in_the_readers_language():
+    from services.report_i18n import translate_plain
+    plain = {'headline': 'x', 'url': {'prefix': '', 'host': 'eicar.txt', 'rest': ' · 68 bytes'}}
+    assert translate_plain(plain, 'ar')['url']['rest'] == ' · 68 بايت'
+    assert translate_plain(plain, 'tr')['url']['rest'] == ' · 68 bayt'
+    assert plain['url']['rest'] == ' · 68 bytes'

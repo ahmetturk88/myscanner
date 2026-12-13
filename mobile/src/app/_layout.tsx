@@ -16,6 +16,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { applyDirection } from '@/lib/direction';
 import { reminderRoute, scheduleReminders } from '@/lib/reminders';
 import { loadSettings, useSettings, useSettingsReady } from '@/lib/settings';
+import { shareRoute } from '@/lib/share-route';
 import { colors } from '@/lib/theme';
 import { useAppUpdate } from '@/lib/update';
 import { Notifications, useLastNotificationResponse } from '@/lib/notifications';
@@ -80,15 +81,13 @@ function Navigator() {
     handled.current = id;
     openReminder(lastResponse, true);
   }, [loaded, lastResponse, user]);
-  // A message, link or screenshot shared from another app opens the message check, after sign-in if needed.
+  // Something shared from another app opens the tool it belongs to, filled in, after sign-in if needed (#86).
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
   useEffect(() => {
     if (!loaded || !user || !hasShareIntent) return;
-    const image = (shareIntent.files ?? []).find((f) => f.mimeType?.startsWith('image/'))?.path ?? '';
-    const text = [shareIntent.text, shareIntent.webUrl].filter(Boolean).join('\n').slice(0, 4000);
+    const route = shareRoute(shareIntent);
     resetShareIntent();
-    if (!text && !image) return;
-    router.push({ pathname: '/message', params: { text, image: image && !/^[a-z]+:\/\//i.test(image) ? `file://${image}` : image } });
+    if (route) router.navigate(route as any);
   }, [loaded, user, hasShareIntent, shareIntent, resetShareIntent]);
   if (!loaded) return null;
   if (appUpdate.kind === 'required') return <UpdateRequired onUpdate={appUpdate.update} />;

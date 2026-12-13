@@ -807,6 +807,7 @@ AR = {
     'Before you share this photo, remove its location (most phones offer this in the share options).': 'قبل مشاركة هذه الصورة، احذف الموقع منها (توفر معظم الهواتف ذلك في خيارات المشاركة).',
     'Location in the photo': 'الموقع بالصورة',
     'Included': 'موجود',
+    'A normal photo can’t run programs. If a “photo” arrives as .exe, .apk or .html, don’t open it.': 'الصورة العادية لا تشغّل برامج. إذا وصلتك «صورة» بامتداد .exe أو .apk أو .html فلا تفتحها.',
     'Password-protected contents': 'محتويات محمية بكلمة مرور',
     'We couldn’t look inside the locked parts. Scammers lock files to hide malware from scanners.': 'لم نتمكن من النظر داخل الأجزاء المقفلة. يقفل المحتالون الملفات لإخفاء البرمجيات الخبيثة عن الفاحصات.',
     'Not in the malware library': 'ليس في مكتبة البرمجيات الخبيثة',

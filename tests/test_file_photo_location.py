@@ -7,13 +7,14 @@ from unittest.mock import patch
 from PIL import Image
 from PIL.TiffImagePlugin import IFDRational as R
 
-from services.file_deep_analyzer import FileDeepAnalyzer
+from services.file_deep_analyzer import PATTERN_SCOPE, FileDeepAnalyzer
 from services.file_report_view import plain_file_report
 
 
 def photo(location=True, width=400):
     exif = Image.Exif()
     exif[0x010F] = 'ExampleCam'
+    exif[0x9A01] = b'\x00'  # a maker's own numbered field
     exif[0xA431] = 'SN-EXAMPLE-1'  # body serial number
     if location:  # a made-up place
         exif[0x8825] = {0: b'\x02\x02\x00\x00', 1: 'N', 2: (R(1, 1), R(2, 1), R(3, 1)), 3: 'E', 4: (R(4, 1), R(5, 1), R(6, 1))}
@@ -67,3 +68,23 @@ def test_saved_reports_lose_a_location_kept_before_this_fix():
     assert report == {'metadata': {'exif_data': {'Make': 'ExampleCam'}, 'has_location': True},
                       'exiftool_data': {'data': {'Make': 'ExampleCam'}}}
     assert module.scrub(report) is False
+
+
+def test_a_photo_keeps_only_plain_camera_fields():
+    output = json.dumps([{'Make': 'ExampleCam', 'Model': 'X1', 'BlueTRC': '(Binary data 32 bytes)', 'XiaomiSettings': '{}', 'GPSPosition': '1, 4'}])
+    done = subprocess.CompletedProcess([], 0, stdout=output, stderr='')
+    with patch('services.file_deep_analyzer.subprocess.run', return_value=done):
+        result = FileDeepAnalyzer(use_exiftool=True).comprehensive_analysis(photo(), 'IMG_0003.jpg')
+    assert result['exiftool_data']['data'] == {'Make': 'ExampleCam', 'Model': 'X1'}
+    assert result['metadata']['has_location'] is True
+
+
+def test_a_photo_gets_photo_advice_and_no_link_row():
+    plain = plain_file_report({'verdict': 'not_found', 'filename': 'IMG_0004.jpg', 'file_type': {'actual_type': 'jpg', 'is_image': True},
+                               'metadata': {'is_image': True, 'has_location': False, 'ioc_scope': PATTERN_SCOPE}})
+    assert not any('macros' in a for a in plain['actions'])
+    assert any('A normal photo can’t run programs' in a for a in plain['actions'])
+    assert not any(c['name'] == 'Links inside' for c in plain['checks'])
+    document = plain_file_report({'verdict': 'not_found', 'filename': 'blob.bin', 'file_type': {'actual_type': 'unknown'},
+                                  'metadata': {'ioc_scope': PATTERN_SCOPE}})
+    assert {'name': 'Links inside', 'state': 'na', 'result': 'Not checked'} in document['checks']

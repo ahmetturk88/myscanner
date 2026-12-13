@@ -917,6 +917,7 @@ TR = {
     'Before you share this photo, remove its location (most phones offer this in the share options).': 'Bu fotoğrafı paylaşmadan önce konum bilgisini kaldır (çoğu telefonda paylaşma seçeneklerinde bulunur).',
     'Location in the photo': 'Fotoğraftaki konum',
     'Included': 'Var',
+    'A normal photo can’t run programs. If a “photo” arrives as .exe, .apk or .html, don’t open it.': 'Normal bir fotoğraf program çalıştıramaz. “Fotoğraf” .exe, .apk veya .html olarak gelirse açma.',
     'Password-protected contents': 'Şifre korumalı içerik',
     'We couldn’t look inside the locked parts. Scammers lock files to hide malware from scanners.':
         'Kilitli kısımların içine bakamadık. Dolandırıcılar kötü amaçlı yazılımı tarayıcılardan gizlemek için dosyaları kilitler.',

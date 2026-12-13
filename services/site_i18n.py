@@ -193,12 +193,14 @@ def localise_response(response):
     """after_request: translate pages and report summaries, and remember an explicit choice."""
     if request.path.startswith('/static/'):
         return response
+    # A failed background job answers 200 with its error in the body (state FAILURE).
+    task_answer = request.path.startswith(('/api/mobile/v1/tasks/', '/api/task-status/'))
     if request.path.startswith('/api/mobile/'):
-        if response.status_code >= 400:
+        if response.status_code >= 400 or task_answer:
             _localise_error(response, current_language())
         return response
     lang = current_language()
-    if response.status_code >= 400:
+    if response.status_code >= 400 or task_answer:
         _localise_error(response, lang)
     chosen = getattr(g, 'site_language_chosen', None)
     if chosen:

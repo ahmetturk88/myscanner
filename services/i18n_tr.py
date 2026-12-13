@@ -912,6 +912,11 @@ TR = {
     'Dark-web or crypto addresses inside': 'İçinde dark web ya da kripto adresleri var',
     'The file contains .onion or Bitcoin addresses, which are common in ransomware notes.':
         'Dosya .onion ya da Bitcoin adresleri içeriyor; bunlar fidye yazılımı notlarında yaygındır.',
+    'The photo shows where it was taken': 'Fotoğraf nerede çekildiğini gösteriyor',
+    'It holds the location where it was taken. Anyone you send the file to can see it.': 'Çekildiği konumu içeriyor. Dosyayı gönderdiğin herkes bunu görebilir.',
+    'Before you share this photo, remove its location (most phones offer this in the share options).': 'Bu fotoğrafı paylaşmadan önce konum bilgisini kaldır (çoğu telefonda paylaşma seçeneklerinde bulunur).',
+    'Location in the photo': 'Fotoğraftaki konum',
+    'Included': 'Var',
     'Password-protected contents': 'Şifre korumalı içerik',
     'We couldn’t look inside the locked parts. Scammers lock files to hide malware from scanners.':
         'Kilitli kısımların içine bakamadık. Dolandırıcılar kötü amaçlı yazılımı tarayıcılardan gizlemek için dosyaları kilitler.',

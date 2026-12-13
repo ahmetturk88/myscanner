@@ -83,6 +83,27 @@ class EvidenceJobTests(unittest.TestCase):
             self.assertEqual(response.json['error'], expected)
             self.assertEqual(response.headers['Cache-Control'], 'no-store')
 
+    def test_a_result_the_queue_cant_store_fails_here_refunds_and_saves_nothing(self):
+        from services.evidence_jobs import run_evidence_job
+        path = self.upload()
+        with patch('services.file_threat_intel.FileThreatIntel.comprehensive_file_scan', return_value={'verdict': 'unknown', 'raw': b'\x02\x02'}), \
+             patch('services.evidence_jobs._refund') as refund, patch('services.saved_reports.save') as save:
+            result = run_evidence_job('file_scan', {'path': path, 'filename': 'photo.jpg'}, self.owner)
+        self.assertEqual(result['status'], 'failed')
+        self.assertIn('wasn’t counted', result['user_error'])
+        refund.assert_called_once()
+        save.assert_not_called()
+
+    def test_a_failed_job_answers_in_the_readers_language(self):
+        db.session.add(AsyncScanTask(task_id='job', user_id=self.owner))
+        db.session.commit()
+        test_task_ownership.TaskOwnershipTests.sign_in(self, self.owner)
+        from services.site_i18n import localise_response
+        self.app.after_request(localise_response)
+        self.result.return_value.state = 'FAILURE'
+        response = self.client.get('/api/task-status/job', headers={'Accept-Language': 'ar'})
+        self.assertEqual(response.json['error'], 'فشل التحليل. يرجى إعادة المحاولة.')
+
 
 if __name__ == '__main__':
     unittest.main()

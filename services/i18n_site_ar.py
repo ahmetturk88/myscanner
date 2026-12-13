@@ -1789,6 +1789,7 @@ SITE_AR = {
     'The report could not be deleted. Please try again.': 'تعذّر حذف التقرير. يرجى المحاولة مرة أخرى.',
     'Reports could not be loaded. Refresh to try again, or check your sign-in session.': 'تعذّر تحميل التقارير. حدّث الصفحة للمحاولة مرة أخرى، أو تحقّق من جلسة تسجيل الدخول.',
     'The analysis status is unavailable. Please retry.': 'حالة التحليل غير متاحة. يرجى إعادة المحاولة.',
+    'We couldn’t finish checking this file. It wasn’t counted against your checks. Please try again.': 'لم نتمكن من إكمال فحص هذا الملف. لم يُحتسب من فحوصاتك. حاول مرة أخرى.',
     'Analysis failed. Please retry.': 'فشل التحليل. يرجى إعادة المحاولة.',
     'The analysis returned no report. Please retry.': 'لم يُعد التحليل أي تقرير. يرجى إعادة المحاولة.',
     'The analysis is taking longer than expected. Please check again later.': 'يستغرق التحليل وقتًا أطول من المتوقع. يرجى التحقق لاحقًا.',

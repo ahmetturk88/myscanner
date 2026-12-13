@@ -130,6 +130,9 @@ def plain_file_report(report):
     for item in inspection.get('findings') or []:
         if isinstance(item, dict) and item.get('level') in ('warn', 'info') and isinstance(item.get('title'), str):
             add(item['level'], item['title'], str(item.get('detail', '')))
+    located = meta.get('has_location') is True
+    if located:  # only that it is there: the place itself is never kept
+        add('info', 'The photo shows where it was taken', 'It holds the location where it was taken. Anyone you send the file to can see it.')
     if encrypted:
         add('info', 'Password-protected contents', 'We couldn’t look inside the locked parts. Scammers lock files to hide malware from scanners.')
     if verdict == 'not_found' and not any(r['tone'] in ('bad', 'warn', 'na') for r in reasons):
@@ -195,6 +198,8 @@ def plain_file_report(report):
              'html': 'Never type a password into a page that came as a file.' if (inspection.get('facts') or {}).get('password_fields') else None}.get(inspected)
     if first and not eicar:
         actions = [first] + [a for a in actions if a != first][:2]
+    if located and tone != 'danger':
+        actions = ['Before you share this photo, remove its location (most phones offer this in the share options).'] + actions[:2]
 
     def check(name_, state, result):
         return {'name': name_, 'state': state, 'result': result}
@@ -223,6 +228,8 @@ def plain_file_report(report):
                       check('Archive contents', 'warn', 'Unsafe names') if meta.get('has_path_traversal') is True else
                       check('Archive contents', 'ok', f'{inspected} files checked') if payload.get('status') in ('assessed', 'partial') and isinstance(inspected, int)
                       else check('Archive contents', 'na', 'Not inspected'))
+    if meta.get('is_image') is True and not metadata_failed:
+        checks.append(check('Location in the photo', 'info', 'Included') if located else check('Location in the photo', 'ok', 'None'))
     row = mapping(inspection.get('row'))
     if all(isinstance(row.get(k), str) for k in ('name', 'state', 'result')) and row['state'] in ('ok', 'warn', 'info', 'na'):
         checks.append(check(row['name'], row['state'], row['result']))

@@ -11,7 +11,7 @@ import { api, plain, stream } from '@/lib/api';
 import { t, upper } from '@/lib/i18n';
 import { getSettings } from '@/lib/settings';
 import { colors, fonts, gradients } from '@/lib/theme';
-import { isolate, track } from '@/lib/direction';
+import { directed, isolate, track } from '@/lib/direction';
 
 type Explanation = {
   headline: string; summary: string;
@@ -71,9 +71,9 @@ function ExplanationView({ data }: { data: Explanation }) {
               const rtl = isRtl(point);
               return (
                 <View key={i} style={{ gap: 2 }}>
-                  <Text style={[ui.body, { writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }]}>{'•  '}{isolate(point)}</Text>
+                  <Text style={[ui.body, { writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }]}>{directed(`•  ${isolate(point)}`, rtl)}</Text>
                   {typeof item === 'object' && item.evidence ? (
-                    <Text style={{ color: colors.faint, fontSize: 13, paddingHorizontal: 16, writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }}>{isolate(String(item.evidence))}</Text>
+                    <Text style={{ color: colors.faint, fontSize: 13, paddingHorizontal: 16, writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }}>{directed(isolate(String(item.evidence)), rtl)}</Text>
                   ) : null}
                 </View>
               );
@@ -102,7 +102,7 @@ export function DirectedText({ text, style }: { text: string; style: any }) {
         const rtl = isRtl(line);
         return (
           <Text key={i} selectable style={[style, { writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }]}>
-            {isolate(line) || ' '}
+            {directed(isolate(line), rtl) || ' '}
           </Text>
         );
       })}

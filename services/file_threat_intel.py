@@ -167,18 +167,14 @@ class FileThreatIntel:
         # ─────────────────────────────────────────────────────────────
         if matched:
             verdict = 'malicious'
-            verdict_icon = '🚨'
         elif not score_known:
             verdict = 'unknown'
-            verdict_icon = '⚠️'
         elif security_score >= 80:
             verdict = 'safe'
-            verdict_icon = '✅'
         else:
             # Local heuristics never confirm a threat (file-evidence-v3); only a
             # MalwareBazaar match does. Unconfirmed indicators request review.
             verdict = 'suspicious'
-            verdict_icon = '⚠️'
         
         missing_checks=list(local_result.get('missing_checks',[]))
         if local_result.get('error') or not score_known:missing_checks.append('Local file analysis unavailable')
@@ -189,7 +185,6 @@ class FileThreatIntel:
             verdict='suspicious'
         elif not matched and (local_result.get('error') or verdict=='safe'):
             verdict='unknown' if missing_checks else 'not_found'
-            verdict_icon='⚠️' if missing_checks else 'ℹ️'
         # ─────────────────────────────────────────────────────────────
         # قائمة التهديدات الموحدة
         # ─────────────────────────────────────────────────────────────
@@ -259,7 +254,9 @@ class FileThreatIntel:
         # النتيجة النهائية
         # ─────────────────────────────────────────────────────────────
         report = {
-            **{key:local_result[key] for key in ('file_size_mb','file_type','hashes','metadata','exiftool_data','iocs','yara','hash_reputation','antivirus','warnings','benign_reasons','is_likely_benign','eicar','disguised_name') if key in local_result},
+            **{key:local_result[key] for key in ('file_size_mb','file_type','hashes','metadata','exiftool_data','iocs','yara','hash_reputation','antivirus','warnings','disguised_name') if key in local_result},
+            # The test file flag only when it is one; the old "likely benign" guess is always false (file-evidence-v7).
+            **({'eicar': True} if local_result.get('eicar') is True else {}),
             'malwarebazaar': mb_result,
             # معلومات أساسية
             'filename': filename,
@@ -271,7 +268,6 @@ class FileThreatIntel:
             'coverage_status': 'partial' if missing_checks else 'completed',
             'missing_checks': list(dict.fromkeys(missing_checks)),
             'scope': 'Available static observations, a hash dataset and an antivirus engine when available; no guarantee of safety.',
-            'verdict_icon': verdict_icon,
             'security_score': security_score,
             
             # التهديدات

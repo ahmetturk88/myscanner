@@ -4,6 +4,8 @@ The web endpoint validates input, charges the quota and queues a job; the
 worker runs the same analyzer and returns either the report or a fixed,
 user-facing message. Exception text never reaches the response.
 """
+import json
+
 from flask import current_app, jsonify
 from flask_login import current_user
 
@@ -16,8 +18,8 @@ UNAVAILABLE = {
     'site': 'Site assessment is temporarily unavailable',
     'subdomain_discovery': 'Discovery temporarily unavailable. Please retry.',
     'subdomain_inspection': 'URL inspection temporarily unavailable. Please retry.',
-    'file_scan': 'File scan is temporarily unavailable. Please retry.',
-    'file_deep': 'File analysis is temporarily unavailable. Please retry.',
+    'file_scan': 'We couldn’t finish checking this file. It wasn’t counted against your checks. Please try again.',
+    'file_deep': 'We couldn’t finish checking this file. It wasn’t counted against your checks. Please try again.',
 }
 INVALID = {
     'site': 'Provide a valid public HTTP or HTTPS URL',
@@ -146,6 +148,9 @@ def run_evidence_job(kind, params, user_id):
         if kind not in RUNNERS:
             return {'status': 'failed', 'user_error': 'Unsupported analysis request.'}
         result = RUNNERS[kind](params, user_id)
+        # A result the task queue can't store would fail after this function, with no refund and
+        # a vague error; failing here reports it, refunds the check and saves nothing (file-evidence-v7).
+        json.dumps(result)
         if isinstance(result, dict):
             from services.saved_reports import save
             save(user_id, kind, result.get('plain'), result=result)  # the history keeps every check, whole

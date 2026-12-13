@@ -2,6 +2,7 @@
 # file_deep_analyzer.py - التحليل العميق الشامل للملفات (النسخة الكاملة المعدلة)
 # =================================================================
 
+import io
 import os
 import hashlib
 import re
@@ -81,6 +82,10 @@ EXECUTABLE_NAMES = {'exe', 'dll', 'scr', 'msi', 'com', 'sys', 'cpl', 'ocx', 'drv
 # Byte patterns and IoC text only mean something in bytes that are not compressed or
 # encoded. In images, media, archives and unidentified binaries they match by chance:
 # 50 MB of random bytes matched six rules (file-evidence-v5).
+# A photo's location, a device's serial number and our own temporary path are never kept (file-evidence-v7).
+GPS_KEY = re.compile(r'^GPS', re.I)
+PRIVATE_METADATA = re.compile(r'^GPS|latitude|longitude|altitude|location|^(city|country|country-?code|state|province|sub-?location)$|serial', re.I)
+SERVER_FILE_FIELDS = {'SourceFile', 'Directory', 'FileName', 'FilePermissions', 'FileModifyDate', 'FileAccessDate', 'FileInodeChangeDate'}
 PATTERN_SCOPE = 'Executables, Office documents and text only; compressed, media and unidentified bytes match these short patterns by chance.'
 
 
@@ -719,47 +724,29 @@ class FileDeepAnalyzer:
             "height": 0,
             "has_exif": False,
             "exif_data": {},
-            "gps_data": {},
-            "has_thumbnail": False,
+            "has_location": False,
             "suspicious": []
         }
         
         try:
-            with tempfile.NamedTemporaryFile(delete=False, suffix='.jpg') as tmp:
-                tmp.write(file_content)
-                tmp_path = tmp.name
-            
-            img = Image.open(tmp_path)
-            result["format"] = img.format
-            result["mode"] = img.mode
-            result["width"] = img.width
-            result["height"] = img.height
-            
-            # استخراج EXIF
-            if hasattr(img, '_getexif') and img._getexif():
-                result["has_exif"] = True
-                exif = img._getexif()
-                for tag_id, value in exif.items():
-                    tag_name = TAGS.get(tag_id, tag_id)
-                    if tag_name == 'GPSInfo':
-                        for gps_tag in value:
-                            gps_name = GPSTAGS.get(gps_tag, gps_tag)
-                            result["gps_data"][gps_name] = value[gps_tag]
-                    else:
-                        # تقييد طول القيمة
+            with Image.open(io.BytesIO(file_content)) as img:
+                result["format"] = img.format
+                result["mode"] = img.mode
+                result["width"] = img.width
+                result["height"] = img.height
+                exif = img.getexif()
+                if exif:
+                    result["has_exif"] = True
+                    # Where the photo was taken is never kept, only that it is there (file-evidence-v7).
+                    gps = exif.get_ifd(0x8825)
+                    result["has_location"] = any(key in gps for key in (2, 4))
+                    for tag_id, value in exif.items():
+                        tag_name = str(TAGS.get(tag_id, tag_id))
+                        if tag_id == 0x8825 or PRIVATE_METADATA.search(tag_name):
+                            continue
                         result["exif_data"][tag_name] = str(value)[:200]
-            
-            # كشف الصور المصغرة المشبوهة
-            if hasattr(img, 'thumbnail') and img.thumbnail:
-                result["has_thumbnail"] = True
-            
-            # كشف الأبعاد غير الطبيعية (قد تكون تمويه)
-            if img.width > 5000 or img.height > 5000:
-                result["suspicious"].append("Unusually large dimensions - possible steganography")
-            
-            os.unlink(tmp_path)
         except Exception as e:
-            result["error"] = str(e)
+            result["error"] = str(e)[:200]
         
         return result
     
@@ -785,9 +772,11 @@ class FileDeepAnalyzer:
             
             if proc.returncode == 0 and proc.stdout:
                 data = json.loads(proc.stdout)
-                if data:
+                if data and isinstance(data[0], dict):
                     result["available"] = True
-                    result["data"] = data[0]
+                    result["has_location"] = any(GPS_KEY.search(str(key)) for key in data[0])
+                    result["data"] = {key: value for key, value in data[0].items()
+                                      if key not in SERVER_FILE_FIELDS and not PRIVATE_METADATA.search(str(key))}
             
             if not result["available"]:
                 result["error"] = "ExifTool metadata unavailable or malformed"
@@ -1097,6 +1086,8 @@ class FileDeepAnalyzer:
 
         # 4. exiftool metadata (اختياري)
         exiftool_data = self.extract_metadata_via_exiftool(file_content, filename) if self.use_exiftool else {}
+        if exiftool_data.get('has_location') is True:
+            metadata['has_location'] = True
         
         # 5. المؤشرات (IoCs)
         # Compressed container bytes and member names are not decoded payload evidence.
@@ -1287,7 +1278,7 @@ class FileDeepAnalyzer:
                 # Two independent signs of a banking trojan in an app (file-evidence-v7): still not "malicious",
                 # which only a malware library, an antivirus or a listed address confirms.
                 verdict='high_risk';verdict_icon='🔴';severity='high';security_score=min(security_score,25)
-        # Links inside the file: address tricks for all, Google Web Risk for the first few (file-evidence-v6).
+        # Links inside the file: address tricks for all, Google Web Risk for the first few (file-evidence-v7).
         from services.file_links import check_links, file_urls
         urls = file_urls(metadata, inspection)
         link_check = check_links(urls) if urls else {'status': 'no_links', 'checked': 0, 'listed': [], 'lookalikes': []}

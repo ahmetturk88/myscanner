@@ -33,6 +33,12 @@ export function isolate(text: string) {
   });
 }
 
+/**
+ * Android sets a line's direction from its first letter and ignores writingDirection, so an Arabic line
+ * that starts with 'YARA' or 'PDF' was laid out left to right. An invisible mark in front fixes it.
+ */
+export const directed = (text: string, rightToLeft: boolean) => (text ? (rightToLeft ? '\u200F' : '\u200E') + text : text);
+
 /** -1 when sideways movement must be reversed (right-to-left), otherwise 1. */
 export const sideways = rtl ? -1 : 1;
 

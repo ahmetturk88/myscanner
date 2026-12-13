@@ -780,6 +780,7 @@ SCRIPTS_TR = {
     'The report could not be deleted. Please try again.': 'Rapor silinemedi. Lütfen tekrar dene.',
     'Reports could not be loaded. Refresh to try again, or check your sign-in session.': 'Raporlar yüklenemedi. Tekrar denemek için sayfayı yenile ya da oturumunu kontrol et.',
     'The analysis status is unavailable. Please retry.': 'Analiz durumu alınamıyor. Tekrar dene.',
+    'We couldn’t finish checking this file. It wasn’t counted against your checks. Please try again.': 'Bu dosyanın kontrolünü tamamlayamadık. Kontrol hakkından düşülmedi. Lütfen tekrar dene.',
     'Analysis failed. Please retry.': 'Analiz başarısız oldu. Tekrar dene.',
     'The analysis returned no report. Please retry.': 'Analiz rapor döndürmedi. Tekrar dene.',
     'The analysis is taking longer than expected. Please check again later.': 'Analiz beklenenden uzun sürüyor. Daha sonra tekrar kontrol et.',

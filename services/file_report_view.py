@@ -17,6 +17,7 @@ VERDICTS = {
     'unknown': ('unknown', 'NOT SURE', 'We couldn’t fully check this file'),
     'not_found': ('safe', 'NO WARNING SIGNS', 'No warning signs found'),
 }
+MEDIA = {'mp3', 'mp4', 'm4a', 'wav', 'ogg', 'flac', 'aac', 'mov', 'avi', 'mkv', 'webm'}
 HIDDEN_CODE = (('has_macros', 'Macros'), ('has_javascript', 'Script'), ('has_actions', 'Auto-run actions'))
 
 
@@ -131,6 +132,7 @@ def plain_file_report(report):
         if isinstance(item, dict) and item.get('level') in ('warn', 'info') and isinstance(item.get('title'), str):
             add(item['level'], item['title'], str(item.get('detail', '')))
     located = meta.get('has_location') is True
+    picture = meta.get('is_image') is True or kind.get('is_image') is True
     if located:  # only that it is there: the place itself is never kept
         add('info', 'The photo shows where it was taken', 'It holds the location where it was taken. Anyone you send the file to can see it.')
     if encrypted:
@@ -187,6 +189,8 @@ def plain_file_report(report):
         summary = 'It isn’t known malware and has no hidden code we could find. We didn’t run it, so this isn’t a guarantee.'
         actions = ['You can open it if you expected it from someone you trust.',
                    'If a document asks you to enable macros or content, don’t.']
+        if picture:  # macros and documents don't apply to a photo
+            actions = ['A normal photo can’t run programs. If a “photo” arrives as .exe, .apk or .html, don’t open it.']
     # Advice that fits the kind of file, whatever the verdict.
     first = {'apk': 'Install apps only from Google Play, never from a link or a message.',
              'archive': 'Install apps only from Google Play, never from a link or a message.' if (inspection.get('row') or {}).get('result') == 'Android app' else None,
@@ -235,12 +239,15 @@ def plain_file_report(report):
         checks.append(check(row['name'], row['state'], row['result']))
     # Compressed, media and unidentified bytes are not searched for links (file-evidence-v5).
     links_skipped = meta.get('ioc_scope') == PATTERN_SCOPE
-    checks.append(check('Links inside', 'bad', 'Known scam site') if listed_links else
-                  check('Links inside', 'warn', 'Look-alike site') if lookalike_links else
-                  check('Links inside', 'warn', 'Dark-web / crypto') if darkweb else
-                  check('Links inside', 'ok', f'{links} checked') if links and link_check.get('status') == 'checked' else
-                  check('Links inside', 'info', f'{links} link' + ('s' if links != 1 else '')) if links else
-                  check('Links inside', 'na', 'Not checked') if links_skipped else check('Links inside', 'ok', 'None'))
+    # A photo, song or video isn't searched for links at all; a grey "not checked" row read like a gap.
+    media = picture or actual in MEDIA
+    if not (media and links_skipped and not (listed_links or lookalike_links or darkweb or links)):
+        checks.append(check('Links inside', 'bad', 'Known scam site') if listed_links else
+                      check('Links inside', 'warn', 'Look-alike site') if lookalike_links else
+                      check('Links inside', 'warn', 'Dark-web / crypto') if darkweb else
+                      check('Links inside', 'ok', f'{links} checked') if links and link_check.get('status') == 'checked' else
+                      check('Links inside', 'info', f'{links} link' + ('s' if links != 1 else '')) if links else
+                      check('Links inside', 'na', 'Not checked') if links_skipped else check('Links inside', 'ok', 'None'))
     shown = name.replace('.', '[.]') if name else 'this file'  # 'invoice.com' must not become a link in a chat
     share = (f'Warning: MyScanner rates the file “{shown}” as dangerous. Don’t open it.' if tone == 'danger'
              else f'MyScanner says “{shown}” is the EICAR antivirus test file. It is harmless.' if eicar

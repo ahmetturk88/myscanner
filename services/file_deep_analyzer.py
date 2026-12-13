@@ -85,6 +85,11 @@ EXECUTABLE_NAMES = {'exe', 'dll', 'scr', 'msi', 'com', 'sys', 'cpl', 'ocx', 'drv
 # A photo's location, a device's serial number and our own temporary path are never kept (file-evidence-v7).
 GPS_KEY = re.compile(r'^GPS', re.I)
 PRIVATE_METADATA = re.compile(r'^GPS|latitude|longitude|altitude|location|^(city|country|country-?code|state|province|sub-?location)$|serial', re.I)
+# A photo keeps only these plain, harmless fields; phone makers add their own fields under names
+# nobody can list ahead of time, so everything else is dropped rather than filtered.
+PHOTO_EXIF_FIELDS = {'Make', 'Model', 'Software', 'DateTime', 'ImageWidth', 'ImageLength'}
+PHOTO_EXIFTOOL_FIELDS = {'Make', 'Model', 'Software', 'DateTimeOriginal', 'CreateDate', 'ModifyDate',
+                         'ImageWidth', 'ImageHeight', 'FileType', 'MIMEType'}
 SERVER_FILE_FIELDS = {'SourceFile', 'Directory', 'FileName', 'FilePermissions', 'FileModifyDate', 'FileAccessDate', 'FileInodeChangeDate'}
 PATTERN_SCOPE = 'Executables, Office documents and text only; compressed, media and unidentified bytes match these short patterns by chance.'
 
@@ -741,10 +746,9 @@ class FileDeepAnalyzer:
                     gps = exif.get_ifd(0x8825)
                     result["has_location"] = any(key in gps for key in (2, 4))
                     for tag_id, value in exif.items():
-                        tag_name = str(TAGS.get(tag_id, tag_id))
-                        if tag_id == 0x8825 or PRIVATE_METADATA.search(tag_name):
-                            continue
-                        result["exif_data"][tag_name] = str(value)[:200]
+                        tag_name = TAGS.get(tag_id)
+                        if tag_name in PHOTO_EXIF_FIELDS and isinstance(value, (str, int, float)):
+                            result["exif_data"][tag_name] = str(value).strip('\x00 ')[:200]
         except Exception as e:
             result["error"] = str(e)[:200]
         
@@ -1088,6 +1092,8 @@ class FileDeepAnalyzer:
         exiftool_data = self.extract_metadata_via_exiftool(file_content, filename) if self.use_exiftool else {}
         if exiftool_data.get('has_location') is True:
             metadata['has_location'] = True
+        if file_type.get("is_image") and isinstance(exiftool_data.get('data'), dict):
+            exiftool_data['data'] = {key: value for key, value in exiftool_data['data'].items() if key in PHOTO_EXIFTOOL_FIELDS}
         
         # 5. المؤشرات (IoCs)
         # Compressed container bytes and member names are not decoded payload evidence.

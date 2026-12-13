@@ -81,6 +81,7 @@ const EXACT: Record<string, [Tone, () => string]> = {
   no_domain: ['risk', () => t('Domain does not exist')],
   not_found: ['safe', () => t('No threat found')],
   clean: ['safe', () => t('No threat found')],
+  unknown: ['unknown', () => t('Unknown')],  // was shown raw, in English, in the history list
   ip_high: ['risk', () => t('Reported for abuse')],
   ip_review: ['review', () => t('Some abuse reports')],
   ip_low: ['safe', () => t('No significant reports')],

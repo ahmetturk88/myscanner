@@ -12,7 +12,9 @@ import { colors, fonts } from '@/lib/theme';
 import { sideways, track } from '@/lib/direction';
 
 // Page markup, images and internal bookkeeping: noise in a phone report, and sometimes megabytes.
-const HIDDEN = /(^|_)(html|base64|screenshot|image|status_url|task_id|csrf|receipt)($|_)|^plain$|^result_html$|^schema_version$|^verdict_icon$|^is_likely_benign$|^benign_reasons$|^recommendations$/i;
+const HIDDEN = /(^|_)(html|base64|screenshot|image|status_url|task_id|csrf|receipt)($|_)|^plain$|^result_html$|^schema_version$|^verdict_icon$|^is_likely_benign$|^benign_reasons$|^recommendations$|^saved_id$|^(lat|lon|latitude|longitude)$/i;
+// The verdict is the big card above; the raw word ('reported', 'not_found') only contradicted it.
+const TOP_HIDDEN = new Set(['verdict']);
 const PAGE = 20;
 const LONG = 280;
 
@@ -65,6 +67,7 @@ const STATUS = new Set(['completed', 'complete', 'partial', 'unavailable', 'unkn
   'harmless', 'malicious', 'suspicious', 'clean', 'safe', 'unsafe', 'failed', 'fail', 'passed', 'pass', 'skipped', 'error', 'pending', 'none',
   'low', 'medium', 'high', 'critical', 'info', 'warning', 'observed', 'blocked', 'assessed', 'enabled', 'disabled', 'expired', 'active',
   'inactive', 'listed', 'unlisted', 'verified', 'unverified', 'timeout', 'success', 'denied', 'allowed', 'open', 'closed', 'secure', 'insecure']);
+const IDENTIFIER = /(^|_)(asn|id|port|year|version|code|serial|number)$/i;
 const STATUS_FIELD = /(^|_)(status|state|verdict|level|risk|result|severity|rating|outcome|classification)$/i;
 
 /** A value as a person would write it: dates, day counts and status words made readable. */
@@ -75,6 +78,7 @@ export function readable(value: Node, key = ''): string {
       if (value < 0) return /until|remaining|left/i.test(key) ? fill('Passed {span} ago', { span: span(-value) }) : fill('{span} ago', { span: span(-value) });
       return value >= 60 ? fill('{n} days ({span})', { n: value.toLocaleString(NUMBER), span: span(value) }) : span(value);
     }
+    if (IDENTIFIER.test(key)) return String(value);  // AS15169, port 8080: names, not amounts
     return value.toLocaleString(NUMBER, { maximumFractionDigits: 2 });
   }
   let text = String(value).replace(EMOJI, '');
@@ -257,7 +261,8 @@ export function Evidence({ data, start = 0, title = t('Full technical evidence')
   useEffect(() => { turn.value = withTiming(open ? 1 : 0, { duration: 260 }); }, [open, turn]);
   const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${(90 + turn.value * 180) * sideways}deg` }] }));
   if (!isObject(data)) return null;
-  const sections = entries(data);
+  const view = Object.fromEntries(Object.entries(data).filter(([k]) => !TOP_HIDDEN.has(k)));
+  const sections = entries(view);
   if (!sections.length) return null;
   const score = evidenceScore(data);
 
@@ -289,7 +294,7 @@ export function Evidence({ data, start = 0, title = t('Full technical evidence')
             <Icon name={copied ? 'check' : 'copy'} size={15} color={copied ? colors.green : colors.cyan} />
             <Text style={{ color: copied ? colors.green : colors.cyan, fontSize: 13, fontFamily: fonts.semibold }}>{copied ? t('Copied as JSON') : t('Copy all as JSON')}</Text>
           </Pressable>
-          <View style={st.ltr}><Tree value={data} depth={-1} /></View>
+          <View style={st.ltr}><Tree value={view} depth={-1} /></View>
         </Animated.View>
       ) : null}
     </Animated.View>

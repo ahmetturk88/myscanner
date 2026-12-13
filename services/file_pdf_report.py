@@ -116,7 +116,9 @@ def generate_file_report(report):
     def page(canvas,document):
         canvas.saveState();canvas.setFillColor(NAVY);canvas.rect(0,0,A4[0],A4[1],fill=1,stroke=0)
         canvas.setStrokeColor(LINE);canvas.line(42,A4[1]-43,A4[0]-42,A4[1]-43);canvas.line(42,38,A4[0]-42,38)
-        canvas.setFont('MSFileBold',8);canvas.setFillColor(CYAN);canvas.drawString(42,A4[1]-30,'MYSCANNER')
+        from services.pdf_report_generator import draw_brand_mark
+        mark=draw_brand_mark(canvas,40,A4[1]-35,16)
+        canvas.setFont('MSFileBold',8);canvas.setFillColor(CYAN);canvas.drawString(60 if mark else 42,A4[1]-30,'MYSCANNER')
         canvas.setFont('MSFile',8);canvas.setFillColor(MUTED);canvas.drawRightString(A4[0]-42,A4[1]-30,'FILE EVIDENCE / STATIC INSPECTION')
         canvas.drawString(42,24,'Generated '+datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'))
         canvas.drawRightString(A4[0]-42,24,'PAGE '+str(document.page));canvas.restoreState()
@@ -141,20 +143,23 @@ def generate_file_report(report):
         for x in range(0,int(w),28):c.line(x,0,x,h-320)
         for y in range(0,int(h-320),28):c.line(0,y,w,y)
         c.setFillColor(CYAN);c.rect(0,h-5,w,5,fill=1,stroke=0);c.rect(0,0,w,4,fill=1,stroke=0)
-        # Vector shield: a crisp brand mark with no external image dependency.
-        cy=h-108
-        path=c.beginPath();path.moveTo(cx,cy+42);path.lineTo(cx+35,cy+29);path.lineTo(cx+35,cy)
-        path.curveTo(cx+35,cy-26,cx+14,cy-39,cx,cy-45)
-        path.curveTo(cx-14,cy-39,cx-35,cy-26,cx-35,cy)
-        path.lineTo(cx-35,cy+29);path.close()
-        c.setFillColor(NAVY);c.setStrokeColor(CYAN);c.setLineWidth(3);c.drawPath(path,fill=1,stroke=1)
-        c.setLineWidth(5);c.setLineCap(1)
-        c.line(cx-14,cy,cx-4,cy-11);c.line(cx-4,cy-11,cx+17,cy+15)
-        font='MSFileBold';size=37
-        first=pdfmetrics.stringWidth('My',font,size);total=pdfmetrics.stringWidth('MyScanner',font,size)
-        c.setFont(font,size);c.setFillColor(WHITE);c.drawString(cx-total/2,h-186,'My')
-        c.setFillColor(CYAN);c.drawString(cx-total/2+first,h-186,'Scanner')
-        text('ADVANCED CYBERSECURITY PLATFORM',h-208,8)
+        # The platform's logo (static/brand), embedded; the drawn shield only if the file is missing.
+        from services.pdf_report_generator import draw_brand_logo
+        font='MSFileBold'
+        if not draw_brand_logo(c,cx,h-70,390):
+            cy=h-108
+            path=c.beginPath();path.moveTo(cx,cy+42);path.lineTo(cx+35,cy+29);path.lineTo(cx+35,cy)
+            path.curveTo(cx+35,cy-26,cx+14,cy-39,cx,cy-45)
+            path.curveTo(cx-14,cy-39,cx-35,cy-26,cx-35,cy)
+            path.lineTo(cx-35,cy+29);path.close()
+            c.setFillColor(NAVY);c.setStrokeColor(CYAN);c.setLineWidth(3);c.drawPath(path,fill=1,stroke=1)
+            c.setLineWidth(5);c.setLineCap(1)
+            c.line(cx-14,cy,cx-4,cy-11);c.line(cx-4,cy-11,cx+17,cy+15)
+            font='MSFileBold';size=37
+            first=pdfmetrics.stringWidth('My',font,size);total=pdfmetrics.stringWidth('MyScanner',font,size)
+            c.setFont(font,size);c.setFillColor(WHITE);c.drawString(cx-total/2,h-186,'My')
+            c.setFillColor(CYAN);c.drawString(cx-total/2+first,h-186,'Scanner')
+            text('ADVANCED CYBERSECURITY PLATFORM',h-208,8)
         c.setStrokeColor(CYAN);c.setLineWidth(2);c.line(cx-40,h-225,cx+40,h-225)
         text('FILE THREAT & EVIDENCE',h-260,20,WHITE,True)
         text('ANALYSIS REPORT',h-285,20,WHITE,True)

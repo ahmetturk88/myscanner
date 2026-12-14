@@ -62,6 +62,11 @@ def check_permission(service_name, cost=1):
                 wrong = mismatch(service_name, data[field]) if field else None
                 if wrong:
                     return jsonify(wrong), 400
+                if service_name == 'ip_check':  # a home-network or reserved address: nothing to look up, nothing charged (#93)
+                    from services.ip_analyzer import not_public
+                    reason = not_public(data[field])
+                    if reason:
+                        return jsonify(error=reason), 400
             failure = reserve_request_quota(service_name, cost)
             if failure is not None:
                 return failure

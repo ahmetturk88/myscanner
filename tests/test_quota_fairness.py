@@ -76,6 +76,16 @@ class QuotaFairnessTests(unittest.TestCase):
             self.assertEqual(self.balance(service), before)
         view.assert_not_called()
 
+    def test_home_network_address_is_explained_and_not_charged(self):
+        view = Mock(return_value=jsonify(ok=True))
+        for address in ('192.168.1.1', '10.0.0.1', '127.0.0.1', 'fe80::1', '0.0.0.0'):
+            before = self.balance('ip_check')
+            response, status = self.call_checked('ip_check', view, {'ip': address})
+            self.assertEqual(status, 400)
+            self.assertIn('can', response.get_json()['error'])
+            self.assertEqual(self.balance('ip_check'), before)
+        view.assert_not_called()
+
     def test_completed_and_rejected_work_is_charged(self):
         self.call_checked('ssl_check', lambda: jsonify(ok=True))
         self.call_checked('ssl_check', lambda: (jsonify(error='bad domain'), 400))

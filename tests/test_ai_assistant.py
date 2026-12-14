@@ -443,6 +443,15 @@ def test_empty_fields_never_reach_the_ai():
 def test_ai_is_told_no_english_tool_names_no_borrowed_claims_and_null_mx():
     """#107: an Arabic answer said "(Link scanner)", credited Cloudflare with DDoS protection and read "0 ." as mail."""
     from services.ai_assistant import SYSTEM_PROMPT
-    assert 'never add its English name in brackets' in SYSTEM_PROMPT
+    assert 'Never quote its English label' in SYSTEM_PROMPT
     assert 'unless the evidence says they apply here' in SYSTEM_PROMPT
     assert 'A null MX record' in SYSTEM_PROMPT
+
+
+def test_ai_is_told_hosting_is_not_registration_and_no_generic_limits():
+    """#109 #110 #112: wikipedia.org's answer quoted ("Domain exists"), said "registered in the Netherlands" and listed
+    "incoming email safety not checked" as a limit."""
+    from services.ai_assistant import SYSTEM_PROMPT
+    assert 'not ("Domain exists")' in SYSTEM_PROMPT
+    assert 'It is not where the domain is registered' in SYSTEM_PROMPT
+    assert 'the safety of incoming email was not checked' in SYSTEM_PROMPT

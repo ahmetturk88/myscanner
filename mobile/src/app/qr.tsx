@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HowItWorks } from '@/components/how';
+import { AboutTool } from '@/components/about';
 import { PlainReport } from '@/components/report';
 import { Icon } from '@/components/icon';
 import { Beam, enter, PressableScale } from '@/components/motion';
@@ -115,7 +115,7 @@ export default function QrScanner() {
           <Button label={t('Choose a photo of the code')} icon="image" kind="secondary" onPress={fromImage} />
           <ErrorText>{error}</ErrorText>
         </Animated.View>
-        <HowItWorks steps={TOOL.steps} />
+        <AboutTool tool="qr" />
       </Screen>
     );
   }

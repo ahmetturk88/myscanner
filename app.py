@@ -541,6 +541,12 @@ def sitemap_xml():
 
 
 @app.context_processor
+def inject_tool_about():
+    from services.tool_about import tool_about
+    return {'tool_about': lambda tool: tool_about(tool, current_language())}
+
+
+@app.context_processor
 def inject_oauth_providers():
     if request.endpoint in ('login', 'register'):
         from services.oauth_login import enabled_providers

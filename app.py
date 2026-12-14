@@ -2627,9 +2627,11 @@ def api_ai_explain(context_id):
     if failure:
         return failure
 
+    evidence = context.evidence
+
     def finish(text):
         from models import AIContext
-        explanation = ai_assistant.parse_explanation(text)
+        explanation = ai_assistant.parse_explanation(text, language, evidence)
         row = db.session.get(AIContext, context_id)
         if row is not None:
             saved = _ai_json(row.explanations, {})

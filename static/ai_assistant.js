@@ -161,7 +161,7 @@
   const DONE_ICON = ['m5 12 5 5 9-10'];
 
   /** A quiet "Copy" pill after an answer; it turns into "Copied" with a tick for two seconds. */
-  function copyButton(text) {
+  function copyButton(text) {  // text, or a function read at the click (headings are translated after render)
     const button = el('button', 'ai-copy');
     const label = el('span', '', 'Copy');
     button.type = 'button';
@@ -169,7 +169,7 @@
     button.append(icon(COPY_ICON), label);
     let timer = null;
     button.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(text); } catch (e) { return; }
+      try { await navigator.clipboard.writeText(typeof text === 'function' ? text() : text); } catch (e) { return; }
       button.classList.add('done');
       button.replaceChildren(icon(DONE_ICON), el('span', '', 'Copied'));
       clearTimeout(timer);
@@ -178,12 +178,14 @@
     return button;
   }
 
-  function explanationText(data) {
+  // Headings as the reader sees them: the page translates the shown h4 ("Why this result" -> "لماذا هذه النتيجة").
+  function explanationText(data, shown) {
     const parts = [data.headline, data.summary].filter(Boolean);
     for (const [key, title] of SECTIONS) {
       const items = Array.isArray(data[key]) ? data[key] : [];
       if (!items.length) continue;
-      parts.push('', title.toUpperCase());
+      const heading = shown && shown.querySelector ? shown.querySelector('.ai-' + key.replace('_', '-') + ' h4') : null;
+      parts.push('', ((heading && heading.textContent.trim()) || title).toUpperCase());
       for (const item of items) parts.push('• ' + (item && typeof item === 'object' ? item.point + (item.evidence ? ' (' + item.evidence + ')' : '') : String(item)));
     }
     return parts.join('\n');
@@ -295,7 +297,7 @@
           renderExplanation(output, parseExplanation(text));
         });
         renderExplanation(output, final.explanation);
-        output.append(copyButton(explanationText(final.explanation)));
+        output.append(copyButton(() => explanationText(final.explanation, output)));
         chat.hidden = false;
         busy(false, final.cached ? 'Saved explanation, not counted again.' : '');
       } catch (error) {

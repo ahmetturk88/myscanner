@@ -1,5 +1,6 @@
 """#97: every tool page explains the tool in the page language, from the same text the app shows."""
 import json
+import re
 from pathlib import Path
 
 import unittest
@@ -81,3 +82,16 @@ class ToolPageAboutTests(unittest.TestCase):
     def test_an_unknown_language_falls_back_to_english(self):
         self.assertEqual(tool_about('ip', 'de')['name'], texts()['ip']['en']['name'])
         self.assertIsNone(tool_about('nothing', 'en'))
+
+
+def test_about_steps_aside_once_a_report_is_shown():
+    """The section shows before a check and hides while a report (plain report, result card, message answer) is on the page."""
+    script = (ROOT / 'static' / 'tool_about.js').read_text(encoding='utf-8')
+    assert """const REPORTS = '.rp[id$="-plain"], #result-card, #mc-simple';""" in script
+    assert 'about.hidden = shown' in script and 'MutationObserver' in script
+    partial = (ROOT / 'templates' / 'partials' / 'tool_about.html').read_text(encoding='utf-8')
+    assert "filename='tool_about.js'" in partial
+    for page in ('site_scanner', 'qr_scanner', 'message_check', 'email_check', 'password_check', 'file_scanner',
+                 'ip_check', 'domain_lookup', 'subdomain_finder', 'ssl_checker'):
+        html = (ROOT / 'templates' / f'{page}.html').read_text(encoding='utf-8')
+        assert re.search(r'id="([a-z]+-plain|mc-simple)"', html), page

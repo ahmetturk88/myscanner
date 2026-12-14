@@ -421,3 +421,11 @@ class GeneralAssistantScopeTests(__import__('unittest').TestCase):
         self.assertIn('Never answer with only an email address or a link.', system)
         self.assertIn('Share it only when the user asks how to contact MyScanner', system)
         self.assertIn('Message Check', system)
+
+
+def test_ai_is_told_no_filler_steps_and_empty_fields_are_not_results():
+    """#96: a clean IP got habits as steps ("keep your antivirus updated") and "no proxy activity" from an empty field."""
+    from services.ai_assistant import SYSTEM_PROMPT
+    assert 'at most two steps' in SYSTEM_PROMPT
+    assert 'A field that is empty, null or absent is not a result' in SYSTEM_PROMPT
+    assert 'list only limits the evidence states' in SYSTEM_PROMPT

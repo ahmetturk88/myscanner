@@ -2,6 +2,13 @@
 text and static/site_i18n.js swaps them. Internal and administrator-only errors stay English."""
 
 API_ERRORS = {
+    # #92: a box given the wrong kind of input
+    'This is an IP address. IP Lookup is the tool for it.': ('Bu bir IP adresi. Bunun için IP Sorgulama aracını kullanın.', 'هذا عنوان IP. الأداة المخصّصة له هي البحث عن IP.'),
+    'This is an email address. Email Checker is the tool for it.': ('Bu bir e-posta adresi. Bunun için E-posta Denetleyici aracını kullanın.', 'هذا عنوان بريد إلكتروني. الأداة المخصّصة له هي فاحص البريد الإلكتروني.'),
+    'This is a link. URL Scanner is the tool for it.': ('Bu bir bağlantı. Bunun için URL Tarayıcı aracını kullanın.', 'هذا رابط. الأداة المخصّصة له هي فاحص الروابط.'),
+    'This is a domain name. Domain Lookup is the tool for it.': ('Bu bir alan adı. Bunun için Alan Adı Sorgulama aracını kullanın.', 'هذا اسم نطاق. الأداة المخصّصة له هي البحث عن نطاق.'),
+    'This looks like a message, not a link. Message Check is the tool for it.': ('Bu bir bağlantı değil, mesaj gibi görünüyor. Bunun için Mesaj Kontrolü aracını kullanın.', 'يبدو هذا رسالة وليس رابطًا. الأداة المخصّصة لها هي فحص الرسائل.'),
+    'This isn’t a valid IP address. Each of the four numbers goes from 0 to 255, like 8.8.8.8.': ('Bu geçerli bir IP adresi değil. Dört sayının her biri 0 ile 255 arasında olur, örneğin 8.8.8.8.', 'هذا ليس عنوان IP صحيحًا. كل رقم من الأرقام الأربعة يكون بين 0 و255، مثل 8.8.8.8.'),
     # sentence: (Turkish, Arabic)
     'Upload request too large.': ('Yükleme isteği çok büyük.', 'طلب الرفع كبير جدًا.'),
     'URL too long': ('Bağlantı çok uzun', 'الرابط طويل جدًا'),

@@ -43,10 +43,10 @@ class QuotaFairnessTests(unittest.TestCase):
         with db.engine.connect() as connection:
             return connection.execute(select(getattr(User, service + '_remaining')).where(User.id == self.uid)).scalar_one()
 
-    def call_checked(self, service, view):
+    def call_checked(self, service, view, body=None):
         from services.permissions import check_permission
         checked = check_permission(service)(view)
-        with self.app.test_request_context('/', method='POST', json={'domain': 'example.com'}):
+        with self.app.test_request_context('/', method='POST', json=body or {'domain': 'example.com'}):
             login_user(db.session.get(User, self.uid))
             return checked()
 
@@ -64,6 +64,17 @@ class QuotaFairnessTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.call_checked('ssl_check', broken)
         self.assertEqual(self.balance('ssl_check'), 15)
+
+    def test_input_for_another_tool_is_neither_run_nor_charged(self):
+        view = Mock(return_value=jsonify(ok=True))
+        for service, body, home in [('ssl_check', {'domain': '8.8.8.8'}, 'ip'), ('ip_check', {'ip': 'example.com'}, 'domain'),
+                                    ('email_check', {'email': 'https://example.com'}, 'url'), ('ip_check', {'ip': '999.1.1.1'}, None)]:
+            before = self.balance(service)
+            response, status = self.call_checked(service, view, body)
+            self.assertEqual(status, 400)
+            self.assertEqual(response.get_json()['wrong_tool']['tool'], home)
+            self.assertEqual(self.balance(service), before)
+        view.assert_not_called()
 
     def test_completed_and_rejected_work_is_charged(self):
         self.call_checked('ssl_check', lambda: jsonify(ok=True))

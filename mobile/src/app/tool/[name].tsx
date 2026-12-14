@@ -15,12 +15,14 @@ import { Accent, ToolBadge, ToolChips } from '@/components/tool-hero';
 import { Button, ErrorText, Field, Muted } from '@/components/ui';
 import { useFinishing, Working } from '@/components/working';
 import { OutsideSites } from '@/components/site-links';
+import { WrongTool } from '@/components/wrong-tool';
 import { api, openPdf, sitePreview, waitForTask } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { notifyIfAway } from '@/lib/notify-done';
 import { t } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
 import { toolByName } from '@/lib/tools';
+import { mismatch } from '@/lib/input-kind';
 
 // Website and email reports come with a signed copy the server turns into a PDF.
 function pdfOf(name: string, result: any) {
@@ -40,13 +42,16 @@ export default function ToolScreen() {
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<ReturnType<typeof mismatch>>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
-  // An email address shared from another app fills the box; never a password field (#86).
+  // An address shared from another app, or sent here from another tool's box, fills the box; it never
+  // starts a check (#86, #92) and never fills a password field.
   useFocusEffect(useCallback(() => {
-    if (typeof fill !== 'string' || name !== 'email') return;
-    setValue(fill.slice(0, 254)); setResult(null); setError(null);
+    if (typeof fill !== 'string') return;
     router.setParams({ fill: undefined });
+    if (toolByName(name)?.field?.secure) return;
+    setValue(fill.slice(0, 254)); setResult(null); setError(null); setWrong(null);
   }, [fill, name]));
 
   if (!tool || !tool.field || !(tool.body || tool.local)) return <Screen back title={t('Tool')}><ErrorText>{t('Unknown tool.')}</ErrorText></Screen>;
@@ -56,6 +61,10 @@ export default function ToolScreen() {
 
   async function run() {
     if (!value.trim()) return;
+    // An IP address in a domain box, a link in the email box... (#92): say which tool, check nothing.
+    const found = field.secure ? null : mismatch(tool!.name, input());
+    setWrong(found);
+    if (found) { setResult(null); setError(null); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); return; }
     setBusy(true); setError(null); setResult(null); setProgress(null);
     try {
       const hints = [user?.username, user?.email?.split('@')[0]].filter((h): h is string => typeof h === 'string');
@@ -79,11 +88,12 @@ export default function ToolScreen() {
       largeTitle={<Accent text={tool.heading} accent={tool.accent} />} subtitle={tool.menu}>
       <ToolChips tool={tool} />
       <Animated.View entering={enter(2)} style={{ gap: 14, padding: 18, borderRadius: 24, borderWidth: 1, borderColor: colors.line, backgroundColor: 'rgba(14,24,37,.9)' }}>
-        <Field label={field.label} value={value} onChangeText={setValue} placeholder={field.placeholder}
+        <Field label={field.label} value={value} onChangeText={(v) => { setValue(v); setWrong(null); }} placeholder={field.placeholder}
           secureTextEntry={field.secure} autoCapitalize="none" autoCorrect={false} keyboardType={field.keyboard ?? 'default'}
           onSubmitEditing={run} returnKeyType="go" editable={!busy} />
         <Button label={tool.action ?? t('Analyze')} arrow="→" onPress={run} busy={busy} disabled={!value.trim()} />
         {field.secure ? <Muted>{t('Checked on this phone. Only the first five characters of its hash go to Have I Been Pwned for the leak check; MyScanner receives only the results.')}</Muted> : null}
+        {wrong ? <WrongTool home={wrong.home} value={value} /> : null}
         <ErrorText>{error}</ErrorText>
       </Animated.View>
       {busy ? <Working steps={steps()} status={progress} every={3500} finishing={finishing} onFinished={onFinished} /> : null}

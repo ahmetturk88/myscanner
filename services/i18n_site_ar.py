@@ -2356,6 +2356,12 @@ SITE_AR = {
     'COMPLETED': 'مكتمل',
     'PARTIAL': 'جزئي',
     'N/A': 'غير متاح',
+    # #92: a box given the wrong kind of input
+    'Open IP Lookup': 'افتح البحث عن IP',
+    'Open Email Checker': 'افتح فاحص البريد الإلكتروني',
+    'Open URL Scanner': 'افتح فاحص الروابط',
+    'Open Domain Lookup': 'افتح البحث عن نطاق',
+    'Open Message Check': 'افتح فحص الرسائل',
 }
 
 # Sentences with numbers, dates or names in them: (pattern, replacement).

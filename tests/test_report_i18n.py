@@ -459,9 +459,15 @@ class MobileApiLanguageTests(unittest.TestCase):
         self.assertEqual(response.json['error'], '1-128 karakterlik bir şifre girin')
         self.assertEqual(int(response.headers['Content-Length']), len(response.get_data()))
         arabic = self.client.post('/api/mobile/v1/tools/url', headers={**self.auth(token), 'Accept-Language': 'ar'},
-                                  json={'url': 'hello there'})
+                                  json={'url': 'not-a-link'})
         self.assertEqual(arabic.status_code, 400)
         self.assertTrue(arabic.json['error'].startswith('اكتب رابطًا عامًا يبدأ بـ http أو https'))
+        # #92: words in the link box belong to the message check, said in the reader's language.
+        words = self.client.post('/api/mobile/v1/tools/url', headers={**self.auth(token), 'Accept-Language': 'ar'},
+                                 json={'url': 'hello there'})
+        self.assertEqual(words.status_code, 400)
+        self.assertEqual(words.json['error'], 'يبدو هذا رسالة وليس رابطًا. الأداة المخصّصة لها هي فحص الرسائل.')
+        self.assertEqual(words.json['wrong_tool']['tool'], 'message')
         english = self.client.post('/api/mobile/v1/tools/password', headers=self.auth(token), json={'password': ''})
         self.assertEqual(english.json['error'], 'Provide a password of 1-128 characters')
 

@@ -712,7 +712,12 @@ def dashboard():
         url = request.form.get('url', '').strip()
         if not url:
             return redirect(url_for('dashboard'))
-        
+        from services.input_kind import mismatch
+        wrong = mismatch('url', url)
+        if wrong:  # #92: a bare IP address, an email address or a message belongs to another tool
+            flash(wrong['error'], 'warning')
+            return redirect(url_for('dashboard'))
+
         from services.safe_http import accept_scan_url
         from services.url_tricks import unmask
         try:

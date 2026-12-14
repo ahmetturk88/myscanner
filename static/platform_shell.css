@@ -76,3 +76,7 @@
 /* Phone header: brand, actions and the menu button always fit on one row. */
 @media(max-width:600px){.shell-nav{gap:8px;padding:0 12px}.shell-brand{gap:8px;min-width:0;flex-shrink:1}.shell-brand img{width:34px;height:34px}.shell-brand>span{font-size:18px;white-space:nowrap}.shell-brand small{display:none}.shell-account{gap:6px;flex-shrink:0}.shell-login{white-space:nowrap;padding:9px 12px;font-size:13px}.shell-scan{padding:9px}.shell-menu summary{padding:3px;gap:0}.shell-menu .shell-caret{display:none}.shell-avatar{width:30px;height:30px}.shell-mobile-toggle{flex-shrink:0;width:38px;height:38px}.shell-menu-panel{position:fixed;top:78px;right:12px;left:12px;width:auto}}
 @media(max-width:360px){.shell-brand>span{font-size:16px}.shell-login{padding:8px 10px}}
+
+/* A box given the wrong kind of input (#92): what it is, and the tool it belongs to. */
+.tool-mismatch{margin:10px 0 0;padding:11px 14px;border-radius:12px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#fde68a;font-size:14px;line-height:1.55}
+.tool-mismatch-go{display:inline-block;margin-inline-start:4px;color:#7dd3fc;font-weight:600;text-decoration:underline;text-underline-offset:3px}

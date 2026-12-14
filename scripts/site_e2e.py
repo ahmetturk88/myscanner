@@ -459,6 +459,27 @@ def invalid_input(page, base, path, field, submit, lang, r):
             f'api {answers} english {left[:3]!r}')
 
 
+def wrong_tool(page, base, path, field, submit, value, home, r):
+    """#92: input for another tool is not sent; the box says so in Arabic and links to that tool, filled in, started by nobody."""
+    sent = []
+    listener = lambda request: '/api/' in request.url and request.method == 'POST' and sent.append(request.url)
+    page.on('request', listener)
+    page.goto(base + with_lang(path, 'ar'))
+    page.fill(field, value)
+    page.click(submit)
+    page.wait_for_timeout(600)
+    note = page.locator('.tool-mismatch')
+    text = note.inner_text() if note.count() else ''
+    href = note.locator('a').get_attribute('href') if note.count() else ''
+    on_page = page.url.split('?')[0].endswith(path)
+    page.goto(base + href) if href else None
+    filled = page.input_value('[data-tool-box]') if href else ''
+    page.wait_for_timeout(400)
+    page.remove_listener('request', listener)
+    r.check(f'tool {path} wrong-tool [ar]', on_page and bool(text) and not leftovers('ar', [text]) and (href or '').startswith(home + '?q=')
+            and filled == value and not sent, f'note {text[:80]!r} href {href!r} filled {filled!r} posted {sent[:2]}')
+
+
 def tool_flows(page, base, r):
     """Each tool with input that needs no network: its answer shows, in the visitor's language, without errors."""
     # Password check runs in the browser: only a summary (length, strength, leak count) goes to our server, never the password.
@@ -481,6 +502,16 @@ def tool_flows(page, base, r):
                 invalid_input(page, base, path, field, submit, lang, r)
             except Exception as error:
                 r.check(f'tool {path} invalid-input [{lang}]', False, f'{type(error).__name__}: {str(error)[:160]}')
+
+    for path, field, submit, value, home in [('/', '#url-input', '#home-scan-form button[type=submit]', '1.1.1.1', '/ip-check'),
+                                             ('/ip-check', '#ip-input', '#check-btn', 'example.com', '/domain-lookup'),
+                                             ('/email-check', '#email-input', '#check-btn', 'https://example.com', '/'),
+                                             ('/domain-lookup', '#domain-input', '#check-btn', 'name@example.com', '/email-check'),
+                                             ('/ssl-checker', '#ssl-target', '#ssl-submit', '8.8.8.8', '/ip-check')]:
+        try:
+            wrong_tool(page, base, path, field, submit, value, home, r)
+        except Exception as error:
+            r.check(f'tool {path} wrong-tool [ar]', False, f'{type(error).__name__}: {str(error)[:160]}')
 
     with tempfile.TemporaryDirectory() as folder:
         sample = os.path.join(folder, 'notes.txt')

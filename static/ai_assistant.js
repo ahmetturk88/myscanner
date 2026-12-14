@@ -14,12 +14,12 @@
   // Addresses, IPs and signed numbers stay left to right as one piece inside an Arabic sentence, so
   // '2001:4860:4860::8888' never shows as '8888::2001:4860:4860'. Same pattern as the app
   // (mobile/src/lib/direction.ts); cases in tests/bidi_cases.json. Only what is shown changes, never what is copied.
-  const ADDRESS = /(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:\/\d{1,3})?(?![\w:])|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?(?![\w])|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?|(?<![\w.-])-\d+(?:\.\d+)?/gi;
+  const ADDRESS = /\((?=[^()؀-ۿ]*[a-z0-9])[^()؀-ۿ⁦-⁩]+\)|(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:\/\d{1,3})?(?![\w:])|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?(?![\w])|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?|(?<![\w.-])-\d+(?:\.\d+)?/gi;
   const TRAILING = /[.,;:!?)»"'’،؛؟]+$/;
 
   function isolate(text) {
     return String(text).replace(ADDRESS, (match) => {
-      const trail = (match.match(TRAILING) || [''])[0];
+      const trail = match.startsWith('(') ? '' : (match.match(TRAILING) || [''])[0];
       const core = trail ? match.slice(0, -trail.length) : match;
       return core ? '\u2066' + core + '\u2069' + trail : match;
     });

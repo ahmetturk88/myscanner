@@ -4,6 +4,7 @@ The domain tool reads registration (RDAP or WHOIS), DNS records and the threat l
 URLhaus, Google Web Risk, and what the name itself shows, by the link scanner's rules); it never opens the website.
 The summary says so, points to the link scanner for the site itself, and never turns missing data into a reassurance.
 """
+from services.country_names import english
 from services.url_assessment import mapping
 from services.url_report_view import ADDRESS, LISTED, LOOK_ALIKE, REASONS, age_text, tally, whole
 
@@ -37,7 +38,10 @@ def plain_domain_report(result):
     records = [r for r in result.get('dns') or [] if isinstance(r, dict)]
     kinds = {r.get('type') for r in records}
     has_site = bool(kinds & {'A', 'AAAA', 'CNAME'})
-    has_mail = 'MX' in kinds
+    mail_hosts = [str(r.get('value') or '').split()[-1:] for r in records if r.get('type') == 'MX']
+    # A null MX ("0 .", RFC 7505) says the domain accepts no email at all; it is not a mail server.
+    null_mx = bool(mail_hosts) and all(h in ([], ['.']) for h in mail_hosts)
+    has_mail = bool(mail_hosts) and not null_mx
     multiple_spf = mapping(result.get('spf_observation')).get('status') == 'multiple_records'
     registrar = result.get('registrar') if isinstance(result.get('registrar'), str) else ''
     registrar = registrar[:60]
@@ -152,7 +156,7 @@ def plain_domain_report(result):
             else check('Registration status', 'ok', 'Active') if registered else check('Registration status', 'na', 'Not checked'),
             check('Expires', 'info' if expiry < 30 else 'ok', f'in {age_text(expiry)}') if expiry is not None and expiry >= 0 else check('Expires', 'na', 'Unknown'),
             check('Website address', 'info', 'Yes' if has_site else 'None'),
-            check('Mail servers', 'info', 'Yes' if has_mail else 'None'),
+            check('Receives email', 'info', 'Yes' if has_mail else 'No' if null_mx else 'No mail server'),
         ]
         if registrar:
             checks.append(check('Registrar', 'info', registrar))
@@ -168,7 +172,7 @@ def plain_domain_report(result):
                       else check('Name', 'ok', 'Normal'))
         hosting = mapping(result.get('hosting'))
         host_org = hosting.get('org') if isinstance(hosting.get('org'), str) else ''
-        host_country = hosting.get('country') if isinstance(hosting.get('country'), str) else ''
+        host_country = english(hosting.get('country_code'), hosting.get('country') if isinstance(hosting.get('country'), str) else '')
         if host_org:
             checks.append(check('Hosting company', 'info', host_org[:60]))
         if host_country:

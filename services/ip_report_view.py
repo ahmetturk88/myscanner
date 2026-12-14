@@ -5,6 +5,7 @@ criminal networks, USOM, URLhaus, Tor exits; services/ip_lists.py), AbuseIPDB's 
 reports and the network metadata the lookup returned. An IP is often shared,
 so reports describe the address, not one person.
 """
+from services.country_names import english
 from services.url_assessment import mapping
 from services.url_report_view import tally
 
@@ -49,7 +50,7 @@ def plain_ip_report(result):
     usage = text(reputation.get('usage_type'))
     owner = text(result.get('org')) or text(result.get('isp'))
     asn = number(result.get('asn'))
-    country = text(result.get('country'), 60)
+    country = text(english(result.get('country_code'), result.get('country')), 60)  # one English name per country, so it translates
     ip = text(result.get('ip'), 64)
     hosting = 'hosting' in usage.lower() or 'data center' in usage.lower() or result.get('is_hosting') is True
     lists = mapping(result.get('lists'))

@@ -73,7 +73,7 @@
     const checks = objects(plain.checks).map(c => {
       const state = STATES.includes(c.state) ? c.state : 'na';
       const note = typeof c.note === 'string' && c.note ? `<small class="rp-cnote">${esc(c.note)}</small>` : '';
-      return `<li>${icon(state, 20)}<span class="rp-cn">${esc(c.name)}${note}</span><span class="rp-cr rp-${state}">${esc(c.result)}</span></li>`;
+      return `<li>${icon(state, 20)}<span class="rp-cn">${esc(c.name)}${note}</span><span class="rp-cr rp-${state}"><bdi>${esc(c.result)}</bdi></span></li>`;
     }).join('');
     const again = opts.again && /^\/[A-Za-z0-9/_-]*$/.test(opts.again.href || '') ? opts.again : {href: '/dashboard', label: 'Start a new scan'};
     const share = (cls, label) => `<button type="button" class="rp-btn ${cls}" data-rp-share>${SHARE}${esc(label)}</button>`;

@@ -1327,6 +1327,7 @@ AR = {
     'Run by {owner}': 'يديره {owner}',
     'Network AS{asn} in {country}. The location is approximate and never points to a person.': 'الشبكة AS{asn} في {country}. الموقع تقريبي ولا يشير أبدًا إلى شخص.',
     'Network AS{asn}. The location is approximate and never points to a person.': 'الشبكة AS{asn}. الموقع تقريبي ولا يشير أبدًا إلى شخص.',
+    '{country} (DB-IP)': '{country} (DB-IP)',
     'Network owner in {country}. The location is approximate and never points to a person.': 'مالك الشبكة في {country}. الموقع تقريبي ولا يشير أبدًا إلى شخص.',
     'Network owner. The location is approximate and never points to a person.': 'مالك الشبكة. الموقع تقريبي ولا يشير أبدًا إلى شخص.',
     'Many people reported it for attacks, spam or scams in the last 90 days.': 'أبلغ عنه كثير من الناس بسبب هجمات أو بريد مزعج أو احتيال في آخر 90 يومًا.',

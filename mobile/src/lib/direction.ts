@@ -34,6 +34,9 @@ export function isolate(text: string) {
   });
 }
 
+/** A short value (a company, a yes/no) keeps its own direction: 'Cloudflare, Inc.' never shows as '.Cloudflare, Inc'. */
+export const own = (text: string) => (rtl && text ? `\u2068${text}\u2069` : text);
+
 /**
  * Android sets a line's direction from its first letter and ignores writingDirection, so an Arabic line
  * that starts with 'YARA' or 'PDF' was laid out left to right. An invisible mark in front fixes it.

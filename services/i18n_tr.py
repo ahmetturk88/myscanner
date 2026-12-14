@@ -1600,6 +1600,7 @@ TR = {
     'Network AS{asn} in {country}. The location is approximate and never points to a person.':
         'Ağ: AS{asn}, konum: {country}. Konum yaklaşıktır ve asla bir kişiyi göstermez.',
     'Network AS{asn}. The location is approximate and never points to a person.': 'Ağ: AS{asn}. Konum yaklaşıktır ve asla bir kişiyi göstermez.',
+    '{country} (DB-IP)': '{country} (DB-IP)',
     'Network owner in {country}. The location is approximate and never points to a person.':
         'Ağ sahibinin konumu: {country}. Konum yaklaşıktır ve asla bir kişiyi göstermez.',
     'Network owner. The location is approximate and never points to a person.': 'Ağ sahibi. Konum yaklaşıktır ve asla bir kişiyi göstermez.',

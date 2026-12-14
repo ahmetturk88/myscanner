@@ -9,6 +9,7 @@ returned unchanged, so a missing entry shows English rather than nothing.
 import copy
 import re
 
+from services.country_names import localise as localise_country
 from services.i18n_ar import AR
 from services.i18n_tr import TR
 
@@ -50,6 +51,8 @@ TEMPLATES = {lang: _templates(catalog) for lang, catalog in CATALOGS.items()}
 
 
 def _value(name, text, lang, depth):
+    if name == 'country':
+        return localise_country(text, lang)
     if name in VERBATIM:
         return text
     return translate(text, lang, depth + 1)
@@ -103,6 +106,9 @@ def translate(text, lang, _depth=0):
 def _translate(text, catalog, lang, depth):
     if text in catalog:
         return catalog[text]
+    country = localise_country(text, lang)  # "Hosted in: Canada" -> "كندا"
+    if country != text:
+        return country
     for pattern, _, target in TEMPLATES[lang]:
         match = pattern.fullmatch(text)
         if match:

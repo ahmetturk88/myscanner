@@ -539,7 +539,7 @@ def plain_subdomain_report(result):
     if at_risk and not risky:
         reasons.append(reason('warn', 'A subdomain may be open to takeover',
                               f'{at_risk} name' + (' points' if at_risk == 1 else 's point') + ' to a hosting service where nothing is set up any more. '
-                              'To protect the owner we don’t name it here; the owner sees it here after verifying the domain in İşletme.'))
+                              'To protect the owner we don’t name it here; the owner sees it here after verifying the domain in MyScanner Business.'))
     if invalid:
         reasons.append(reason('info', 'Certificates that don’t verify', f'{names(invalid)}: fine if these aren’t websites (mail, VPN); if people open them in a browser, they get a security warning.'))
     if expiring:
@@ -561,7 +561,7 @@ def plain_subdomain_report(result):
     if wildcard:
         actions.insert(0, 'Treat the list with care: the wildcard makes made-up names look real.')
     if at_risk and not risky:
-        actions.insert(0, 'If this is your domain, verify it in İşletme to see which name is at risk.')
+        actions.insert(0, 'If this is your domain, verify it in MyScanner Business to see which name is at risk.')
     if risky:
         actions.insert(0, 'Remove the DNS record of each name at risk, or claim it again at the hosting service, today.')
     if listed:

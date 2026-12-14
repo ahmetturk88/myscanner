@@ -11,7 +11,7 @@ import { lang, t } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
 import { colors, fonts } from '@/lib/theme';
 
-/** MyScanner İşletme, introduced in the app; it is set up and used on the website for now. */
+/** MyScanner Business (İşletme in Turkish), introduced in the app; it is set up and used on the website for now. */
 export default function Business() {
   const [error, setError] = useState<string | null>(null);
   const points: [IconName, string, string][] = [
@@ -25,7 +25,7 @@ export default function Business() {
     openLink(`${SITE}/isletme${lang() === 'tr' ? '?lang=tr' : '?lang=en'}`).catch((e: any) => setError(e?.message ?? null));
   };
   return (
-    <Screen back title="MyScanner İşletme" eyebrow={t('For businesses')} largeTitle={t('Protect your company’s domain.')}
+    <Screen back title={t('MyScanner Business')} eyebrow={t('For businesses')} largeTitle={t('Protect your company’s domain.')}
       subtitle={t('Free early access. You set it up and use it on the website, with the same account.')}>
       {points.map(([icon, title, detail], i) => (
         <Animated.View key={title} entering={enter(i + 1)} style={s.card}>
@@ -37,7 +37,7 @@ export default function Business() {
         </Animated.View>
       ))}
       <Animated.View entering={enter(6)} style={{ gap: 10 }}>
-        <Button label={t('Open MyScanner İşletme')} icon="external" onPress={open} />
+        <Button label={t('Open MyScanner Business')} icon="external" onPress={open} />
         <ErrorText>{error}</ErrorText>
         <Muted>{t('Only domains you prove are yours are checked. The app will manage it too in a later version.')}</Muted>
       </Animated.View>

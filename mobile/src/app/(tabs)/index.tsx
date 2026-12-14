@@ -167,10 +167,10 @@ export default function Home() {
       </View>
 
       <Animated.View entering={enter(4)}>
-        <PressableScale accessibilityLabel="MyScanner İşletme" onPress={() => router.push('/business')} style={s.business}>
+        <PressableScale accessibilityLabel={t('MyScanner Business')} onPress={() => router.push('/business')} style={s.business}>
           <View style={s.quickIcon}><Icon name="shield" size={21} color={colors.cyan} /></View>
           <View style={{ flex: 1, gap: 3 }}>
-            <Text style={{ color: colors.text, fontSize: 16, fontFamily: fonts.bold }}>MyScanner İşletme</Text>
+            <Text style={{ color: colors.text, fontSize: 16, fontFamily: fonts.bold }}>{t('MyScanner Business')}</Text>
             <Text style={{ color: colors.soft, fontSize: 13, lineHeight: 19, fontFamily: fonts.regular }}>{t('For businesses: your domain watched automatically, with alerts. Free early access.')}</Text>
           </View>
           <Icon name="chevron" size={16} color={colors.faint} />

@@ -613,7 +613,6 @@ export const AR: Record<string, string> = {
   "We look for new names that resemble yours and could be used to imitate your company.": "نبحث عن أسماء جديدة تشبه اسمك وقد تُستخدم لانتحال صفة شركتك.",
   "A monthly report": "تقرير شهري",
   "A short report for you and your team, with what changed and what to fix first.": "تقرير قصير لك ولفريقك، بما تغيّر وما يجب إصلاحه أولًا.",
-  "Open MyScanner İşletme": "افتح MyScanner İşletme",
   "Only domains you prove are yours are checked. The app will manage it too in a later version.": "تُفحص فقط النطاقات التي تثبت أنها لك. سيديرها التطبيق أيضًا في نسخة لاحقة.",
   "For businesses: your domain watched automatically, with alerts. Free early access.": "للأعمال: نطاقك تحت المراقبة تلقائيًا، مع تنبيهات. وصول مبكر مجاني.",
   "You copied a link": "نسخت رابطًا",
@@ -689,4 +688,6 @@ export const AR: Record<string, string> = {
   "Open URL Scanner": "افتح فاحص الروابط",
   "Open Domain Lookup": "افتح البحث عن نطاق",
   "Open Message Check": "افتح فحص الرسائل",
+  "MyScanner Business": "MyScanner للأعمال",
+  "Open MyScanner Business": "افتح MyScanner للأعمال",
 };

@@ -612,7 +612,6 @@ export const TR: Record<string, string> = {
   "We look for new names that resemble yours and could be used to imitate your company.": "Seninkine benzeyen ve şirketini taklit etmek için kullanılabilecek yeni adları ararız.",
   "A monthly report": "Aylık rapor",
   "A short report for you and your team, with what changed and what to fix first.": "Sen ve ekibin için neyin değiştiğini ve önce neyin düzeltilmesi gerektiğini gösteren kısa bir rapor.",
-  "Open MyScanner İşletme": "MyScanner İşletme'yi aç",
   "Only domains you prove are yours are checked. The app will manage it too in a later version.": "Yalnızca sana ait olduğunu doğruladığın alan adları kontrol edilir. İlerleyen bir sürümde uygulamadan da yönetilebilecek.",
   "For businesses: your domain watched automatically, with alerts. Free early access.": "İşletmeler için: alan adın otomatik olarak izlenir, uyarılar gelir. Ücretsiz erken erişim.",
   "You copied a link": "Bir bağlantı kopyaladın",
@@ -688,4 +687,6 @@ export const TR: Record<string, string> = {
   "Open URL Scanner": "URL Tarayıcı’yı aç",
   "Open Domain Lookup": "Alan Adı Sorgulama’yı aç",
   "Open Message Check": "Mesaj Kontrolü’nü aç",
+  "MyScanner Business": "MyScanner İşletme",
+  "Open MyScanner Business": "MyScanner İşletme'yi aç",
 };

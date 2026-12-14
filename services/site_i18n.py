@@ -126,23 +126,62 @@ def _translate_tag(tag, catalog, lang):
     return _ATTRIBUTE.sub(swap, tag)
 
 
+_TAG_NAME = re.compile(r'<(/?)([a-zA-Z][a-zA-Z0-9-]*)')
+_TRANSLATE = re.compile(r'\stranslate="(yes|no)"', re.I)
+_CONTROLS = ('button', 'input', 'select')
+_VOID = ('area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr')
+
+
+def _track_region(tag, regions):
+    """Keep the stack of translate="yes|no" blocks up to date for one tag."""
+    found = _TAG_NAME.match(tag)
+    if not found:
+        return
+    closing, name = found.group(1), found.group(2).lower()
+    if closing:
+        if regions and regions[-1][0] == name:
+            regions[-1][2] -= 1
+            if regions[-1][2] == 0:
+                regions.pop()
+        return
+    flag = _TRANSLATE.search(tag)
+    void = name in _VOID or tag.endswith('/>')
+    if name in _CONTROLS and regions and not regions[-1][1]:
+        regions.append([name, True, 0 if void else 1])  # a void tag's entry only covers itself
+    elif flag:
+        regions.append([name, flag.group(1).lower() == 'yes', 0 if void else 1])
+    elif regions and regions[-1][0] == name and not void:
+        regions[-1][2] += 1
+
+
 def translate_html(page, lang):
     catalog = _catalogs().get(lang)
     if not catalog:
         return page
     out = []
+    # translate="no" keeps a block as written (the technical evidence stays English); the page's own
+    # controls inside it (buttons, boxes) and translate="yes" follow the page language again.
+    regions = []  # [tag name, translated?, open count]
     for part in _PARTS.split(page):
         if not part:
             continue
         if part.startswith('<'):
             low = part[:9].lower()
-            if low.startswith('<textarea'):  # translate the placeholder, never what is typed inside
+            if low.startswith(('<script', '<style', '<!--')):
+                out.append(part)
+                continue
+            _track_region(part, regions)
+            if regions and not regions[-1][1]:
+                out.append(part)
+            elif low.startswith('<textarea'):  # translate the placeholder, never what is typed inside
                 end = part.index('>') + 1
                 out.append(_translate_tag(part[:end], catalog, lang) + part[end:])
-            elif low.startswith(('<script', '<style', '<!--')):
-                out.append(part)
             else:
                 out.append(_translate_tag(part, catalog, lang))
+            if regions and regions[-1][2] == 0:
+                regions.pop()
+        elif regions and not regions[-1][1]:
+            out.append(part)
         else:
             out.append(_translate_text(part, catalog, lang))
     result = ''.join(out)

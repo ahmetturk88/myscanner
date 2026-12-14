@@ -52,9 +52,15 @@
     return null;
   }
 
+  // Buttons and boxes are the page's own controls: they follow the page language even inside
+  // translate="no" (the technical evidence stays English, its Copy and Export buttons do not).
+  const CONTROLS = new Set(['BUTTON', 'INPUT', 'SELECT']);
+
   function skipped(element) {
     for (let node = element; node && node !== document.body; node = node.parentElement) {
-      if (SKIP.has(node.tagName) || node.getAttribute('translate') === 'no') return true;
+      const flag = node.getAttribute('translate');
+      if (flag === 'yes' || CONTROLS.has(node.tagName)) return false;
+      if (SKIP.has(node.tagName) || flag === 'no') return true;
     }
     return false;
   }
@@ -72,6 +78,7 @@
 
   function translateAttributes(element) {
     if (SKIP.has(element.tagName) && element.tagName !== 'INPUT' && element.tagName !== 'TEXTAREA') return;
+    if (element.tagName !== 'TEXTAREA' && skipped(element)) return;
     for (const name of ATTRIBUTES) {
       const value = element.getAttribute(name);
       if (!value) continue;

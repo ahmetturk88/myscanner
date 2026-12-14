@@ -56,7 +56,7 @@
     <div class="fw-report-toolbar"><span class="fw-eyebrow">02 / YOUR EVIDENCE REPORT</span><div><button class="fw-button fw-button-primary" id="export-pdf" type="button" disabled>Download PDF</button><button class="fw-button fw-button-quiet" id="export-json" type="button">Export JSON</button><button class="fw-button fw-button-quiet" id="copy-report" type="button">Copy summary</button><button class="fw-button fw-button-quiet" id="print-report" type="button">Print</button><button class="fw-button fw-button-light" id="new-scan" type="button">New scan ↗</button></div></div>
     <div id="file-plain" class="rp fw-plain" hidden></div>
     <details class="rp-tech" id="file-tech">
-    <summary><span><strong>Full technical evidence</strong><small>Fingerprints, metadata, indicators, every source’s result and the score breakdown, for experts.</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <summary><span><strong>Full technical evidence</strong><small>Fingerprints, metadata, indicators, every source’s result and the score breakdown, for experts.</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="rp-tech-body" translate="no" lang="en" dir="ltr">
     <div class="fw-tech-body">
     <div class="fw-assessment" id="verdict-banner"><div><span class="fw-eyebrow">ASSESSMENT</span><h2 id="report-title" tabindex="-1"></h2><p id="verdict-description"></p><div class="fw-assessment-tags"><span id="coverage-badge"></span><span>Static inspection · No execution</span></div></div><div class="fw-score"><span id="score-caption">LOCAL HEURISTIC INDEX</span><div><strong id="score-num">—</strong><span id="score-unit" hidden>/100</span></div><div class="fw-score-track"><span id="score-fill"></span></div><p id="score-note"></p></div></div>
     <div class="fw-report-identity" id="report-identity"></div>
@@ -68,12 +68,12 @@
     <div id="deep-analysis-container" class="fw-evidence"></div><p id="evidence-empty" class="fw-empty" hidden>No report sections match your search.</p>
     <p class="fw-report-footnote">A hash match is specific evidence. No dataset match, a high local index or an absence of extracted indicators does not establish that a file is safe to open.</p>
     </div>
-    </details>
+    </div></details>
   </section>
   <div class="fw-feedback" id="file-feedback" role="status" aria-live="polite"></div>
 {% with about_tool = 'file' %}{% include 'partials/tool_about.html' %}{% endwith %}
 </div>
 <script src="{{ url_for('static', filename='plain_report.js', v='20261212-3') }}" defer></script><script src="{{ url_for('static', filename='saved_view.js', v='20261129-1') }}" defer></script>
-<script src="{{ url_for('static', filename='file_workspace.js', v='20261129-2') }}" defer></script>
+<script src="{{ url_for('static', filename='file_workspace.js', v='20261214-1') }}" defer></script>
 {% endblock %}
 

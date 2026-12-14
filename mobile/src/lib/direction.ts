@@ -16,8 +16,9 @@ export const rtl = I18nManager.isRTL;
 /** Letter spacing for Latin text only: Android measures spaced Arabic wrongly and breaks a heading that fits. */
 export const track = (value: number) => (rtl ? 0 : value);
 
-// Web addresses, defanged ones ('hxxps://example[.]com') and host names inside a sentence.
-const ADDRESS = /(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?/gi;
+// Web addresses, defanged ones ('hxxps://example[.]com'), host names, IP addresses and signed numbers inside a
+// sentence. The website's AI answers use the same pattern (static/ai_assistant.js; cases in tests/bidi_cases.json).
+const ADDRESS = /(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:\/\d{1,3})?(?![\w:])|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?(?![\w])|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?|(?<![\w.-])-\d+(?:\.\d+)?/gi;
 const TRAILING = /[.,;:!?)»"'’،؛؟]+$/;
 
 /**

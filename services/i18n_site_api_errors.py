@@ -2,6 +2,9 @@
 text and static/site_i18n.js swaps them. Internal and administrator-only errors stay English."""
 
 API_ERRORS = {
+    # #93: an address no public source knows
+    'This is a private address inside a local network, like a home router or a device on your Wi-Fi. Nothing online can look it up. To see what it is, open your router’s list of connected devices.': ('Bu, ev modemi veya Wi-Fi’nize bağlı bir cihaz gibi yerel ağ içindeki özel bir adres. İnternetteki hiçbir kaynak onu sorgulayamaz. Ne olduğunu görmek için modeminizin bağlı cihazlar listesini açın.', 'هذا عنوان خاص داخل شبكة محلية، مثل راوتر المنزل أو جهاز متصل بشبكة Wi-Fi لديك. لا يمكن لأي مصدر على الإنترنت البحث عنه. لمعرفة ما هو، افتح قائمة الأجهزة المتصلة في الراوتر.'),
+    'This address is reserved and isn’t used on the public internet, so it can’t be looked up.': ('Bu adres ayrılmış ve herkese açık internette kullanılmıyor, bu yüzden sorgulanamaz.', 'هذا العنوان محجوز ولا يُستخدم على الإنترنت العام، لذلك لا يمكن البحث عنه.'),
     # #92: a box given the wrong kind of input
     'This is an IP address. IP Lookup is the tool for it.': ('Bu bir IP adresi. Bunun için IP Sorgulama aracını kullanın.', 'هذا عنوان IP. الأداة المخصّصة له هي البحث عن IP.'),
     'This is an email address. Email Checker is the tool for it.': ('Bu bir e-posta adresi. Bunun için E-posta Denetleyici aracını kullanın.', 'هذا عنوان بريد إلكتروني. الأداة المخصّصة له هي فاحص البريد الإلكتروني.'),

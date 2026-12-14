@@ -60,6 +60,21 @@ PRIVATE_ADDRESS = ('This is a private address inside a local network, like a hom
                    'Nothing online can look it up. To see what it is, open your router’s list of connected devices.')
 
 
+RESERVED_ADDRESS = 'This address is reserved and isn’t used on the public internet, so it can’t be looked up.'
+
+
+def not_public(ip):
+    """Why a valid address can't be looked up (a home-network or reserved address exists in millions of places at
+    once, so no public source knows it), or None. Asked before the daily allowance is charged (#93)."""
+    try:
+        address = ipaddress.ip_address(ip.strip().strip('[]'))
+    except (ValueError, TypeError, AttributeError):
+        return None
+    if _public_address(str(address)):
+        return None
+    return PRIVATE_ADDRESS if address.is_private or address.is_loopback or address.is_link_local else RESERVED_ADDRESS
+
+
 class IPAnalyzer:
     def __init__(self):
         self.deadline = time.monotonic() + 25
@@ -143,12 +158,9 @@ class IPAnalyzer:
                 ip = str(address)
             except (ValueError, TypeError):
                 return {'error':'A public IPv4 or IPv6 address is required','verdict':'unknown'}
-            if not _public_address(ip):
-                # A home-network or reserved address exists in millions of places at once, so no
-                # public source knows it; say what it is instead of a bare validation error.
-                return {'error':(PRIVATE_ADDRESS if address.is_private or address.is_loopback or address.is_link_local
-                                 else 'This address is reserved and isn’t used on the public internet, so it can’t be looked up.'),
-                        'verdict':'unknown'}
+            reason = not_public(ip)
+            if reason:
+                return {'error':reason,'verdict':'unknown'}
             result = {'schema_version':2,'ip':ip,'ip_version':address.version,'verdict':'unknown','is_proxy':None,'is_hosting':None,'is_mobile':None,'blacklist_count':None,'blacklist_results':[], 'scope':'Network metadata, local copies of public blocklists and AbuseIPDB community reports; no port scan, target connection, malware execution or safety guarantee.'}
             result.update(self._get_ip_info(ip))
             reputation = self._check_abuseipdb(ip, abuseipdb_api_key) if abuseipdb_api_key else {'status':'not_configured','source':'AbuseIPDB','reason':'api_key_not_configured'}

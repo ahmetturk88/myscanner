@@ -455,3 +455,39 @@ def test_ai_is_told_hosting_is_not_registration_and_no_generic_limits():
     assert 'not ("Domain exists")' in SYSTEM_PROMPT
     assert 'It is not where the domain is registered' in SYSTEM_PROMPT
     assert 'the safety of incoming email was not checked' in SYSTEM_PROMPT
+
+
+def test_safe_report_keeps_two_steps_and_arabic_loses_english_labels():
+    """#114: the wikipedia.org answer had five steps, "(link scanner)", (فحص "Domain exists") and "(dnssec: false)"."""
+    evidence = json.dumps({'plain': {'label': 'NO WARNING SIGNS', 'tone': 'safe', 'headline': 'x',
+                                     'checks': [{'name': 'Domain exists', 'state': 'ok', 'result': 'Yes'}]}})
+    raw = '\n'.join(['HEADLINE: لا توجد إشارات تحذير', 'SUMMARY: النطاق مسجل منذ 25 سنة لدى (MarkMonitor).',
+                     'WHY THIS RESULT:', '- النطاق موجود | فحص وجود النطاق (فحص "Domain exists")',
+                     'WHAT TO DO NOW:', '- استخدم فحص الروابط (link scanner) للتحقق.', '- لا تدخل بيانات حساسة.',
+                     '- راقب الرسائل.', '- احفظ التقرير.',
+                     'NOT CONFIRMED:', 'TECHNICAL NOTES:', '- DNSSEC غير مفعل (dnssec: false).', '- السجلات (A, AAAA, MX) تعمل.'])
+    result = ai_assistant.parse_explanation(raw, 'ar', evidence)
+    assert result['next_steps'] == ['استخدم فحص الروابط للتحقق.', 'لا تدخل بيانات حساسة.']
+    assert result['reasons'][0]['evidence'] == 'فحص وجود النطاق'
+    assert result['technical_notes'] == ['DNSSEC غير مفعل.', 'السجلات (A, AAAA, MX) تعمل.']
+    assert '(MarkMonitor)' in result['summary']
+    english = ai_assistant.parse_explanation(raw.replace('(link scanner)', '(Link scanner)'), 'en', evidence)
+    assert '(Link scanner)' in english['next_steps'][0]
+    caution = json.dumps({'plain': {'label': 'BE CAREFUL', 'tone': 'caution', 'headline': 'x'}})
+    assert len(ai_assistant.parse_explanation(raw, 'ar', caution)['next_steps']) == 4
+
+
+def test_explain_request_ends_with_the_rules_it_skipped():
+    safe = json.dumps({'plain': {'label': 'NO WARNING SIGNS', 'tone': 'safe', 'headline': 'x'}})
+    reminder = ai_assistant._explain_reminder(safe, 'ar')
+    assert 'in Arabic' in reminder and 'at most two lines under WHAT TO DO NOW' in reminder
+    assert 'incoming email safety' in reminder
+    assert 'at most two' not in ai_assistant._explain_reminder(json.dumps({'plain': {'label': 'X', 'tone': 'danger'}}), 'en')
+
+
+def test_copied_explanation_uses_the_shown_headings():
+    """#113: the copied Arabic explanation had "WHY THIS RESULT" headings."""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / 'static/ai_assistant.js').read_text()
+    assert "copyButton(() => explanationText(final.explanation, output))" in js
+    assert "heading.textContent.trim()" in js

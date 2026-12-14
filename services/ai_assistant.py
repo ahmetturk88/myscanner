@@ -320,8 +320,55 @@ def plain(value):
     return value.strip()
 
 
-def parse_explanation(raw):
-    """Turn the labelled plain-text answer into the fixed explanation shape."""
+def _tone(evidence_json):
+    """The tone of the verdict on the user's screen (safe, caution, danger...), or None."""
+    try:
+        final = _final_verdict(json.loads(evidence_json))
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return final.get('tone') if isinstance(final, dict) else None
+
+
+LANGUAGE_NAMES = {'en': 'English', 'tr': 'Turkish', 'ar': 'Arabic'}
+_LABEL_WORDS = r'(?:فحص|أداة|اختبار|قسم|حقل)'
+_LABEL_TAIL = r'(?:kontrolü|kontrol|aracı|araç|alanı)'
+
+
+def _labels(evidence_json):
+    """English names the answer may quote: MyScanner's tools and this report's check names."""
+    names = {name.lower() for name in TOOLS.values()} | {'link scanner', 'url scanner', 'message check'}
+    try:
+        stack = [json.loads(evidence_json)]
+    except (ValueError, TypeError):
+        stack = []
+    while stack:
+        item = stack.pop()
+        if isinstance(item, dict):
+            if isinstance(item.get('name'), str) and isinstance(item.get('state'), str):
+                names.add(item['name'].lower())
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+    return names
+
+
+def drop_english_labels(text, names):
+    """Remove an English label in brackets from an Arabic or Turkish line: '(Link scanner)', '(فحص "Domain exists")',
+    '(dnssec: false)'. Brackets with anything else, such as '(MarkMonitor)' or '(A, AAAA)', stay."""
+    def keep(match):
+        inner = match.group(1).strip()
+        core = re.sub(rf'^{_LABEL_WORDS}\s+|\s+{_LABEL_TAIL}$', '', inner).strip().strip('"\'“”«»').strip()
+        if core.lower() in names or re.fullmatch(r'[a-z_]+(?:\.[a-z_]+)*\s*:\s*[\w.-]+', core):
+            return ''
+        return match.group(0)
+    tidied = re.sub(r'\s*\(([^()]{1,60})\)', keep, text)
+    return re.sub(r'\s+([.,،؛])(?=\s|$)', r'\1', tidied).strip() if tidied != text else text
+
+
+def parse_explanation(raw, language='en', evidence_json=None):
+    """Turn the labelled plain-text answer into the fixed explanation shape. For a report with no warning signs the
+    steps stop at two, and Arabic and Turkish lines lose English labels in brackets: the model did not always follow
+    the prompt (#114)."""
     result = {'headline': '', 'summary': '', 'reasons': [], 'next_steps': [], 'not_checked': [], 'technical_notes': []}
     current = None
     for line in plain(raw).splitlines():
@@ -352,6 +399,16 @@ def parse_explanation(raw):
             result[key] = [{'point': i['point'][:limit], 'evidence': i['evidence'][:200]} for i in items if i['point']]
         else:
             result[key] = [i[:limit] for i in items]
+    if evidence_json is not None and _tone(evidence_json) == 'safe':
+        result['next_steps'] = result['next_steps'][:2]
+    if language in ('ar', 'tr'):
+        names = _labels(evidence_json)
+        for key in ('headline', 'summary'):
+            result[key] = drop_english_labels(result[key], names)
+        result['reasons'] = [{'point': drop_english_labels(i['point'], names), 'evidence': drop_english_labels(i['evidence'], names)}
+                             for i in result['reasons']]
+        for key in ('next_steps', 'not_checked', 'technical_notes'):
+            result[key] = [line for line in (drop_english_labels(i, names) for i in result[key]) if line]
     if not result['headline'] or not result['summary']:
         raise ValueError('explanation is missing its headline or summary')
     return result
@@ -363,8 +420,24 @@ def _history(history):
     return turns[-CHAT_HISTORY_TURNS * 2:]
 
 
+def _explain_reminder(evidence_json, language):
+    """The rules the model skipped most often, repeated last, where it follows them best (#114)."""
+    lines = ['Before you write, remember:']
+    if language != 'en':
+        lines.append(f'- Name every check, tool, section and field in {LANGUAGE_NAMES[language]}. '
+                     'Never put an English label from the evidence in brackets or quotes.')
+    if _tone(evidence_json) == 'safe':
+        lines.append('- This report found no warning signs: at most two lines under WHAT TO DO NOW, only steps this report '
+                     'calls for, and no general habits.')
+    lines.append('- Under NOT CONFIRMED, list only limits this evidence states; leave it empty rather than add general '
+                 'ones (incoming email safety, popularity, traffic).')
+    lines.append('- Never quote field names or code values such as "dnssec: false".')
+    return '\n'.join(lines)
+
+
 def explain_stream(tool, evidence_json, language, verified=True):
-    text = f'{_evidence_turn(tool, evidence_json)}\n\nExplain this report. {LANGUAGES[language]}\n\n{EXPLAIN_FORMAT}'
+    text = (f'{_evidence_turn(tool, evidence_json)}\n\nExplain this report. {LANGUAGES[language]}\n\n{EXPLAIN_FORMAT}'
+            f'\n\n{_explain_reminder(evidence_json, language)}')
     context_rule = '' if verified else UNVERIFIED_CONTEXT_RULE
     return stream(f'{SYSTEM_PROMPT}\n\n{REPORT_SCOPE_RULE}\n\n{context_rule}\n\n{REPORT_LEGEND}', [{'role': 'user', 'text': text}], 2048)
 

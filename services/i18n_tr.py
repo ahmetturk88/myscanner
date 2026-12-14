@@ -815,9 +815,9 @@ TR = {
     'It points to {name}, where nothing is set up any more: anyone could claim it there and publish under your name. Delete the DNS record or set the service up again.':
         "{name} hizmetine yönleniyor ama orada artık hiçbir şey kurulu değil: herkes orada bu adı alıp senin adınla yayın yapabilir. DNS kaydını sil ya da hizmeti yeniden kur.",
     'A subdomain may be open to takeover': 'Bir alt alan adı ele geçirilmeye açık olabilir',
-    '{n} name points to a hosting service where nothing is set up any more. To protect the owner we don’t name it here; the owner sees it here after verifying the domain in İşletme.':
+    '{n} name points to a hosting service where nothing is set up any more. To protect the owner we don’t name it here; the owner sees it here after verifying the domain in MyScanner Business.':
         "{n} ad, artık hiçbir şeyin kurulu olmadığı bir barındırma hizmetine yönleniyor. Sahibini korumak için adı burada göstermiyoruz; sahibi alan adını İşletme'de doğruladıktan sonra burada görür.",
-    '{n} names point to a hosting service where nothing is set up any more. To protect the owner we don’t name it here; the owner sees it here after verifying the domain in İşletme.':
+    '{n} names point to a hosting service where nothing is set up any more. To protect the owner we don’t name it here; the owner sees it here after verifying the domain in MyScanner Business.':
         "{n} ad, artık hiçbir şeyin kurulu olmadığı bir barındırma hizmetine yönleniyor. Sahibini korumak için adları burada göstermiyoruz; sahibi alan adını İşletme'de doğruladıktan sonra burada görür.",
     'Certificates that don’t verify': 'Doğrulanamayan sertifikalar',
     '{listed}: fine if these aren’t websites (mail, VPN); if people open them in a browser, they get a security warning.':
@@ -827,7 +827,7 @@ TR = {
         "Alan adı GitHub kuruluşunda doğrulanmadıysa herkes orada yayın yapabilir. GitHub'da doğrula ya da DNS kaydını sil.",
     'Certificates expire soon': 'Sertifikaların süresi yakında doluyor',
     '{listed}: less than 14 days left.': '{listed}: 14 günden az kaldı.',
-    'If this is your domain, verify it in İşletme to see which name is at risk.': "Alan adı senin ise hangi adın risk altında olduğunu görmek için İşletme'de doğrula.",
+    'If this is your domain, verify it in MyScanner Business to see which name is at risk.': "Alan adı senin ise hangi adın risk altında olduğunu görmek için İşletme'de doğrula.",
     'Remove the DNS record of each name at risk, or claim it again at the hosting service, today.':
         'Risk altındaki her adın DNS kaydını kaldır ya da barındırma hizmetinde yeniden sahiplen, bugün.',
     'Don’t open the listed subdomains. If this is your domain, clean the hacked site and ask USOM or URLhaus to remove it.':

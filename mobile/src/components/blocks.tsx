@@ -52,7 +52,7 @@ export function ToolTile({ tool, index }: { tool: Tool; index: number }) {
       <PressableScale onPress={() => openTool(tool)} accessibilityLabel={tool.title}>
         <LinearGradient colors={['#13202f', '#0d1522']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.tile}>
           <View style={s.tileIcon}><Icon name={tool.icon} size={20} color={colors.cyan} /></View>
-          <Text style={s.tileTitle} numberOfLines={1}>{tool.title}</Text>
+          <Text style={s.tileTitle} numberOfLines={2}>{tool.title}</Text>
           <Text style={s.tileText} numberOfLines={2}>{tool.menu}</Text>
         </LinearGradient>
       </PressableScale>

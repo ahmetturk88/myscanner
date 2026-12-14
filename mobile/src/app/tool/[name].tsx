@@ -1,12 +1,12 @@
 import * as Haptics from '@/lib/haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AIPanel } from '@/components/ai';
 import { Evidence } from '@/components/evidence';
-import { HowItWorks } from '@/components/how';
+import { AboutTool } from '@/components/about';
 import { enter } from '@/components/motion';
 import { hasPlain, PlainReport, reportOf, withoutPlain } from '@/components/report';
 import { ResultCard } from '@/components/result';
@@ -117,7 +117,7 @@ export default function ToolScreen() {
           </Text>
         </>
       ) : null}
-      {!busy && !result ? <View><HowItWorks steps={tool.steps} /></View> : null}
+      {!busy && !result ? <AboutTool tool={tool.name} /> : null}
     </Screen>
   );
 }

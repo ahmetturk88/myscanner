@@ -12,7 +12,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Image, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { HowItWorks } from '@/components/how';
+import { AboutTool } from '@/components/about';
 import { Icon } from '@/components/icon';
 import { enter } from '@/components/motion';
 import { hasPlain, PlainReport } from '@/components/report';
@@ -376,7 +376,7 @@ export default function MessageCheck() {
           <ErrorText>{error}</ErrorText>
         </PlainReport>
       ) : null}
-      {!busy && !result ? <HowItWorks steps={TOOL.steps} /> : null}
+      {!busy && !result ? <AboutTool tool="message" /> : null}
     </Screen>
   );
 }

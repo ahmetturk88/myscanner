@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } fr
 
 import { AIPanel } from '@/components/ai';
 import { Evidence } from '@/components/evidence';
-import { HowItWorks } from '@/components/how';
+import { AboutTool } from '@/components/about';
 import { Icon } from '@/components/icon';
 import { enter, PressableScale } from '@/components/motion';
 import { hasPlain, PlainReport, reportOf, withoutPlain } from '@/components/report';
@@ -124,7 +124,7 @@ export default function FileScanner() {
           <Evidence data={result} start={3} />
         </>
       ) : null}
-      {!busy && !result ? <HowItWorks steps={TOOL.steps} /> : null}
+      {!busy && !result ? <AboutTool tool="file" /> : null}
     </Screen>
   );
 }

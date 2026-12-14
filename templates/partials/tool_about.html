@@ -1,0 +1,9 @@
+{# "About this tool": services/tool_about.py. Written in the page language, so site_i18n leaves it alone. #}
+{% set about = tool_about(about_tool) if tool_about is defined and about_tool is defined else none %}
+{% if about %}<section class="tool-about" id="about-{{ about.tool }}" lang="{{ about.lang }}" translate="no" aria-labelledby="about-{{ about.tool }}-title">
+<span class="tool-about-eyebrow">{{ about.heads.about }}</span>
+<h2 id="about-{{ about.tool }}-title">{{ about.name }}</h2>
+<p class="tool-about-line">{{ about.line }}</p>
+<div class="tool-about-grid">{% for part, head, items in about.parts %}<div class="tool-about-part tool-about-{{ part }}"><h3>{{ head }}</h3><ul>{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endfor %}</div>
+<details class="tool-about-full"><summary>{{ about.heads.open }}</summary><h3>{{ about.heads.full }}</h3>{% for paragraph in about.full.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}</details>
+</section>{% endif %}

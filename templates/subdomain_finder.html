@@ -24,6 +24,7 @@
  <section id="sd-empty-state" class="sd-welcome"><div><span class="sd-step">01</span><h3>Collect candidates</h3><p>Combine common names with certificate records.</p></div><div><span class="sd-step">02</span><h3>Verify observations</h3><p>Separate DNS, web and certificate evidence.</p></div><div><span class="sd-step">03</span><h3>Explore the footprint</h3><p>Filter results, inspect a URL and export your evidence.</p></div></section>
  <div id="subdomain-plain" class="rp rp-spaced" hidden></div><div id="subdomain-feedback" class="rp-feedback" role="status"></div>
  <section id="result-card" hidden aria-label="Discovery results"></section>
+{% with about_tool = 'subdomain' %}{% include 'partials/tool_about.html' %}{% endwith %}
 </main>
 <div id="scan-modal" class="modal sd-modal" role="dialog" aria-modal="true" aria-labelledby="inspection-title" hidden><div class="sd-modal-content"><div class="sd-modal-head"><h2 id="inspection-title">URL evidence inspection</h2><button id="close-modal" type="button" aria-label="Close inspection">×</button></div><label class="sd-provider"><input id="include-provider" type="checkbox"><span>Include url.vet <small>The hostname URL is sent to the configured analyzer for this inspection.</small></span></label><div id="modal-status" aria-live="polite"></div></div></div>
 <script>

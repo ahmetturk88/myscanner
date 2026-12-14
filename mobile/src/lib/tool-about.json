@@ -1,0 +1,739 @@
+{
+ "site": {
+  "en": {
+   "name": "Site Scanner",
+   "line": "Checks a whole website from the outside, without opening it on your device.",
+   "does": [
+    "Follows where the site really takes you, step by step, to the final page.",
+    "Checks the security certificate (the lock) and that the connection is encrypted.",
+    "Reads the page and sees where its forms send data, without filling them in or sending them.",
+    "Shows a small picture of the page and the outside sites it connects to."
+   ],
+   "features": [
+    "Read-only: no script is run and no form is sent.",
+    "A picture of the page instead of opening it yourself.",
+    "One clear result in green, yellow or red, with the reasons."
+   ],
+   "when": [
+    "Before buying from a shop you have never heard of.",
+    "When a site asks you to sign in or for your card details.",
+    "To check your company’s website and what visitors see."
+   ],
+   "limits": [
+    "It does not test for vulnerabilities or try to break into the site.",
+    "It does not prove a site is safe: it sees what is there at the moment of the check."
+   ],
+   "full": "The scanner first looks up the site’s address in public DNS, then requests the page the way a browser does and follows every redirect to the final destination. It checks the TLS certificate: who issued it, for which name and when it expires. Then it reads the security headers and the page’s static code: links, forms and where they send data, and outside scripts. It compares what it finds with known threat lists and with common signs of scam pages (such as a form that asks for a password and sends it to another site). Everything happens on our servers in an isolated environment; your device never connects to the site. The result explains what was found, what could not be checked, and why."
+  },
+  "ar": {
+   "name": "فاحص المواقع",
+   "line": "يفحص موقعًا كاملًا من الخارج، دون أن يفتحه على جهازك.",
+   "does": [
+    "يتتبّع إلى أين يقودك الموقع فعلًا، خطوة بخطوة، حتى الصفحة الأخيرة.",
+    "يتأكد من شهادة الأمان (القفل) ومن أن الاتصال مشفّر.",
+    "يقرأ الصفحة ويرى إلى أين تُرسَل النماذج فيها، دون أن يملأها أو يرسلها.",
+    "يعرض صورة مصغّرة للصفحة والمواقع الخارجية التي تتصل بها."
+   ],
+   "features": [
+    "للقراءة فقط: لا يُشغّل أي سكربت ولا يرسل أي نموذج.",
+    "صورة للصفحة بدل أن تفتحها بنفسك.",
+    "تقرير واضح بلون واحد: أخضر أو أصفر أو أحمر، مع الأسباب."
+   ],
+   "when": [
+    "قبل أن تشتري من متجر لم تسمع به من قبل.",
+    "عندما يطلب منك موقع تسجيل الدخول أو بيانات بطاقتك.",
+    "لتتأكد من موقع شركتك وما يراه الزوار."
+   ],
+   "limits": [
+    "لا يختبر الثغرات ولا يحاول اختراق الموقع.",
+    "لا يضمن أن الموقع آمن: يرى ما يظهر في لحظة الفحص فقط."
+   ],
+   "full": "يبدأ الفاحص بالبحث عن عنوان الموقع في DNS العام، ثم يطلب الصفحة كما يطلبها المتصفح، ويتبع كل تحويل حتى الوجهة الأخيرة. يتحقق من شهادة TLS: من أصدرها، ولأي اسم، ومتى تنتهي. ثم يقرأ ترويسات الأمان وكود الصفحة الثابت: الروابط، والنماذج ووجهاتها، والسكربتات الخارجية. يقارن ما يجده بقوائم التهديدات المعروفة وبعلامات صفحات الاحتيال الشائعة (مثل نموذج يطلب كلمة مرور ويرسلها إلى موقع آخر). كل شيء يحدث على خوادمنا في بيئة معزولة؛ جهازك لا يتصل بالموقع أبدًا. النتيجة تشرح ما وُجد، وما لم يمكن فحصه، ولماذا."
+  },
+  "tr": {
+   "name": "Site Tarayıcı",
+   "line": "Bir web sitesini cihazınızda açmadan, dışarıdan baştan sona kontrol eder.",
+   "does": [
+    "Sitenin sizi gerçekte nereye götürdüğünü son sayfaya kadar adım adım izler.",
+    "Güvenlik sertifikasını (kilidi) ve bağlantının şifreli olduğunu kontrol eder.",
+    "Sayfayı okur ve formların verileri nereye gönderdiğini, doldurmadan ve göndermeden görür.",
+    "Sayfanın küçük bir görüntüsünü ve bağlandığı dış siteleri gösterir."
+   ],
+   "features": [
+    "Yalnızca okur: hiçbir betik çalıştırılmaz, hiçbir form gönderilmez.",
+    "Sayfayı kendiniz açmak yerine görüntüsüne bakarsınız.",
+    "Yeşil, sarı veya kırmızı tek ve net bir sonuç, nedenleriyle birlikte."
+   ],
+   "when": [
+    "Hiç duymadığınız bir mağazadan alışveriş yapmadan önce.",
+    "Bir site giriş yapmanızı veya kart bilgilerinizi istediğinde.",
+    "Şirketinizin sitesini ve ziyaretçilerin ne gördüğünü kontrol etmek için."
+   ],
+   "limits": [
+    "Güvenlik açığı testi yapmaz, siteye sızmaya çalışmaz.",
+    "Sitenin güvenli olduğunu kanıtlamaz: yalnızca kontrol anında görüneni görür."
+   ],
+   "full": "Tarayıcı önce sitenin adresini herkese açık DNS’te arar, sonra sayfayı bir tarayıcı gibi ister ve her yönlendirmeyi son hedefe kadar izler. TLS sertifikasını kontrol eder: kimin verdiğini, hangi ad için verildiğini ve ne zaman sona erdiğini. Ardından güvenlik başlıklarını ve sayfanın statik kodunu okur: bağlantılar, formlar ve verileri nereye gönderdikleri, dış betikler. Bulduklarını bilinen tehdit listeleriyle ve dolandırıcılık sayfalarının yaygın işaretleriyle karşılaştırır (örneğin şifre isteyip onu başka bir siteye gönderen bir form). Her şey sunucularımızda, yalıtılmış bir ortamda olur; cihazınız siteye hiç bağlanmaz. Sonuç neyin bulunduğunu, neyin kontrol edilemediğini ve nedenini açıklar."
+  }
+ },
+ "qr": {
+  "en": {
+   "name": "QR Scanner",
+   "line": "Reads what is inside a QR code and explains it before you do anything.",
+   "does": [
+    "Reads the code from the camera or from a picture.",
+    "Shows clearly what it holds: a link, a Wi-Fi network, a phone number, an SMS, an IBAN, a crypto address or a place on the map.",
+    "Warns you about tricks: an invalid IBAN, a message or call to a paid-service number, a foreign number.",
+    "Checks the link in full if you choose to."
+   ],
+   "features": [
+    "It never opens the link or takes an action by itself.",
+    "The full link check runs only when you decide."
+   ],
+   "when": [
+    "A code on a bill or in a message asks you to pay.",
+    "A code stuck on a restaurant table, a parking meter or a payment terminal.",
+    "Before joining a Wi-Fi network from a code."
+   ],
+   "limits": [
+    "It cannot prove who put the code there.",
+    "A genuine code can be covered by a sticker with another one: watch for stickers."
+   ],
+   "full": "A QR code is just text stored in squares. The problem is that you cannot see that text before your phone acts on it. The tool reads the text, recognises its type and shows the facts that matter: which site a link leads to, who an IBAN pays, which number a message goes to. If it is a link, you can run the full URL check on it with one tap. We don’t keep the picture, and nothing is opened on your phone."
+  },
+  "ar": {
+   "name": "فاحص رموز QR",
+   "line": "يقرأ ما بداخل رمز QR ويشرحه لك قبل أن تفعل أي شيء.",
+   "does": [
+    "يقرأ الرمز من الكاميرا أو من صورة.",
+    "يعرض محتواه بوضوح: رابط، شبكة Wi-Fi، رقم هاتف، رسالة SMS، IBAN، عنوان عملة رقمية، أو موقع على الخريطة.",
+    "ينبّهك إلى الحيل: IBAN غير صالح، رسالة أو اتصال برقم بخدمة مدفوعة، رقم أجنبي.",
+    "يفحص الرابط بالكامل إذا اخترت ذلك."
+   ],
+   "features": [
+    "لا يفتح الرابط ولا ينفّذ أي إجراء تلقائيًا.",
+    "الفحص الكامل للرابط بقرارك أنت فقط."
+   ],
+   "when": [
+    "رمز على فاتورة أو رسالة يطلب منك الدفع.",
+    "رمز ملصق في مطعم أو موقف سيارات أو على جهاز دفع.",
+    "قبل الاتصال بشبكة Wi-Fi من رمز."
+   ],
+   "limits": [
+    "لا يثبت هوية من وضع الرمز.",
+    "رمز سليم المحتوى قد يُلصق فوقه رمز آخر: انتبه للملصقات."
+   ],
+   "full": "رمز QR مجرد نص مخزّن في مربعات. المشكلة أنك لا ترى هذا النص قبل أن يتصرف هاتفك به. الأداة تقرأ النص وتتعرّف على نوعه، ثم تعرض الحقائق المهمة فيه: لأي موقع يقود الرابط، ولمن يدفع الـ IBAN، وإلى أي رقم تُرسل الرسالة. إذا كان رابطًا، يمكنك تشغيل فحص الروابط الكامل عليه بضغطة. لا نخزن الصورة، ولا يُفتح أي شيء على هاتفك."
+  },
+  "tr": {
+   "name": "QR Tarayıcı",
+   "line": "Bir QR kodun içinde ne olduğunu okur ve siz bir şey yapmadan önce açıklar.",
+   "does": [
+    "Kodu kameradan veya bir resimden okur.",
+    "İçeriğini açıkça gösterir: bağlantı, Wi-Fi ağı, telefon numarası, SMS, IBAN, kripto adresi veya haritada bir konum.",
+    "Hilelere karşı uyarır: geçersiz IBAN, ücretli hat numarasına mesaj veya arama, yabancı numara.",
+    "İsterseniz bağlantıyı tam olarak kontrol eder."
+   ],
+   "features": [
+    "Bağlantıyı asla açmaz, kendiliğinden hiçbir işlem yapmaz.",
+    "Bağlantının tam kontrolü yalnızca siz karar verince çalışır."
+   ],
+   "when": [
+    "Bir faturadaki veya mesajdaki kod sizden ödeme istiyor.",
+    "Restoran masasına, otopark makinesine veya ödeme cihazına yapıştırılmış bir kod.",
+    "Bir koddan Wi-Fi ağına bağlanmadan önce."
+   ],
+   "limits": [
+    "Kodu oraya kimin koyduğunu kanıtlayamaz.",
+    "Gerçek bir kodun üzerine başka bir kodlu etiket yapıştırılabilir: etiketlere dikkat edin."
+   ],
+   "full": "QR kod, karelere kaydedilmiş bir metinden ibarettir. Sorun şu: telefonunuz bu metne göre hareket etmeden önce onu göremezsiniz. Araç metni okur, türünü tanır ve önemli bilgileri gösterir: bağlantının hangi siteye gittiğini, IBAN’ın kime ödeme yaptığını, mesajın hangi numaraya gittiğini. Bir bağlantıysa, tek dokunuşla tam URL kontrolünü çalıştırabilirsiniz. Resmi saklamayız ve telefonunuzda hiçbir şey açılmaz."
+  }
+ },
+ "message": {
+  "en": {
+   "name": "Message Check",
+   "line": "Reads a suspicious message and tells you plainly whether it is a scam.",
+   "does": [
+    "Reads a screenshot of an SMS, WhatsApp or email message, or the original email file (.eml).",
+    "Finds every link in it and checks each one in our isolated browser.",
+    "Recognises common scam tricks: fake delivery fees, prizes, an account about to be closed, a message from “the bank”.",
+    "Gives you a simple summary and what to do."
+   ],
+   "features": [
+    "Personal data is hidden first: numbers, IBANs, cards and codes.",
+    "A “fully private” option: no AI, only our rules and the link checks.",
+    "The screenshot is deleted as soon as it is read, and the message itself is not saved."
+   ],
+   "when": [
+    "A message asks you to pay or update your details through a link.",
+    "A message from an unknown number claims to be a delivery company, a bank or a government office.",
+    "Before you forward a suspicious message to someone in your family."
+   ],
+   "limits": [
+    "It cannot tell the real sender from a screenshot.",
+    "It does not delete the message or block the sender: you do that in your messaging app."
+   ],
+   "full": "We read the text from the picture on our own server, then hide personal data before anything else. We pull out the links, even ones written so that they can’t be tapped, and check each one in an isolated browser; every check is saved to your history. Then we match the text against known scam patterns and, if you choose, the AI writes a summary in plain words. The original email file (.eml) shows more than a screenshot: who really sent it and where its buttons really lead."
+  },
+  "ar": {
+   "name": "فحص الرسائل",
+   "line": "يقرأ رسالة مشبوهة ويقول لك بوضوح: احتيال أم لا.",
+   "does": [
+    "يقرأ لقطة الشاشة لرسالة SMS أو WhatsApp أو بريد، أو ملف البريد الأصلي (.eml).",
+    "يجد كل الروابط فيها ويفحصها في متصفحنا المعزول.",
+    "يتعرّف على حيل الاحتيال الشائعة: رسوم شحن وهمية، جائزة، حساب سيُغلق، رسالة من «البنك».",
+    "يعطيك ملخصًا بسيطًا وماذا تفعل."
+   ],
+   "features": [
+    "البيانات الشخصية تُخفى أولًا: الأرقام، الـ IBAN، البطاقات، الرموز.",
+    "خيار «خاص تمامًا»: دون ذكاء اصطناعي، بقواعدنا وفحص الروابط فقط.",
+    "لقطة الشاشة تُحذف فور قراءتها، والرسالة نفسها لا تُحفظ."
+   ],
+   "when": [
+    "رسالة تطلب الدفع أو تحديث بياناتك عبر رابط.",
+    "رسالة من رقم غريب يدّعي أنه شركة شحن أو بنك أو جهة حكومية.",
+    "قبل أن ترسل رسالة مشبوهة إلى أحد أفراد عائلتك."
+   ],
+   "limits": [
+    "لا يستطيع أن يعرف المرسل الحقيقي من لقطة شاشة.",
+    "لا يحذف الرسالة ولا يحظر المرسل: هذا تفعله أنت في تطبيق الرسائل."
+   ],
+   "full": "نقرأ النص من الصورة على خادمنا، ثم نخفي البيانات الشخصية قبل أي خطوة أخرى. نستخرج الروابط، حتى المكتوبة بطريقة تتجنب أن تكون قابلة للنقر، ونفحص كل واحد منها في متصفح معزول، ويُحفظ كل فحص في سجلّك. بعدها نطابق النص مع أنماط الاحتيال المعروفة، وإذا اخترت ذلك يكتب الذكاء الاصطناعي ملخصًا بلغة بسيطة. ملف البريد الأصلي (.eml) يكشف أكثر من لقطة الشاشة: من أرسله فعلًا، وإلى أين تقود أزراره."
+  },
+  "tr": {
+   "name": "Mesaj Kontrolü",
+   "line": "Şüpheli bir mesajı okur ve dolandırıcılık olup olmadığını açıkça söyler.",
+   "does": [
+    "SMS, WhatsApp veya e-posta mesajının ekran görüntüsünü ya da orijinal e-posta dosyasını (.eml) okur.",
+    "İçindeki her bağlantıyı bulur ve her birini yalıtılmış tarayıcımızda kontrol eder.",
+    "Yaygın dolandırıcılık hilelerini tanır: sahte kargo ücreti, ödül, kapanacak hesap, “bankadan” gelen mesaj.",
+    "Size sade bir özet ve ne yapmanız gerektiğini verir."
+   ],
+   "features": [
+    "Kişisel veriler önce gizlenir: numaralar, IBAN’lar, kartlar ve kodlar.",
+    "“Tamamen gizli” seçeneği: yapay zekâ yok, yalnızca kurallarımız ve bağlantı kontrolleri.",
+    "Ekran görüntüsü okunur okunmaz silinir, mesajın kendisi kaydedilmez."
+   ],
+   "when": [
+    "Bir mesaj bir bağlantı üzerinden ödeme yapmanızı veya bilgilerinizi güncellemenizi istiyor.",
+    "Bilinmeyen bir numaradan gelen mesaj kargo şirketi, banka veya devlet kurumu olduğunu söylüyor.",
+    "Şüpheli bir mesajı ailenizden birine iletmeden önce."
+   ],
+   "limits": [
+    "Ekran görüntüsünden gerçek göndereni bilemez.",
+    "Mesajı silmez, göndereni engellemez: bunu mesajlaşma uygulamanızda siz yaparsınız."
+   ],
+   "full": "Resimdeki metni kendi sunucumuzda okur, sonra her şeyden önce kişisel verileri gizleriz. Tıklanamayacak şekilde yazılmış olanlar dahil bağlantıları çıkarır ve her birini yalıtılmış bir tarayıcıda kontrol ederiz; her kontrol geçmişinize kaydedilir. Ardından metni bilinen dolandırıcılık kalıplarıyla karşılaştırırız ve isterseniz yapay zekâ sade bir özet yazar. Orijinal e-posta dosyası (.eml) ekran görüntüsünden fazlasını gösterir: mesajı gerçekte kimin gönderdiğini ve düğmelerinin gerçekte nereye gittiğini."
+  }
+ },
+ "email": {
+  "en": {
+   "name": "Email Checker",
+   "line": "Checks an email address and its domain: real and protected, or likely fake?",
+   "does": [
+    "Checks that the domain really receives email.",
+    "Checks how well the domain is protected against others using its name (SPF and DMARC).",
+    "Spots throwaway addresses and common typos, and suggests a correction.",
+    "Looks the domain up in threat lists and shows its age."
+   ],
+   "features": [
+    "No message is sent to the address.",
+    "Every result has its evidence, and every check that did not run is named."
+   ],
+   "when": [
+    "You got an email from a “company” at a strange address.",
+    "Before you answer a job offer or a payment request.",
+    "To check that your company’s domain is protected against impersonation."
+   ],
+   "limits": [
+    "It does not read a message’s text (use Message Check for that).",
+    "It cannot prove that the owner of the address is the person who wrote to you."
+   ],
+   "full": "It first checks the address’s format, then asks DNS for the domain’s mail servers (MX) and for its SPF and DMARC records, which say who may send in the domain’s name and what happens to fake messages. It compares the domain with lists of throwaway domains and with names that imitate well-known brands, looks it up in threat lists and shows when it was registered. The result separates real warning signs from checks that did not finish, so a gap never looks like a danger."
+  },
+  "ar": {
+   "name": "فاحص البريد الإلكتروني",
+   "line": "يفحص عنوان بريد ونطاقه: هل هو حقيقي ومحمي، أم يبدو مزيفًا؟",
+   "does": [
+    "يتأكد أن النطاق يستقبل البريد فعلًا.",
+    "يفحص حماية النطاق من انتحال اسمه (SPF و DMARC).",
+    "يكشف العناوين المؤقتة وأخطاء الكتابة الشائعة، ويقترح التصحيح.",
+    "يبحث عن النطاق في قوائم التهديدات ويعرض عمره."
+   ],
+   "features": [
+    "لا نرسل أي رسالة إلى العنوان.",
+    "كل نتيجة لها دليل، وكل فحص لم يتم مذكور بوضوح."
+   ],
+   "when": [
+    "وصلك بريد من «شركة» بعنوان غريب.",
+    "قبل أن ترد على عرض عمل أو طلب دفع.",
+    "لتتأكد أن نطاق شركتك محمي من الانتحال."
+   ],
+   "limits": [
+    "لا يقرأ نص الرسالة (لهذا استخدم فحص الرسائل).",
+    "لا يثبت أن الشخص صاحب العنوان هو من راسلك."
+   ],
+   "full": "يبدأ بفحص شكل العنوان، ثم يسأل DNS عن خوادم البريد (MX) للنطاق، وعن سجلّي SPF و DMARC اللذين يحددان من يحق له الإرسال باسم النطاق وماذا يحدث للرسائل المزيفة. يقارن النطاق بقوائم النطاقات المؤقتة وبالأسماء المشابهة للعلامات المعروفة، ويبحث عنه في قوائم التهديدات، ويعرض تاريخ تسجيله. النتيجة تفصل بين علامات الخطر الحقيقية والفحوصات التي لم تكتمل، حتى لا يبدو النقص كأنه خطر."
+  },
+  "tr": {
+   "name": "E-posta Denetleyici",
+   "line": "Bir e-posta adresini ve alan adını kontrol eder: gerçek ve korumalı mı, yoksa sahte mi?",
+   "does": [
+    "Alan adının gerçekten e-posta aldığını kontrol eder.",
+    "Alan adının, adının başkalarınca kullanılmasına karşı ne kadar korunduğunu kontrol eder (SPF ve DMARC).",
+    "Geçici adresleri ve yaygın yazım hatalarını fark eder, düzeltme önerir.",
+    "Alan adını tehdit listelerinde arar ve yaşını gösterir."
+   ],
+   "features": [
+    "Adrese hiçbir mesaj gönderilmez.",
+    "Her sonucun kanıtı vardır, çalışmayan her kontrol adıyla belirtilir."
+   ],
+   "when": [
+    "Garip bir adresten bir “şirketten” e-posta aldınız.",
+    "Bir iş teklifine veya ödeme isteğine yanıt vermeden önce.",
+    "Şirketinizin alan adının taklide karşı korunduğunu kontrol etmek için."
+   ],
+   "limits": [
+    "Mesajın metnini okumaz (bunun için Mesaj Kontrolü’nü kullanın).",
+    "Adresin sahibinin size yazan kişi olduğunu kanıtlayamaz."
+   ],
+   "full": "Önce adresin biçimini kontrol eder, sonra DNS’e alan adının posta sunucularını (MX) ve kimin alan adı adına gönderebileceğini ve sahte mesajlara ne olacağını belirleyen SPF ve DMARC kayıtlarını sorar. Alan adını geçici alan adı listeleriyle ve tanınmış markaları taklit eden adlarla karşılaştırır, tehdit listelerinde arar ve ne zaman kaydedildiğini gösterir. Sonuç gerçek uyarı işaretlerini tamamlanamayan kontrollerden ayırır; böylece bir eksiklik tehlike gibi görünmez."
+  }
+ },
+ "password": {
+  "en": {
+   "name": "Password Security",
+   "line": "Measures how strong a password is and whether it appeared in leaks, without it leaving your phone.",
+   "does": [
+    "Estimates how long it would take to guess.",
+    "Finds weak patterns: common words, names, dates, keys next to each other, repeats.",
+    "Checks whether it appeared in known data leaks.",
+    "Suggests how to make it stronger."
+   ],
+   "features": [
+    "The password is checked on your phone and never sent to us.",
+    "For the leak check only the first five characters of its fingerprint leave the phone (not the password).",
+    "It is never saved and never explained by the AI."
+   ],
+   "when": [
+    "Before choosing a new password for an important account.",
+    "When you think an old password may have leaked."
+   ],
+   "limits": [
+    "It cannot tell whether someone already knows your password.",
+    "A strong password is not enough on its own: turn on two-step verification."
+   ],
+   "full": "Strength is not just symbols. Attackers try common words, names, dates and keyboard patterns first, so the checker splits the password into parts and estimates how many guesses an attacker would need. For the leak check your phone computes the password’s SHA-1 fingerprint and sends only its first five characters to Have I Been Pwned, which answers with a list of fingerprints; your phone compares them itself. Nobody but you sees the password."
+  },
+  "ar": {
+   "name": "أمان كلمة المرور",
+   "line": "يقيس قوة كلمة المرور، ويتحقق هل ظهرت في تسريبات، دون أن تغادر هاتفك.",
+   "does": [
+    "يقدّر الوقت اللازم لتخمينها.",
+    "يكتشف الأنماط الضعيفة: كلمات شائعة، أسماء، تواريخ، أزرار متتالية، تكرار.",
+    "يتحقق هل ظهرت في تسريبات بيانات معروفة.",
+    "يقترح كيف تجعلها أقوى."
+   ],
+   "features": [
+    "كلمة المرور تُفحص على هاتفك ولا تُرسل إلينا أبدًا.",
+    "لفحص التسريبات تذهب أول خمسة أحرف فقط من بصمتها (وليس كلمة المرور).",
+    "لا تُحفظ ولا تُشرح بالذكاء الاصطناعي."
+   ],
+   "when": [
+    "قبل أن تختار كلمة مرور جديدة لحساب مهم.",
+    "عندما تشك أن كلمة مرور قديمة تسرّبت."
+   ],
+   "limits": [
+    "لا يعرف إن كان أحد يعرف كلمة مرورك.",
+    "كلمة قوية لا تكفي وحدها: فعّل التحقق بخطوتين."
+   ],
+   "full": "القوة لا تعني الرموز فقط. المهاجمون يجرّبون أولًا الكلمات الشائعة والأسماء والتواريخ وأنماط لوحة المفاتيح، لذلك يقسّم الفاحص كلمة المرور إلى أجزاء ويقدّر كم تخمينًا يحتاجها المهاجم. لفحص التسريبات يحسب هاتفك بصمة SHA-1 لكلمة المرور ويرسل أول خمسة أحرف منها فقط إلى Have I Been Pwned، فيعود بقائمة بصمات، ويقارن هاتفك محليًا. لا أحد غيرك يرى كلمة المرور."
+  },
+  "tr": {
+   "name": "Şifre Güvenliği",
+   "line": "Bir şifrenin ne kadar güçlü olduğunu ve sızıntılarda görünüp görünmediğini, telefonunuzdan çıkmadan ölçer.",
+   "does": [
+    "Tahmin edilmesinin ne kadar süreceğini hesaplar.",
+    "Zayıf kalıpları bulur: yaygın kelimeler, isimler, tarihler, yan yana tuşlar, tekrarlar.",
+    "Bilinen veri sızıntılarında görünüp görünmediğini kontrol eder.",
+    "Nasıl daha güçlü yapılacağını önerir."
+   ],
+   "features": [
+    "Şifre telefonunuzda kontrol edilir, bize asla gönderilmez.",
+    "Sızıntı kontrolü için telefondan yalnızca parmak izinin ilk beş karakteri çıkar (şifre değil).",
+    "Asla kaydedilmez, yapay zekâya da açıklatılmaz."
+   ],
+   "when": [
+    "Önemli bir hesap için yeni şifre seçmeden önce.",
+    "Eski bir şifrenin sızmış olabileceğini düşündüğünüzde."
+   ],
+   "limits": [
+    "Şifrenizi birinin zaten bilip bilmediğini söyleyemez.",
+    "Güçlü şifre tek başına yetmez: iki adımlı doğrulamayı açın."
+   ],
+   "full": "Güç yalnızca sembollerden gelmez. Saldırganlar önce yaygın kelimeleri, isimleri, tarihleri ve klavye kalıplarını dener; bu yüzden denetleyici şifreyi parçalara ayırır ve bir saldırganın kaç tahmine ihtiyaç duyacağını hesaplar. Sızıntı kontrolü için telefonunuz şifrenin SHA-1 parmak izini hesaplar ve yalnızca ilk beş karakterini Have I Been Pwned’a gönderir; o da bir parmak izi listesiyle yanıt verir, telefonunuz karşılaştırmayı kendisi yapar. Şifreyi sizden başka kimse görmez."
+  }
+ },
+ "file": {
+  "en": {
+   "name": "File Scanner",
+   "line": "Checks a file before you open it: is there a virus or something hidden inside?",
+   "does": [
+    "Scans it with an antivirus and looks its fingerprint up in known-malware databases.",
+    "Finds its real type from its contents, not its name (such as “invoice.pdf.exe”).",
+    "Looks inside for hidden links, scripts and commands.",
+    "For photos: warns you if they carry the place where they were taken."
+   ],
+   "features": [
+    "The file is never run.",
+    "A photo’s location is never kept or shown.",
+    "Up to 50 MB, any file type."
+   ],
+   "when": [
+    "A file arrived in a message or email you weren’t expecting.",
+    "A program you downloaded from an unofficial site.",
+    "Before sharing a photo: to know whether it reveals where you were."
+   ],
+   "limits": [
+    "It does not run the file to watch what it does.",
+    "A brand-new file nobody has reported yet may not be in any database."
+   ],
+   "full": "We compute the file’s fingerprint (SHA-256), look it up in known-malware databases and scan it with an antivirus. Then we read its structure: its real type, the files packed inside it, and in PDFs and documents we look for scripts, links and actions that run when it opens. In photos we read the camera data and tell you whether it holds a location, without keeping it. The file is deleted after the check."
+  },
+  "ar": {
+   "name": "فاحص الملفات",
+   "line": "يفحص ملفًا قبل أن تفتحه: هل فيه فيروس أو شيء مخفي؟",
+   "does": [
+    "يفحصه بمضاد فيروسات ويبحث عن بصمته في قواعد البرمجيات الخبيثة المعروفة.",
+    "يتعرّف على نوعه الحقيقي من محتواه، لا من اسمه (مثل «فاتورة.pdf.exe»).",
+    "يبحث داخله عن روابط وسكربتات وأوامر مخفية.",
+    "في الصور: ينبّهك إن كانت تحمل موقع التقاطها."
+   ],
+   "features": [
+    "لا يُشغَّل الملف أبدًا.",
+    "لا نحفظ موقع الصورة ولا نعرضه.",
+    "حتى 50 ميغابايت لأي نوع ملف."
+   ],
+   "when": [
+    "ملف وصلك برسالة أو بريد ولم تكن تنتظره.",
+    "برنامج حمّلته من موقع غير رسمي.",
+    "قبل أن تشارك صورة: لتعرف إن كانت تكشف مكانك."
+   ],
+   "limits": [
+    "لا يشغّل الملف لمراقبة سلوكه.",
+    "ملف جديد لم يُكتشف بعد قد لا يظهر في أي قاعدة."
+   ],
+   "full": "نحسب بصمة الملف (SHA-256) ونبحث عنها في قواعد البرمجيات الخبيثة المعروفة، ونفحصه بمضاد فيروسات. ثم نقرأ بنيته: نوعه الحقيقي، والملفات المضغوطة داخله، وفي ملفات PDF والمستندات نبحث عن سكربتات وروابط وإجراءات تعمل عند الفتح. في الصور نقرأ بيانات الكاميرا ونخبرك إن كانت تحمل موقعًا، دون حفظه. الملف يُحذف بعد الفحص."
+  },
+  "tr": {
+   "name": "Dosya Tarayıcı",
+   "line": "Bir dosyayı açmadan önce kontrol eder: içinde virüs veya gizli bir şey var mı?",
+   "does": [
+    "Antivirüsle tarar ve parmak izini bilinen zararlı yazılım veritabanlarında arar.",
+    "Gerçek türünü adından değil içeriğinden bulur (örneğin “fatura.pdf.exe”).",
+    "İçinde gizli bağlantı, betik ve komut arar.",
+    "Fotoğraflarda: çekildiği yeri taşıyorsa sizi uyarır."
+   ],
+   "features": [
+    "Dosya asla çalıştırılmaz.",
+    "Fotoğrafın konumu asla saklanmaz ve gösterilmez.",
+    "50 MB’a kadar, her dosya türü."
+   ],
+   "when": [
+    "Beklemediğiniz bir mesajla veya e-postayla gelen bir dosya.",
+    "Resmî olmayan bir siteden indirdiğiniz bir program.",
+    "Bir fotoğrafı paylaşmadan önce: nerede olduğunuzu ele verip vermediğini bilmek için."
+   ],
+   "limits": [
+    "Ne yaptığını izlemek için dosyayı çalıştırmaz.",
+    "Henüz kimsenin bildirmediği yepyeni bir dosya hiçbir veritabanında olmayabilir."
+   ],
+   "full": "Dosyanın parmak izini (SHA-256) hesaplar, bilinen zararlı yazılım veritabanlarında arar ve antivirüsle tararız. Sonra yapısını okuruz: gerçek türü, içine paketlenmiş dosyalar; PDF ve belgelerde açılınca çalışan betik, bağlantı ve eylemleri ararız. Fotoğraflarda kamera verilerini okur ve konum taşıyıp taşımadığını, onu saklamadan söyleriz. Dosya kontrolden sonra silinir."
+  }
+ },
+ "ip": {
+  "en": {
+   "name": "IP Lookup",
+   "line": "Tells you who runs an IP address and whether it has been reported.",
+   "does": [
+    "Shows the network’s owner and the approximate country.",
+    "Looks it up in blocklists: USOM, URLhaus, Feodo Tracker and others.",
+    "Shows community reports about it from the last 90 days.",
+    "Tells servers and the Tor network apart from home connections."
+   ],
+   "features": [
+    "We never connect to the address or scan its ports.",
+    "Every source has a clear state, even the ones that were unavailable."
+   ],
+   "when": [
+    "A link uses numbers instead of a site name.",
+    "A strange address appeared in your website’s or router’s logs."
+   ],
+   "limits": [
+    "It does not find a person or an exact place: the location is the network’s, and approximate.",
+    "An address that is clean today may be used for something else tomorrow."
+   ],
+   "full": "We read the network data from the DB-IP database: the owner, the network number (ASN) and the country. We match the address against local copies of public blocklists and ask AbuseIPDB for its reports and how much the provider trusts them. Large shared services (such as public DNS) receive many inaccurate reports, so we show how the provider weighs them, not just the count. Home-network addresses (such as 192.168.1.1) are known to no public source, and we say so plainly."
+  },
+  "ar": {
+   "name": "البحث عن IP",
+   "line": "يخبرك من يدير عنوان IP، وهل أُبلغ عنه.",
+   "does": [
+    "يعرض الجهة المالكة للشبكة والدولة التقريبية.",
+    "يبحث عنه في قوائم الحظر: USOM و URLhaus و Feodo Tracker وغيرها.",
+    "يعرض بلاغات المجتمع عنه خلال آخر 90 يومًا.",
+    "يميّز الخوادم وشبكة Tor عن الاتصالات المنزلية."
+   ],
+   "features": [
+    "لا نتصل بالعنوان ولا نفحص منافذه.",
+    "كل مصدر له حالة واضحة، حتى المصادر غير المتاحة."
+   ],
+   "when": [
+    "رابط يستخدم أرقامًا بدل اسم موقع.",
+    "عنوان غريب ظهر في سجلات موقعك أو الراوتر."
+   ],
+   "limits": [
+    "لا يحدد شخصًا ولا مكانًا دقيقًا: الموقع تقريبي للشبكة.",
+    "عنوان نظيف اليوم قد يُستخدم غدًا لغرض آخر."
+   ],
+   "full": "نقرأ بيانات الشبكة من قاعدة DB-IP: المالك، ورقم الشبكة (ASN)، والدولة. نطابق العنوان مع نسخ محلية من قوائم الحظر العامة، ونسأل AbuseIPDB عن البلاغات وثقة المزوّد بها. الخدمات الكبيرة المشتركة (مثل DNS العام) تتلقى بلاغات كثيرة غير دقيقة، لذلك نعرض كيف يزنها المزوّد بدل العدد فقط. العناوين المنزلية الداخلية (مثل 192.168.1.1) لا يعرفها أي مصدر عام، ونقول ذلك بوضوح."
+  },
+  "tr": {
+   "name": "IP Sorgulama",
+   "line": "Bir IP adresini kimin işlettiğini ve şikâyet edilip edilmediğini söyler.",
+   "does": [
+    "Ağın sahibini ve yaklaşık ülkeyi gösterir.",
+    "Engel listelerinde arar: USOM, URLhaus, Feodo Tracker ve diğerleri.",
+    "Son 90 gündeki topluluk bildirimlerini gösterir.",
+    "Sunucuları ve Tor ağını ev bağlantılarından ayırır."
+   ],
+   "features": [
+    "Adrese asla bağlanmayız, portlarını taramayız.",
+    "Her kaynağın durumu açıktır, erişilemeyenler bile."
+   ],
+   "when": [
+    "Bir bağlantı site adı yerine rakamlar kullanıyor.",
+    "Sitenizin veya modeminizin kayıtlarında garip bir adres göründü."
+   ],
+   "limits": [
+    "Bir kişiyi veya kesin bir yeri bulmaz: konum ağa aittir ve yaklaşıktır.",
+    "Bugün temiz olan bir adres yarın başka amaçla kullanılabilir."
+   ],
+   "full": "Ağ bilgilerini DB-IP veritabanından okuruz: sahibi, ağ numarası (ASN) ve ülke. Adresi herkese açık engel listelerinin yerel kopyalarıyla karşılaştırır, AbuseIPDB’ye bildirimlerini ve sağlayıcının bunlara ne kadar güvendiğini sorarız. Büyük ortak hizmetler (herkese açık DNS gibi) çok sayıda hatalı bildirim alır; bu yüzden yalnızca sayıyı değil, sağlayıcının bunları nasıl değerlendirdiğini de gösteririz. Ev ağı adreslerini (192.168.1.1 gibi) hiçbir genel kaynak bilmez ve bunu açıkça söyleriz."
+  }
+ },
+ "domain": {
+  "en": {
+   "name": "Domain Lookup",
+   "line": "Shows everything public about a domain: who registered it, when, and how it is set up.",
+   "does": [
+    "Shows its DNS records: addresses, mail and servers.",
+    "Shows the registration date, the domain’s age and the registrar.",
+    "Checks the domain’s email protection.",
+    "Looks it up in threat lists."
+   ],
+   "features": [
+    "It does not open the website: it reads public records only.",
+    "Explains what each record means in plain words."
+   ],
+   "when": [
+    "A domain that looks like a well-known company’s name.",
+    "A new shop: a domain only days old is a reason for care."
+   ],
+   "limits": [
+    "It does not reveal an owner hidden by a privacy service.",
+    "A domain’s age alone does not prove it is safe or dangerous."
+   ],
+   "full": "We ask public DNS for seven record types (A, AAAA, MX, NS, TXT, CNAME and SOA) and read the registration data from RDAP: the registrar and the creation and expiry dates. We check SPF and DMARC to see whether the domain’s email can be faked, and match it against threat lists. The result shows every source and what it answered."
+  },
+  "ar": {
+   "name": "البحث عن النطاق",
+   "line": "يعرض كل ما هو عام عن نطاق: من سجّله، ومتى، وكيف يعمل.",
+   "does": [
+    "يعرض سجلات DNS: العناوين، والبريد، والخوادم.",
+    "يعرض تاريخ التسجيل وعمر النطاق والجهة المسجِّلة.",
+    "يفحص حماية البريد للنطاق.",
+    "يبحث عنه في قوائم التهديدات."
+   ],
+   "features": [
+    "لا يفتح الموقع: يقرأ السجلات العامة فقط.",
+    "يشرح ما يعنيه كل سجل بلغة بسيطة."
+   ],
+   "when": [
+    "نطاق يشبه اسم شركة معروفة.",
+    "متجر جديد: نطاق عمره أيام علامة تستحق الحذر."
+   ],
+   "limits": [
+    "لا يكشف بيانات المالك المخفية بخدمات الخصوصية.",
+    "عمر النطاق وحده لا يثبت أنه آمن أو خطير."
+   ],
+   "full": "نسأل DNS العام عن سبعة أنواع من السجلات (A و AAAA و MX و NS و TXT و CNAME و SOA)، ونقرأ بيانات التسجيل من RDAP: المسجِّل وتاريخ الإنشاء والانتهاء. نفحص SPF و DMARC لنعرف هل يمكن انتحال بريد النطاق، ونطابقه مع قوائم التهديدات. النتيجة تعرض كل مصدر وما أجاب به."
+  },
+  "tr": {
+   "name": "Alan Adı Sorgulama",
+   "line": "Bir alan adı hakkında herkese açık her şeyi gösterir: kim, ne zaman kaydetmiş ve nasıl kurulmuş.",
+   "does": [
+    "DNS kayıtlarını gösterir: adresler, posta ve sunucular.",
+    "Kayıt tarihini, alan adının yaşını ve kayıt kuruluşunu gösterir.",
+    "Alan adının e-posta korumasını kontrol eder.",
+    "Tehdit listelerinde arar."
+   ],
+   "features": [
+    "Web sitesini açmaz: yalnızca herkese açık kayıtları okur.",
+    "Her kaydın ne anlama geldiğini sade bir dille açıklar."
+   ],
+   "when": [
+    "Tanınmış bir şirketin adına benzeyen bir alan adı.",
+    "Yeni bir mağaza: birkaç günlük bir alan adı dikkat için bir nedendir."
+   ],
+   "limits": [
+    "Gizlilik hizmetiyle saklanan sahibi ortaya çıkarmaz.",
+    "Alan adının yaşı tek başına güvenli veya tehlikeli olduğunu kanıtlamaz."
+   ],
+   "full": "Herkese açık DNS’e yedi kayıt türünü (A, AAAA, MX, NS, TXT, CNAME ve SOA) sorar, kayıt bilgilerini RDAP’tan okuruz: kayıt kuruluşu, oluşturma ve bitiş tarihleri. Alan adının e-postasının taklit edilip edilemeyeceğini görmek için SPF ve DMARC’ı kontrol eder, tehdit listeleriyle karşılaştırırız. Sonuç her kaynağı ve verdiği yanıtı gösterir."
+  }
+ },
+ "subdomain": {
+  "en": {
+   "name": "Subdomain Finder",
+   "line": "Finds the names under a domain, such as mail. or shop., and shows which ones work.",
+   "does": [
+    "Collects names from public certificate records and from common names.",
+    "Checks which of them really exist in DNS.",
+    "Shows which ones answer on the web, and their certificates.",
+    "Finds names that point to a service no longer in use (a takeover risk)."
+   ],
+   "features": [
+    "Read-only, within a clear limit of names.",
+    "Names at takeover risk are shown only to the domain’s verified owner in MyScanner Business."
+   ],
+   "when": [
+    "To see what your company exposes on the internet without noticing.",
+    "To find old services that were forgotten and should be closed."
+   ],
+   "limits": [
+    "It does not find every name: names that were never published don’t appear.",
+    "It does not test the services it finds for vulnerabilities."
+   ],
+   "full": "Every security certificate issued for a name is recorded in a public log (Certificate Transparency). We read that log through crt.sh, add a list of common names, then check each name in DNS. For the names that exist we request the home page and read its certificate. If a name points to a hosting service where nothing is set up any more, someone else could take it over; to protect the owner we give only the count, and the names themselves appear to the owner after verification."
+  },
+  "ar": {
+   "name": "مستكشف النطاقات الفرعية",
+   "line": "يكتشف الأسماء المتفرعة من نطاق، مثل mail. أو shop.، ويعرض ما يعمل منها.",
+   "does": [
+    "يجمع الأسماء من سجلات الشهادات العامة ومن الأسماء الشائعة.",
+    "يتحقق أيها موجود فعلًا في DNS.",
+    "يعرض ما يستجيب منها على الويب وشهاداتها.",
+    "يكشف الأسماء التي تشير إلى خدمة لم تعد مستخدمة (خطر استيلاء)."
+   ],
+   "features": [
+    "للقراءة فقط، ضمن حد واضح من الأسماء.",
+    "أسماء خطر الاستيلاء لا تُعرض إلا لمالك النطاق المتحقَّق منه في MyScanner للأعمال."
+   ],
+   "when": [
+    "لتعرف ما تعرضه شركتك على الإنترنت دون أن تنتبه.",
+    "لتجد خدمات قديمة نُسيت ويجب إغلاقها."
+   ],
+   "limits": [
+    "لا يجد كل الأسماء: الأسماء غير المنشورة لا تظهر.",
+    "لا يختبر ثغرات الخدمات التي يجدها."
+   ],
+   "full": "كل شهادة أمان تصدر لاسم تُسجَّل في سجل عام (Certificate Transparency). نقرأ هذا السجل عبر crt.sh، ونضيف قائمة من الأسماء الشائعة، ثم نتحقق من كل اسم في DNS. للأسماء الموجودة نطلب الصفحة الرئيسية ونقرأ شهادتها. إذا أشار اسم إلى خدمة استضافة لم يعد فيها شيء، يمكن لغيرك أن يستولي عليه؛ لحماية المالك نذكر العدد فقط، والأسماء نفسها تظهر للمالك بعد التحقق."
+  },
+  "tr": {
+   "name": "Alt Alan Adı Bulucu",
+   "line": "Bir alan adının altındaki mail. veya shop. gibi adları bulur ve hangilerinin çalıştığını gösterir.",
+   "does": [
+    "Adları herkese açık sertifika kayıtlarından ve yaygın adlardan toplar.",
+    "Hangilerinin DNS’te gerçekten var olduğunu kontrol eder.",
+    "Hangilerinin web’de yanıt verdiğini ve sertifikalarını gösterir.",
+    "Artık kullanılmayan bir hizmete işaret eden adları bulur (ele geçirilme riski)."
+   ],
+   "features": [
+    "Yalnızca okur, açık bir ad sınırı içinde.",
+    "Ele geçirilme riskindeki adlar yalnızca MyScanner İşletme’de doğrulanmış alan adı sahibine gösterilir."
+   ],
+   "when": [
+    "Şirketinizin internette farkında olmadan neleri açık bıraktığını görmek için.",
+    "Unutulmuş ve kapatılması gereken eski hizmetleri bulmak için."
+   ],
+   "limits": [
+    "Her adı bulmaz: hiç yayımlanmamış adlar görünmez.",
+    "Bulduğu hizmetlerde güvenlik açığı testi yapmaz."
+   ],
+   "full": "Bir ad için verilen her güvenlik sertifikası herkese açık bir kayda (Certificate Transparency) yazılır. Bu kaydı crt.sh üzerinden okur, yaygın adlardan bir liste ekler, sonra her adı DNS’te kontrol ederiz. Var olan adların ana sayfasını ister ve sertifikasını okuruz. Bir ad, artık hiçbir şeyin kurulu olmadığı bir barındırma hizmetine işaret ediyorsa başkası onu ele geçirebilir; sahibini korumak için yalnızca sayıyı veririz, adların kendisi doğrulamadan sonra sahibine görünür."
+  }
+ },
+ "ssl": {
+  "en": {
+   "name": "SSL Checker",
+   "line": "Checks the security certificate (the lock 🔒) of any website.",
+   "does": [
+    "Checks that the certificate was issued by a trusted authority.",
+    "Checks that it belongs to this exact site.",
+    "Shows when it expires and the encryption in use.",
+    "Reads the security headers of the home page."
+   ],
+   "features": [
+    "One read-only connection on port 443.",
+    "An early warning before the certificate expires."
+   ],
+   "when": [
+    "The browser shows a warning on your website.",
+    "To make sure your company site’s certificate won’t expire soon."
+   ],
+   "limits": [
+    "The lock does not mean a site is safe: fake sites have a lock too.",
+    "It does not try every supported protocol and cipher."
+   ],
+   "full": "We connect to the site the way a browser does, with every trust check kept on: does the chain end at an authority the operating system trusts, does the name in the certificate match the site, and when does it expire. We show the TLS version and the agreed cipher, and request the home page once to read security headers such as HSTS. Short-lived certificates (90 days) are normal and renew automatically, so we don’t count them as a risk."
+  },
+  "ar": {
+   "name": "فاحص SSL",
+   "line": "يتأكد من شهادة الأمان (القفل 🔒) لأي موقع.",
+   "does": [
+    "يتأكد أن الشهادة صادرة من جهة موثوقة.",
+    "يتأكد أنها لهذا الموقع بالذات.",
+    "يعرض متى تنتهي، والتشفير المستخدم.",
+    "يقرأ ترويسات الأمان في الصفحة الرئيسية."
+   ],
+   "features": [
+    "اتصال واحد للقراءة فقط على المنفذ 443.",
+    "تحذير مبكر قبل انتهاء الشهادة."
+   ],
+   "when": [
+    "المتصفح يعرض تحذيرًا على موقعك.",
+    "لتتأكد أن شهادة موقع شركتك لن تنتهي قريبًا."
+   ],
+   "limits": [
+    "القفل لا يعني أن الموقع آمن: المواقع المزيفة لها قفل أيضًا.",
+    "لا يجرّب كل البروتوكولات والتشفيرات المدعومة."
+   ],
+   "full": "نتصل بالموقع كما يتصل المتصفح، مع إبقاء كل فحوصات الثقة مفعّلة: هل السلسلة تنتهي بجهة يثق بها نظام التشغيل، وهل الاسم في الشهادة يطابق الموقع، ومتى تنتهي. نعرض نسخة TLS والتشفير المتفق عليه، ونطلب الصفحة الرئيسية مرة واحدة لقراءة ترويسات الأمان مثل HSTS. الشهادات قصيرة العمر (90 يومًا) طبيعية وتتجدد تلقائيًا، لذلك لا نعدّها خطرًا."
+  },
+  "tr": {
+   "name": "SSL Denetleyici",
+   "line": "Herhangi bir web sitesinin güvenlik sertifikasını (kilit 🔒) kontrol eder.",
+   "does": [
+    "Sertifikanın güvenilir bir kuruluş tarafından verildiğini kontrol eder.",
+    "Tam olarak bu siteye ait olduğunu kontrol eder.",
+    "Ne zaman sona erdiğini ve kullanılan şifrelemeyi gösterir.",
+    "Ana sayfanın güvenlik başlıklarını okur."
+   ],
+   "features": [
+    "443 numaralı portta yalnızca okuyan tek bir bağlantı.",
+    "Sertifika bitmeden önce erken uyarı."
+   ],
+   "when": [
+    "Tarayıcı sitenizde bir uyarı gösteriyor.",
+    "Şirket sitenizin sertifikasının yakında bitmeyeceğinden emin olmak için."
+   ],
+   "limits": [
+    "Kilit, sitenin güvenli olduğu anlamına gelmez: sahte sitelerin de kilidi vardır.",
+    "Desteklenen her protokolü ve şifrelemeyi denemez."
+   ],
+   "full": "Siteye bir tarayıcı gibi, tüm güven kontrolleri açıkken bağlanırız: zincir işletim sisteminin güvendiği bir kuruluşta bitiyor mu, sertifikadaki ad siteyle eşleşiyor mu ve ne zaman sona eriyor. TLS sürümünü ve anlaşılan şifrelemeyi gösterir, HSTS gibi güvenlik başlıklarını okumak için ana sayfayı bir kez isteriz. Kısa ömürlü sertifikalar (90 gün) normaldir ve kendiliğinden yenilenir; bu yüzden onları risk saymayız."
+  }
+ }
+}

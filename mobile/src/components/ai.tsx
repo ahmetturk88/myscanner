@@ -178,6 +178,7 @@ export function AIPanel({ tool, evidence, reportId }: { tool: string; evidence: 
   const context = useRef<string | null>(null);
   const [explanation, setExplanation] = useState<Explanation | null>(null);
   const [explaining, setExplaining] = useState(false);
+  const [asking, setAsking] = useState(false);  // a question straight away, without the explanation (as on the site)
   const [chat, setChat] = useState<{ role: 'user' | 'assistant'; text: string }[]>([]);
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
@@ -230,13 +231,14 @@ export function AIPanel({ tool, evidence, reportId }: { tool: string; evidence: 
           <Text style={{ color: colors.text, fontSize: 21, fontFamily: fonts.bold, letterSpacing: track(-0.4) }}>{t('Understand this report')}</Text>
           <Muted>{t('The AI doesn’t run on its own here: tap the button for a plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.')}</Muted>
           <Button label={t('Explain with AI')} icon="spark" onPress={explain} />
+          {!asking ? <Button label={t('Ask a question')} icon="question" kind="secondary" onPress={() => setAsking(true)} /> : null}
         </>
       ) : explanation ? <ExplanationView data={explanation} /> : <TypingDots />}
       {explanation && !explaining ? <CopyButton text={explanationText(explanation)} /> : null}
       {chat.map((m, i) => <Bubble key={i} role={m.role} text={m.text} />)}
-      {explanation && !explaining ? (
+      {(explanation || asking) && !explaining ? (
         <View style={[ui.inputWrap, { paddingRight: 6 }]}>
-          <TextInput value={question} onChangeText={setQuestion} placeholder={t('Ask about this report…')} placeholderTextColor={colors.faint}
+          <TextInput value={question} onChangeText={setQuestion} autoFocus={asking && !explanation} placeholder={t('Ask about this report…')} placeholderTextColor={colors.faint}
             style={ui.input} multiline maxLength={1000} />
           <Pressable accessibilityRole="button" accessibilityLabel={t('Ask')} onPress={ask} disabled={!question.trim() || busy}
             style={{ opacity: !question.trim() || busy ? 0.5 : 1 }}>

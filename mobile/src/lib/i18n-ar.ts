@@ -204,6 +204,7 @@ export const AR: Record<string, string> = {
   "The AI doesn’t run on its own here: tap the button for a plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.": "لا يعمل الذكاء الاصطناعي هنا تلقائيًا: اضغط الزر لتحصل على شرح بلغة بسيطة للأدلة، ثم اطرح أسئلة متابعة. يستهلك إجابة واحدة من إجابات الذكاء الاصطناعي اليومية.",
   "Explain with AI": "اشرح بالذكاء الاصطناعي",
   "Ask about this report…": "اسأل عن هذا التقرير…",
+  "Ask a question": "اطرح سؤالًا",
   "Ask": "اسأل",
   "AI can make mistakes. The verdict comes from MyScanner's checks, not from the AI. Never type passwords or personal data.": "قد يخطئ الذكاء الاصطناعي. الحكم يأتي من فحوصات MyScanner وليس من الذكاء الاصطناعي. لا تكتب كلمات مرور أو بيانات شخصية أبدًا.",
   "Yes": "نعم",

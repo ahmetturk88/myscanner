@@ -203,6 +203,7 @@ export const TR: Record<string, string> = {
   "The AI doesn’t run on its own here: tap the button for a plain-language explanation of the evidence, then ask follow-up questions. Uses 1 of your daily AI answers.": "Yapay zekâ burada kendiliğinden çalışmaz: kanıtların sade bir açıklaması için düğmeye dokun, sonra ek sorular sor. Günlük yapay zekâ yanıtlarından 1 tanesini kullanır.",
   "Explain with AI": "Yapay zekâ ile açıkla",
   "Ask about this report…": "Bu rapor hakkında sor…",
+  "Ask a question": "Soru sor",
   "Ask": "Sor",
   "AI can make mistakes. The verdict comes from MyScanner's checks, not from the AI. Never type passwords or personal data.": "Yapay zekâ hata yapabilir. Sonuç yapay zekâdan değil, MyScanner'ın kontrollerinden gelir. Asla şifre ya da kişisel bilgi yazma.",
   "Yes": "Evet",

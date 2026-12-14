@@ -136,5 +136,24 @@ class PageTests(unittest.TestCase):
                 self.assertLess(html.index('plain_report.js'), html.index(f'{key}_workspace.js'))
 
 
+class MailAndCountryTests(unittest.TestCase):
+    def test_null_mx_means_no_email(self):
+        """#106: example.com publishes "0 ." (RFC 7505); the report said it had mail servers."""
+        plain = plain_domain_report(domain(dns=[{'type': 'A', 'value': '93.184.216.34'}, {'type': 'MX', 'value': '0 .'}]))
+        self.assertEqual(checks(plain)['Receives email'], ('info', 'No'))
+        self.assertNotIn('mail servers', ' '.join(r['detail'] for r in plain['reasons']))
+        self.assertEqual(checks(plain_domain_report(domain()))['Receives email'], ('info', 'Yes'))
+        self.assertEqual(checks(plain_domain_report(domain(dns=[{'type': 'A', 'value': '1.2.3.4'}])))['Receives email'],
+                         ('info', 'No mail server'))
+
+    def test_country_name_comes_from_its_code(self):
+        """#105: one English name per country, so the Arabic and Turkish reports can name it."""
+        plain = plain_ip_report(ip() | {'country': 'Turkey', 'country_code': 'TR'})
+        self.assertTrue(any('Türkiye' in r['detail'] for r in plain['reasons']))
+        hosted = plain_domain_report(domain(hosting={'org': 'Example Hosting', 'country': 'Hong Kong SAR', 'country_code': 'hk'}))
+        self.assertEqual(checks(hosted)['Hosted in'], ('info', 'Hong Kong'))
+        self.assertEqual(checks(plain_domain_report(domain(hosting={'country': 'Atlantis'})))['Hosted in'], ('info', 'Atlantis'))
+
+
 if __name__ == '__main__':
     unittest.main()

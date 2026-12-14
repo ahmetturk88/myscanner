@@ -75,6 +75,8 @@
         /* Arabic: letters join, so no letter spacing; Arabic glyphs come from IBM Plex Sans Arabic. */
         html[lang=ar]{--sans:'DM Sans','IBM Plex Sans Arabic',sans-serif;--mono:'Space Mono','IBM Plex Sans Arabic',monospace}
         html[lang=ar] body *{letter-spacing:0!important}
+        /* Space Mono's wide space split Arabic words apart: Arabic text uses the sans font; addresses, code and English evidence stay mono. */
+        html[lang=ar] body *:lang(ar):not(.rp-url,.rp-url *,code,pre,kbd,samp,input,textarea){font-family:var(--sans)!important}
         html[lang=ar] .shell-explore kbd{display:none}
         @media(max-width:860px){.shell-account .shell-lang{display:none}.shell-lang-menu{display:flex;width:max-content;margin:4px 0 12px}}
         main{padding:80px 24px 0;min-height:calc(100vh - 200px);}

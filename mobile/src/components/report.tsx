@@ -16,7 +16,7 @@ import { t } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
 
 import { heroTone, state, type Plain, type HeroTone, type State } from '@/lib/report-contract';
-import { isolate, track } from '@/lib/direction';
+import { isolate, own, track } from '@/lib/direction';
 export { hasPlain, reportOf, withoutPlain, type Plain } from '@/lib/report-contract';
 
 const HERO: Record<HeroTone, { color: string; icon: IconName }> = {
@@ -199,7 +199,7 @@ function Checks({ plain, start }: { plain: Plain; start: number }) {
                 <Text style={{ color: colors.soft, fontSize: 14.5, fontFamily: fonts.regular }}>{str(c.name)}</Text>
                 {str(c.note) ? <Text style={s.small}>{isolate(str(c.note))}</Text> : null}
               </View>
-              <Text selectable style={{ maxWidth: '48%', color: kind === 'info' ? colors.text : look.color, fontSize: 14, fontFamily: fonts.semibold, textAlign: 'right' }}>{str(c.result)}</Text>
+              <Text selectable style={{ maxWidth: '48%', color: kind === 'info' ? colors.text : look.color, fontSize: 14, fontFamily: fonts.semibold, textAlign: 'right' }}>{own(str(c.result))}</Text>
             </View>
           );
         })}

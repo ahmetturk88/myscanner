@@ -438,3 +438,11 @@ def test_empty_fields_never_reach_the_ai():
     sent = json.loads(ai_assistant.sanitize_evidence(evidence))
     assert sent == {'ip': '2001:4860:4860::8888', 'is_tor': False, 'abuse_score': 0,
                     'lists': {'tor': {'status': 'not_found'}}, 'sources': ['DB-IP']}
+
+
+def test_ai_is_told_no_english_tool_names_no_borrowed_claims_and_null_mx():
+    """#107: an Arabic answer said "(Link scanner)", credited Cloudflare with DDoS protection and read "0 ." as mail."""
+    from services.ai_assistant import SYSTEM_PROMPT
+    assert 'never add its English name in brackets' in SYSTEM_PROMPT
+    assert 'unless the evidence says they apply here' in SYSTEM_PROMPT
+    assert 'A null MX record' in SYSTEM_PROMPT

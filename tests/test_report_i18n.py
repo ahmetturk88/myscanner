@@ -474,3 +474,13 @@ class MobileApiLanguageTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_country_names_are_translated():
+    """#105: "Hosted in: Canada" stayed English in the Arabic report."""
+    from services.report_i18n import translate
+    assert translate('Canada', 'ar') == 'كندا' and translate('Canada', 'tr') == 'Kanada'
+    assert translate('Canada (DB-IP)', 'ar') == 'كندا (DB-IP)'
+    assert translate('Hong Kong', 'ar') == 'هونغ كونغ'
+    assert 'ألمانيا' in translate('Network owner in Germany. The location is approximate and never points to a person.', 'ar')
+    assert translate('Atlantis', 'ar') == 'Atlantis'

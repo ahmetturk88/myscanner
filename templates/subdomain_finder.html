@@ -21,7 +21,6 @@
  </section>
  <div id="discovery-error" class="sd-error" role="alert" hidden></div>
  <section id="loading-div" class="sd-loading" hidden aria-live="polite"><div class="sd-loader" aria-hidden="true"></div><div><span class="sd-eyebrow">DISCOVERY IN PROGRESS</span><h2>Building an evidence snapshot</h2><p>Querying configured sources, resolving selected names and checking a bounded set of public web hosts.</p><p class="sd-muted">Elapsed <span id="elapsed">0</span>s · Actual completion is determined by the server.</p></div></section>
- <section id="sd-empty-state" class="sd-welcome"><div><span class="sd-step">01</span><h3>Collect candidates</h3><p>Combine common names with certificate records.</p></div><div><span class="sd-step">02</span><h3>Verify observations</h3><p>Separate DNS, web and certificate evidence.</p></div><div><span class="sd-step">03</span><h3>Explore the footprint</h3><p>Filter results, inspect a URL and export your evidence.</p></div></section>
  <div id="subdomain-plain" class="rp rp-spaced" hidden></div><div id="subdomain-feedback" class="rp-feedback" role="status"></div>
  <section id="result-card" hidden aria-label="Discovery results"></section>
 {% with about_tool = 'subdomain' %}{% include 'partials/tool_about.html' %}{% endwith %}
@@ -33,7 +32,7 @@ const form=document.getElementById('discovery-form'),result=document.getElementB
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(scanButton.disabled)return;
  const domain=document.getElementById('domain-input').value.trim();if(!domain)return;
- errorBox.hidden=true;result.hidden=true;loading.hidden=false;document.getElementById('sd-empty-state').hidden=true;scanButton.disabled=true;form.setAttribute('aria-busy','true');
+ errorBox.hidden=true;result.hidden=true;loading.hidden=false;scanButton.disabled=true;form.setAttribute('aria-busy','true');
  const start=Date.now();document.getElementById('elapsed').textContent='0';const timer=setInterval(()=>document.getElementById('elapsed').textContent=String(Math.floor((Date.now()-start)/1000)),1000);
  try{const response=await fetch('/api/subdomain-finder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({domain,include_ct:document.getElementById('include-ct').checked})});const job=await MyScannerTasks.resolve(response);const data=job.data;if(!job.response.ok||!data||data.error)throw new Error((data&&data.error)||'Discovery could not be completed.');lastResult=data;renderResult(data);}
  catch(error){errorBox.textContent=error.message==='Failed to fetch'?'Connection unavailable. Please retry.':error.message||'Discovery could not be completed.';errorBox.hidden=false;}

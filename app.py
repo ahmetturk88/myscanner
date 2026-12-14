@@ -2365,6 +2365,24 @@ def domain_lookup():
     return render_template('domain_lookup.html')
 
 
+def domain_from_link(value):
+    """The domain of a link typed into the domain box ('https://example.com/page' -> 'example.com'), or None when the
+    value is already a bare domain or not a public link."""
+    from urllib.parse import urlsplit
+    from services.safe_http import normalize_url
+    text = value.strip() if isinstance(value, str) else ''
+    try:
+        DomainAnalyzer.normalize(text)
+        return None
+    except Exception:
+        pass
+    try:
+        host = urlsplit(normalize_url(text, any_port=True)).hostname
+        return DomainAnalyzer.normalize(host) if host else None
+    except Exception:
+        return None
+
+
 @app.route('/api/domain-lookup', methods=['POST'])
 @login_required
 @check_permission('domain_lookup')
@@ -2373,8 +2391,11 @@ def api_domain_lookup():
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not isinstance(data.get('domain'), str):
         return jsonify({'error': 'A valid domain name is required'}), 400
+    entered, domain = data['domain'].strip(), domain_from_link(data['domain'])
     try:
-        result = DomainAnalyzer().analyze_domain(data['domain'])
+        result = DomainAnalyzer().analyze_domain(domain or entered)
+        if domain and not result.get('error'):
+            result['entered_url'] = entered[:2048]  # #115: the link typed in; only its domain was looked up
         if result.get('error'):
             return jsonify({'error': result['error']}), 400
         from services.domain_report_view import plain_domain_report

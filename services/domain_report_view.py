@@ -144,6 +144,12 @@ def plain_domain_report(result):
                    'An old, normal domain can still host a hacked page.' if age is not None and age >= 730
                    else 'A normal registration can still host a scam page.']
 
+    if isinstance(result.get('entered_url'), str) and not no_domain:
+        # #115: a link was typed into the domain box; only its domain was looked up.
+        actions = [f'You entered a link, so this report covers only its domain, {result.get("domain")}. '
+                   'To check the page itself, scan the full link with the link scanner.'] + [
+                   a for a in actions if 'link scanner' not in a][:2]
+
     def check(name, state, value):
         return {'name': name, 'state': state, 'result': value}
     if no_domain:

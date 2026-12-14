@@ -1600,6 +1600,7 @@ TR = {
     'Network AS{asn} in {country}. The location is approximate and never points to a person.':
         'Ağ: AS{asn}, konum: {country}. Konum yaklaşıktır ve asla bir kişiyi göstermez.',
     'Network AS{asn}. The location is approximate and never points to a person.': 'Ağ: AS{asn}. Konum yaklaşıktır ve asla bir kişiyi göstermez.',
+    'You entered a link, so this report covers only its domain, {domain}. To check the page itself, scan the full link with the link scanner.': 'Bir bağlantı girdin, bu yüzden bu rapor yalnızca alan adını kapsıyor: {domain}. Sayfanın kendisini kontrol etmek için bağlantının tamamını bağlantı tarayıcıda tara.',
     '{country} (DB-IP)': '{country} (DB-IP)',
     'Network owner in {country}. The location is approximate and never points to a person.':
         'Ağ sahibinin konumu: {country}. Konum yaklaşıktır ve asla bir kişiyi göstermez.',

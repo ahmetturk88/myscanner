@@ -1327,6 +1327,7 @@ AR = {
     'Run by {owner}': 'يديره {owner}',
     'Network AS{asn} in {country}. The location is approximate and never points to a person.': 'الشبكة AS{asn} في {country}. الموقع تقريبي ولا يشير أبدًا إلى شخص.',
     'Network AS{asn}. The location is approximate and never points to a person.': 'الشبكة AS{asn}. الموقع تقريبي ولا يشير أبدًا إلى شخص.',
+    'You entered a link, so this report covers only its domain, {domain}. To check the page itself, scan the full link with the link scanner.': 'أدخلت رابطًا، لذلك يغطي هذا التقرير نطاقه فقط: {domain}. لفحص الصفحة نفسها، افحص الرابط كاملًا بفاحص الروابط.',
     '{country} (DB-IP)': '{country} (DB-IP)',
     'Network owner in {country}. The location is approximate and never points to a person.': 'مالك الشبكة في {country}. الموقع تقريبي ولا يشير أبدًا إلى شخص.',
     'Network owner. The location is approximate and never points to a person.': 'مالك الشبكة. الموقع تقريبي ولا يشير أبدًا إلى شخص.',

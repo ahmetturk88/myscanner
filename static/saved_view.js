@@ -7,7 +7,9 @@
     box.setAttribute('role', 'note');
     const copy = el('div', 'sv-copy');
     const head = el('strong', '', 'Saved report');
-    const when = el('span', 'sv-when', typeof meta.date === 'string' ? meta.date.slice(0, 16) + ' UTC' : '');
+    // #117: the date stays one left-to-right piece in Arabic ("2026-12-14 18:45 UTC"), apart from the heading.
+    const when = el('span', 'sv-when', typeof meta.date === 'string' ? meta.date.slice(0, 16).replace('T', ' ') + ' UTC' : '');
+    when.dir = 'ltr';
     copy.append(head, when, el('p', '', 'This is the result as it was then; check again for today’s.'));
     const remove = el('button', 'sv-delete', 'Delete this report');
     remove.type = 'button';
@@ -40,6 +42,18 @@
           const note = notice(meta, id);
           anchor.parentNode.insertBefore(note, anchor);
           note.scrollIntoView({block: 'start'});
+          // #116: a new check on this page replaces the saved report, so its note and ?report= go.
+          const leave = (event) => {
+            if (event.type === 'click' && !(event.target.closest && event.target.closest('[data-tool-submit]'))) return;
+            note.remove();
+            const url = new URL(root.location.href);
+            url.searchParams.delete('report');
+            root.history.replaceState(root.history.state, '', url.pathname + url.search + url.hash);
+            root.document.removeEventListener('submit', leave, true);
+            root.document.removeEventListener('click', leave, true);
+          };
+          root.document.addEventListener('submit', leave, true);
+          root.document.addEventListener('click', leave, true);  // the email checker sends with a button
         }
       })
       .catch(() => {});

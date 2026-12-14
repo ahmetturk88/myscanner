@@ -70,7 +70,7 @@
 @media(max-width:700px){.rp:not([hidden]){padding:14px;border-radius:18px}}
 /* A saved report reopened on its tool page (static/saved_view.js). */
 .sv-note{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 16px;padding:14px 18px;border-radius:14px;border:1px solid rgba(119,220,255,.32);background:rgba(119,220,255,.06);color:#dcecff;scroll-margin-top:90px}
-.sv-note strong{font-size:14px;margin-right:10px}.sv-when{font:12.5px var(--mono,monospace);color:#9fc4dc}.sv-note p{margin:4px 0 0;font-size:13px;color:#a8bcd2}
+.sv-note strong{font-size:14px;margin-inline-end:10px}.sv-when{unicode-bidi:isolate;display:inline-block}.sv-when{font:12.5px var(--mono,monospace);color:#9fc4dc}.sv-note p{margin:4px 0 0;font-size:13px;color:#a8bcd2}
 .sv-delete{background:none;border:1px solid rgba(248,113,113,.45);color:#fca5a5;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}.sv-delete:hover{background:rgba(248,113,113,.08)}
 /* share-link-v1: the "Share a public link" dialog (static/share_link.js). */
 .share-link-dialog{max-width:520px;width:calc(100% - 32px);padding:24px;border:1px solid var(--border,#24304a);border-radius:16px;background:var(--surface,#0e0e1a);color:var(--text,#e8eef7)}

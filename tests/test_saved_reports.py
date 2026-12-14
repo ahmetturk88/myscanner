@@ -75,7 +75,7 @@ class SavedReportTests(unittest.TestCase):
         result = {'ip': '8.8.8.8', 'plain': plain(host='8.8.8.8')}
         with patch('app.IPAnalyzer') as analyzer, patch('services.ip_report_view.plain_ip_report', return_value=result['plain']):
             analyzer.return_value.analyze_ip.return_value = dict(result)
-            response = self.client.post('/api/check-ip', json={'ip': '203.0.113.9'}, headers={'X-CSRFToken': self.csrf()})
+            response = self.client.post('/api/check-ip', json={'ip': '8.8.8.8'}, headers={'X-CSRFToken': self.csrf()})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(SavedReport.query.filter_by(user_id=self.user.id, kind='ip').count(), 1)
 

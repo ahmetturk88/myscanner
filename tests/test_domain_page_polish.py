@@ -18,3 +18,9 @@ def test_domain_ages_show_years():
     js = (ROOT / 'static/domain_workspace.js').read_text()
     assert "['Domain age',data.age_days==null?null:span(data.age_days)]" in js
     assert '365.25' in js
+
+
+def test_report_has_room_below_the_form_on_ip_and_domain():
+    """The report box touched the check box (0px); the other tools leave 18px."""
+    assert '.domain-workspace>#result-card{margin-top:18px}' in (ROOT / 'static/domain_workspace.css').read_text()
+    assert '.ip-workspace>#result-card{margin-top:18px}' in (ROOT / 'static/ip_workspace.css').read_text()

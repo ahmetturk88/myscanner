@@ -155,5 +155,28 @@ class MailAndCountryTests(unittest.TestCase):
         self.assertEqual(checks(plain_domain_report(domain(hosting={'country': 'Atlantis'})))['Hosted in'], ('info', 'Atlantis'))
 
 
+class EnteredLinkTests(unittest.TestCase):
+    def test_a_link_reports_its_domain_and_points_to_the_link_scanner(self):
+        """#115: https://example.com/page got "A valid public domain name is required"."""
+        plain = plain_domain_report(domain(entered_url='https://example.com/page'))
+        self.assertTrue(plain['actions'][0].startswith('You entered a link, so this report covers only its domain, example.com.'))
+        self.assertEqual(sum('link scanner' in a for a in plain['actions']), 1)
+        self.assertNotIn('You entered a link', ' '.join(plain_domain_report(domain())['actions']))
+
+    def test_domain_from_link(self):
+        import app
+        self.assertEqual(app.domain_from_link('https://example.com/page'), 'example.com')
+        self.assertEqual(app.domain_from_link('wikipedia.org/wiki/X'), 'wikipedia.org')
+        for value in ('example.com', 'test@example.com', 'https://user:pw@example.com/x', 'https://10.0.0.1/a', 'https://x.invalid/a'):
+            self.assertIsNone(app.domain_from_link(value), value)
+
+    def test_the_sentence_is_translated(self):
+        from services.report_i18n import translate
+        text = 'You entered a link, so this report covers only its domain, example.com. To check the page itself, scan the full link with the link scanner.'
+        self.assertIn('example.com', translate(text, 'ar'))
+        self.assertTrue(translate(text, 'ar').startswith('أدخلت رابطًا'))
+        self.assertTrue(translate(text, 'tr').startswith('Bir bağlantı girdin'))
+
+
 if __name__ == '__main__':
     unittest.main()

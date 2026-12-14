@@ -2360,6 +2360,7 @@ SITE_AR = {
     'Open IP Lookup': 'افتح البحث عن IP',
     'Open Email Checker': 'افتح فاحص البريد الإلكتروني',
     'Open URL Scanner': 'افتح فاحص الروابط',
+    'Only the domain was checked. To check the page itself:': 'فُحص النطاق فقط. لفحص الصفحة نفسها:',
     'Open Domain Lookup': 'افتح البحث عن نطاق',
     'Open Message Check': 'افتح فحص الرسائل',
 }

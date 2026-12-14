@@ -904,6 +904,7 @@ SCRIPTS_TR = {
     'Open IP Lookup': 'IP Sorgulama’yı aç',
     'Open Email Checker': 'E-posta Denetleyici’yi aç',
     'Open URL Scanner': 'URL Tarayıcı’yı aç',
+    'Only the domain was checked. To check the page itself:': 'Yalnızca alan adı kontrol edildi. Sayfanın kendisini kontrol etmek için:',
     'Open Domain Lookup': 'Alan Adı Sorgulama’yı aç',
     'Open Message Check': 'Mesaj Kontrolü’nü aç',
 }

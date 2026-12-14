@@ -57,7 +57,7 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "i18n:check": "node scripts/i18n-check.js",
-    "test:report-contract": "node scripts/test-report-contract.cjs && node scripts/test-share-route.cjs && node scripts/test-input-kind.cjs",
+    "test:report-contract": "node scripts/test-report-contract.cjs && node scripts/test-share-route.cjs && node scripts/test-input-kind.cjs && node scripts/test-bidi.cjs",
     "bundle:android": "expo export --platform android --output-dir dist-smoke"
   },
   "private": true

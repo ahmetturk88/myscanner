@@ -11,6 +11,19 @@
   const UNAVAILABLE = 'The AI assistant is unavailable right now. Please try again in a minute.';
   const LIMIT_REACHED = "Today's AI allowance is used up. It resets at 00:00 UTC.";
   let panel = null;
+  // Addresses, IPs and signed numbers stay left to right as one piece inside an Arabic sentence, so
+  // '2001:4860:4860::8888' never shows as '8888::2001:4860:4860'. Same pattern as the app
+  // (mobile/src/lib/direction.ts); cases in tests/bidi_cases.json. Only what is shown changes, never what is copied.
+  const ADDRESS = /(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:\/\d{1,3})?(?![\w:])|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?(?![\w])|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?|(?<![\w.-])-\d+(?:\.\d+)?/gi;
+  const TRAILING = /[.,;:!?)»"'’،؛؟]+$/;
+
+  function isolate(text) {
+    return String(text).replace(ADDRESS, (match) => {
+      const trail = (match.match(TRAILING) || [''])[0];
+      const core = trail ? match.slice(0, -trail.length) : match;
+      return core ? '\u2066' + core + '\u2069' + trail : match;
+    });
+  }
 
   function el(tag, cls, text) {
     const node = document.createElement(tag);
@@ -112,8 +125,8 @@
 
   function renderExplanation(target, data) {
     target.replaceChildren();
-    if (data.headline) target.append(el('h3', 'ai-headline', data.headline));
-    if (data.summary) target.append(el('p', 'ai-summary', data.summary));
+    if (data.headline) target.append(el('h3', 'ai-headline', isolate(data.headline)));
+    if (data.summary) target.append(el('p', 'ai-summary', isolate(data.summary)));
     for (const [key, title] of SECTIONS) {
       const items = Array.isArray(data[key]) ? data[key] : [];
       if (!items.length) continue;
@@ -123,10 +136,10 @@
       for (const item of items) {
         const row = el('li');
         if (item && typeof item === 'object') {
-          row.append(el('span', '', item.point));
-          if (item.evidence) row.append(el('small', 'ai-evidence', item.evidence));
+          row.append(el('span', '', isolate(item.point)));
+          if (item.evidence) row.append(el('small', 'ai-evidence', isolate(item.evidence)));
         } else {
-          row.textContent = String(item);
+          row.textContent = isolate(item);
         }
         list.append(row);
       }
@@ -187,7 +200,7 @@
     const bubble = el('div', 'ai-msg ai-msg-' + role);
     bubble.dir = 'auto';
     if (text === null) bubble.append(typing());
-    else bubble.textContent = text;
+    else bubble.textContent = isolate(text);
     log.append(bubble);
     log.scrollTop = log.scrollHeight;
     return bubble;
@@ -198,10 +211,10 @@
     const bubble = addMessage(log, 'assistant', null);
     try {
       const final = await stream(url, body, (text) => {
-        bubble.textContent = plain(text);
+        bubble.textContent = isolate(plain(text));
         log.scrollTop = log.scrollHeight;
       });
-      bubble.textContent = final.answer;
+      bubble.textContent = isolate(final.answer);
       bubble.after(copyButton(final.answer));
       return final.answer;
     } catch (error) {
@@ -501,5 +514,5 @@
     else widget();
   }
 
-  root.AIAssistant = {attach, renderExplanation, parseExplanation, plain};
+  root.AIAssistant = {attach, renderExplanation, parseExplanation, plain, isolate};
 })(typeof window !== 'undefined' ? window : globalThis);

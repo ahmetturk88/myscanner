@@ -429,3 +429,12 @@ def test_ai_is_told_no_filler_steps_and_empty_fields_are_not_results():
     assert 'at most two steps' in SYSTEM_PROMPT
     assert 'A field that is empty, null or absent is not a result' in SYSTEM_PROMPT
     assert 'list only limits the evidence states' in SYSTEM_PROMPT
+
+
+def test_empty_fields_never_reach_the_ai():
+    """#100: is_proxy=null was read as "no proxy activity". Fields with no value are left out; False and 0 are results."""
+    evidence = {'ip': '2001:4860:4860::8888', 'is_proxy': None, 'is_tor': False, 'abuse_score': 0, 'region': '',
+                'lists': {'tor': {'status': 'not_found', 'note': None}, 'extra': {}}, 'tags': [], 'sources': [None, 'DB-IP']}
+    sent = json.loads(ai_assistant.sanitize_evidence(evidence))
+    assert sent == {'ip': '2001:4860:4860::8888', 'is_tor': False, 'abuse_score': 0,
+                    'lists': {'tor': {'status': 'not_found'}}, 'sources': ['DB-IP']}

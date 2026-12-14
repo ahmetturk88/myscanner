@@ -25,7 +25,7 @@
   function date(value) {
     if (!value) return 'Time not reported';
     const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? 'Time not reported' : d.toLocaleString();
+    return Number.isNaN(d.getTime()) ? 'Time not reported' : d.toLocaleString('en-GB', { timeZone: 'UTC' }) + ' UTC';
   }
   function state(label, tone) { const el = node('span', 'fw-state', label); el.dataset.tone = tone; return el; }
   function feedback(message) {

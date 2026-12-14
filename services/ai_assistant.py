@@ -142,10 +142,15 @@ def _clean(value, depth, list_limit, text_limit):
             key = str(key)[:60]
             if _SENSITIVE_KEY.search(key):
                 continue
-            out[key] = _clean(item, depth + 1, list_limit, text_limit)
+            cleaned = _clean(item, depth + 1, list_limit, text_limit)
+            # An empty field is not a result: the AI once read is_proxy=null as "no proxy activity".
+            if cleaned is None or cleaned in ('', [], {}):
+                continue
+            out[key] = cleaned
         return out
     if isinstance(value, (list, tuple)):
-        items = [_clean(item, depth + 1, list_limit, text_limit) for item in value[:list_limit]]
+        items = [cleaned for cleaned in (_clean(item, depth + 1, list_limit, text_limit) for item in value[:list_limit])
+                 if cleaned is not None]
         if len(value) > list_limit:
             items.append(f'… {len(value) - list_limit} more not shown')
         return items

@@ -184,6 +184,20 @@ class EnteredLinkTests(unittest.TestCase):
             self.assertTrue(site_i18n._lookup(RESERVED_ERROR, catalogs[lang], lang).startswith(start))
         self.assertEqual(site_i18n._lookup(NOT_A_DOMAIN_ERROR, catalogs['ar'], 'ar'), 'هذا لا يبدو اسم نطاق. أدخل نطاقًا مثل example.com.')
 
+    def test_ssl_input_problems_say_why(self):
+        """#130: 'ع' got "The target could not be assessed under the public-network policy"."""
+        from services.domain_analyzer import site_input_problem, NOT_A_SITE_ERROR, PRIVATE_ERROR, RESERVED_ERROR
+        from services import site_i18n
+        cases = {'ع': NOT_A_SITE_ERROR, 'bad_name.com': NOT_A_SITE_ERROR, 'exa mple.com': NOT_A_SITE_ERROR, 'http://user@example.com': NOT_A_SITE_ERROR,
+                 'example.invalid': RESERVED_ERROR, 'https://x.test/a': RESERVED_ERROR,
+                 'localhost': PRIVATE_ERROR, 'https://localhost:8080/': PRIVATE_ERROR, '192.168.1.1': PRIVATE_ERROR, 'printer.local': PRIVATE_ERROR, '[::1]': PRIVATE_ERROR,
+                 'example.com': None, 'https://example.com/page': None, 'EXAMPLE.COM.': None, '8.8.8.8': None, 'مثال.السعودية': None}
+        for text, expected in cases.items():
+            self.assertEqual(site_input_problem(text), expected, text)
+        catalogs = site_i18n._catalogs()
+        self.assertEqual(site_i18n._lookup(NOT_A_SITE_ERROR, catalogs['ar'], 'ar'), 'هذا لا يبدو اسم نطاق أو رابط موقع. أدخل نطاقًا مثل example.com.')
+        self.assertEqual(site_i18n._lookup(PRIVATE_ERROR, catalogs['tr'], 'tr'), 'Bu adres özel veya iç bir ağa ait, bu yüzden kontrol edilmiyor.')
+
     def test_the_sentence_is_translated(self):
         from services.report_i18n import translate
         text = 'You entered a link, so this report covers only its domain, example.com. To check the page itself, scan the full link with the link scanner.'

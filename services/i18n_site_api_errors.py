@@ -65,6 +65,12 @@ API_ERRORS = {
     'This name is reserved for testing or internal networks and can never be registered on the internet, so there is nothing to look up. Enter a real domain, like example.com.': (
         'Bu ad test veya iç ağlar için ayrılmıştır ve internette hiçbir zaman kaydedilemez, bu yüzden sorgulanacak bir şey yok. example.com gibi gerçek bir alan adı gir.',
         'هذا اسم محجوز للاختبار أو للشبكات الداخلية، ولا يمكن تسجيله على الإنترنت أبدًا، فلا يوجد ما نفحصه. أدخل نطاقًا حقيقيًا مثل example.com.'),
+    'This doesn’t look like a domain or website link. Enter one like example.com.': (
+        'Bu bir alan adına veya web sitesi bağlantısına benzemiyor. example.com gibi bir tane gir.',
+        'هذا لا يبدو اسم نطاق أو رابط موقع. أدخل نطاقًا مثل example.com.'),
+    'This address belongs to a private or internal network, so it isn’t checked.': (
+        'Bu adres özel veya iç bir ağa ait, bu yüzden kontrol edilmiyor.',
+        'هذا العنوان يتبع شبكة خاصة أو داخلية، لذلك لا نفحصه.'),
     'This doesn’t look like a domain name. Enter one like example.com.': (
         'Bu bir alan adına benzemiyor. example.com gibi bir alan adı gir.',
         'هذا لا يبدو اسم نطاق. أدخل نطاقًا مثل example.com.'),

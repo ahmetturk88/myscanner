@@ -2433,6 +2433,10 @@ def api_ssl_checker():
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not isinstance(data.get('domain'), str) or not data['domain'].strip() or len(data['domain']) > 2048:
         return jsonify(error='Provide a domain or HTTPS URL of at most 2048 characters'), 400
+    from services.domain_analyzer import site_input_problem, NOT_A_SITE_ERROR, PRIVATE_ERROR
+    problem = site_input_problem(data['domain'])
+    if problem:
+        return jsonify(error=problem), 400
     try:
         result = SSLAnalyzer().analyze_certificate(data['domain'])
         from services.simple_report_view import plain_ssl_report
@@ -2440,9 +2444,9 @@ def api_ssl_checker():
         log_activity(current_user.username, 'ssl_check', 'Completed TLS observation')
         return jsonify(result), 200, {'Cache-Control':'no-store'}
     except UnsafeTargetError:
-        return jsonify(error='Target could not be assessed under the public-network policy'), 400
+        return jsonify(error=PRIVATE_ERROR), 400  # #130: it resolves to a private or internal address
     except ValueError:
-        return jsonify(error='Provide a valid public domain or website URL'), 400
+        return jsonify(error=NOT_A_SITE_ERROR), 400
     except Exception as error:
         report_exception(error)
         app.logger.error('TLS observation unavailable')

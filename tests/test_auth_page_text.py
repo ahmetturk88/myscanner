@@ -27,5 +27,13 @@ class AuthPageTextTests(unittest.TestCase):
         self.assertRegex(self.page('/register?lang=en'), r'Terms of Service</a> and <a ')
 
 
+    def test_visitor_footer_band_is_translated(self):
+        ar = self.page('/about?lang=ar')
+        for text in ('افحص قبل أن تنقر.', 'واعرف ما الذي تفتحه.', 'ما هو MyScanner؟', 'أنشئ حسابًا مجانيًا'):
+            self.assertIn(text, ar)
+        tr = self.page('/about?lang=tr')
+        for text in ('Tıklamadan önce kontrol et.', 'Neyi açtığını bil.', 'MyScanner nedir?'):
+            self.assertIn(text, tr)
+
 if __name__ == '__main__':
     unittest.main()

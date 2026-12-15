@@ -108,6 +108,7 @@ class SSLTests(unittest.TestCase):
                          (('ok', 'Yes'), ('ok', 'Yes, with HSTS'), ('ok', 'Organization: Example A.Ş.'), ('ok', 'EC, 256 bits')))
         self.assertIn('The certificate authority checked the organization behind it: Example A.Ş.', [r['detail'] for r in plain['reasons']])
         self.assertIn('This checks the connection only', [r['title'] for r in plain['reasons']])
+        self.assertEqual(plain['label'], 'SECURE CONNECTION')
 
     def test_v3_owner_side_weaknesses_warn_but_keep_the_connection_private(self):
         plain = plain_ssl_report(ssl(certificate_profile={'validation': 'domain', 'key_type': 'RSA', 'key_bits': 2048, 'signature_hash': 'sha256', 'issued_days_ago': 1},
@@ -116,14 +117,21 @@ class SSLTests(unittest.TestCase):
         self.assertEqual(plain['tone'], 'safe')
         rows = checks(plain)
         self.assertEqual((rows['Old versions off'], rows['Forces HTTPS'], rows['Verified owner']),
-                         (('warn', 'TLS 1.0, TLS 1.1 still on'), ('warn', 'No'), ('info', 'Only the domain')))
+                         (('warn', 'TLS 1.0 and TLS 1.1 still on'), ('warn', 'No'), ('info', 'Only the domain')))
+        self.assertEqual(plain['label'], 'SECURE, WITH NOTES')  # #127
+        from services.report_i18n import translate_plain
+        ar = translate_plain(plain, 'ar')
+        self.assertEqual(ar['label'], 'اتصال آمن، مع ملاحظات')
+        self.assertIn({'name': 'إيقاف الإصدارات القديمة', 'state': 'warn', 'result': 'TLS 1.0 وTLS 1.1 ما زالا مفعّلَين'}, ar['checks'])
+        self.assertTrue(ar['reasons'][0]['detail'].startswith('يقبل الخادم أيضًا TLS 1.0 وTLS 1.1.'))
+        self.assertIn('TLS 1.0 ve TLS 1.1 hâlâ açık', [c['result'] for c in translate_plain(plain, 'tr')['checks']])
         titles = [r['title'] for r in plain['reasons']]
         self.assertEqual(titles[:2], ['It still accepts old encryption', 'The http version isn’t redirected'])
         self.assertIn('This checks the connection only', titles)
 
     def test_v3_completed_chain_is_secure_with_an_owner_warning(self):
         plain = plain_ssl_report(ssl(chain_completed=True))
-        self.assertEqual(plain['label'], 'SECURE CONNECTION')
+        self.assertEqual(plain['label'], 'SECURE, WITH NOTES')
         self.assertEqual(checks(plain)['Complete chain'], ('warn', 'Intermediate missing'))
         self.assertEqual(plain['reasons'][0]['title'], 'An incomplete certificate chain')
 

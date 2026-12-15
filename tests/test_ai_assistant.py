@@ -491,3 +491,23 @@ def test_copied_explanation_uses_the_shown_headings():
     js = (Path(__file__).resolve().parents[1] / 'static/ai_assistant.js').read_text()
     assert "copyButton(() => explanationText(final.explanation, output))" in js
     assert "heading.textContent.trim()" in js
+
+
+class TidyLineTests(unittest.TestCase):
+    """#128: a Chinese word, check names in brackets and 'لم يُجرى' in a live Arabic answer."""
+    def test_slips_are_cleaned(self):
+        from services.ai_assistant import tidy_line
+        self.assertEqual(tidy_line('الفحص تم على المنفذ 443 باستخدام يد握 TLS واحدة فقط.', 'ar'), 'الفحص تم على المنفذ 443 باستخدام مصافحة TLS واحدة فقط.')
+        self.assertEqual(tidy_line('تم اكتشاف أن شهادة الأمان منتهية (فحص صلاحية الشهادة).', 'ar'), 'تم اكتشاف أن شهادة الأمان منتهية.')
+        self.assertEqual(tidy_line('فحص شفافية الشهادة لم يُجرى.', 'ar'), 'فحص شفافية الشهادة لم يُجرَ.')
+        self.assertEqual(tidy_line('Ad eşleşiyor (ad eşleşmesi kontrolü).', 'tr'), 'Ad eşleşiyor.')
+        self.assertEqual(tidy_line('One TLS 握手 handshake.', 'en'), 'One TLS handshake.')
+        for kept in ('الشهادة صادرة عن (MarkMonitor) لهذا الاسم.', 'سجلات (A, AAAA) موجودة.'):
+            self.assertEqual(tidy_line(kept, 'ar'), kept)
+
+    def test_parse_explanation_applies_it(self):
+        from services.ai_assistant import parse_explanation
+        raw = 'HEADLINE: الاتصال غير آمن\nSUMMARY: الشهادة منتهية.\nTECHNICAL NOTES:\n- الفحص باستخدام يد握 TLS واحدة.\nNOT CONFIRMED:\n- فحص OCSP لم يُجرى.'
+        result = parse_explanation(raw, 'ar')
+        self.assertEqual(result['technical_notes'], ['الفحص باستخدام مصافحة TLS واحدة.'])
+        self.assertEqual(result['not_checked'], ['فحص OCSP لم يُجرَ.'])

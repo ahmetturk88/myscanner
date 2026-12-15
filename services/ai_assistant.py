@@ -60,7 +60,8 @@ Rules you always follow:
 20. Write every name from the report in the reply's language: a check, a tool, a section or a field. Never quote its English label, in brackets, in quotes or after it (not ("Domain exists"), not (Link scanner)). Only technical terms such as DNS, SPF or DNSSEC stay in English.
 21. Say about a company or service only what the evidence shows. Do not credit a hosting, DNS or email provider with protections it is known for in general (such as DDoS protection or spam filtering) unless the evidence says they apply here.
 22. A null MX record (written "0 ." or "Null MX") means the domain accepts no email at all; it is not a mail server and does not mean email works.
-23. A hosting country ("Hosted in") is the approximate location of the server's address. It is not where the domain is registered, nor where its owner is.""".replace('{tools}', ', '.join(TOOLS.values()))
+23. A hosting country ("Hosted in") is the approximate location of the server's address. It is not where the domain is registered, nor where its owner is.
+24. Write only in the reply's language, with English kept only for technical terms. Never use Chinese, Japanese or Korean characters. A TLS handshake is "مصافحة TLS" in Arabic and "TLS el sıkışması" in Turkish.""".replace('{tools}', ', '.join(TOOLS.values()))
 
 REPORT_SCOPE_RULE = """This is the report analyst, not the platform administrator. You may discuss only the verified report context supplied below. You have no access to the MyScanner database, account settings, users, secrets, contact configuration, or other reports. Do not claim to know or retrieve anything outside this context. If asked about the platform, account, official email, or another report, say that this report assistant is restricted to the current report and direct the user to the general MyScanner assistant or Contact page. Never turn a request into a tool call."""
 
@@ -365,6 +366,28 @@ def drop_english_labels(text, names):
     return re.sub(r'\s+([.,،؛])(?=\s|$)', r'\1', tidied).strip() if tidied != text else text
 
 
+_CJK = re.compile(r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]+')
+_CHECK_BRACKET = {'ar': re.compile(r'\s*\((?:فحص|أداة)\s[^()]{1,60}\)'),
+                  'tr': re.compile(r'\s*\([^()]{1,60}\s(?:kontrolü|aracı)\)')}
+
+
+def tidy_line(text, language):
+    """#128: what the model sometimes slips in: a Chinese word ('يد握' for handshake), a check's name in brackets
+    ('(فحص تطابق الاسم)') and 'لم يُجرى' for 'لم يُجرَ'."""
+    if not text:
+        return text
+    before = text
+    if language == 'ar':
+        text = re.sub(r'يد[\u4e00-\u9fff]+', 'مصافحة', text)
+        text = re.sub(r'لم يُ?جرى', 'لم يُجرَ', text)
+    text = _CJK.sub('', text)
+    if language in _CHECK_BRACKET:
+        text = _CHECK_BRACKET[language].sub('', text)
+    if text == before:
+        return text
+    return re.sub(r'\s+([.,،؛])(?=\s|$)', r'\1', re.sub(r'[ \t]{2,}', ' ', text)).strip()
+
+
 def parse_explanation(raw, language='en', evidence_json=None):
     """Turn the labelled plain-text answer into the fixed explanation shape. For a report with no warning signs the
     steps stop at two, and Arabic and Turkish lines lose English labels in brackets: the model did not always follow
@@ -409,6 +432,11 @@ def parse_explanation(raw, language='en', evidence_json=None):
                              for i in result['reasons']]
         for key in ('next_steps', 'not_checked', 'technical_notes'):
             result[key] = [line for line in (drop_english_labels(i, names) for i in result[key]) if line]
+    for key in ('headline', 'summary'):
+        result[key] = tidy_line(result[key], language)
+    result['reasons'] = [{'point': tidy_line(i['point'], language), 'evidence': tidy_line(i['evidence'], language)} for i in result['reasons']]
+    for key in ('next_steps', 'not_checked', 'technical_notes'):
+        result[key] = [line for line in (tidy_line(i, language) for i in result[key]) if line]
     if not result['headline'] or not result['summary']:
         raise ValueError('explanation is missing its headline or summary')
     return result

@@ -182,7 +182,7 @@ def plain_ssl_report(result):
             reasons.append(reason('warn', 'An incomplete certificate chain', 'The server doesn’t send its intermediate certificate. Browsers fill the gap, '
                                   'but some apps and older phones will show an error. The site owner should install it.'))
         if old:
-            reasons.append(reason('warn', 'It still accepts old encryption', f'The server also accepts {", ".join(old)}. These old versions have known weaknesses. Your browser won’t use them; the site owner should turn them off.'))
+            reasons.append(reason('warn', 'It still accepts old encryption', f'The server also accepts {" and ".join(old)}. These old versions have known weaknesses. Your browser won’t use them; the site owner should turn them off.'))
         if no_redirect:
             reasons.append(reason('warn', 'The http version isn’t redirected', 'Opening the address without https:// shows the site unencrypted instead of moving you to the secure version.'))
         if validation in ('organization', 'extended') and organization:
@@ -214,7 +214,9 @@ def plain_ssl_report(result):
         summary = 'The certificate is valid, but its key or signature is weaker than today’s standard.'
         actions = ['If it is your site, reissue the certificate with an RSA 2048 or EC 256 key and SHA-256.']
     elif valid is True:
-        tone, label, headline = 'safe', 'SECURE CONNECTION', 'The connection is private'
+        # #127: private, but the owner has things to fix (old versions, no redirect): the badge says so.
+        noted = any(item['tone'] == 'warn' for item in reasons)
+        tone, label, headline = 'safe', 'SECURE, WITH NOTES' if noted else 'SECURE CONNECTION', 'The connection is private'
         summary = 'The certificate is valid. This says nothing about whether the site itself is honest.'
         actions = ['To check whether the site is a scam, scan its link with the link scanner.']
     else:
@@ -243,7 +245,7 @@ def plain_ssl_report(result):
         if result.get('chain_completed') is True:
             checks.append(check('Complete chain', 'warn', 'Intermediate missing'))
         tested = legacy.get('status') == 'completed'
-        checks.append(check('Old versions off', 'warn', f'{", ".join(old)} still on') if old
+        checks.append(check('Old versions off', 'warn', f'{" and ".join(old)} still on') if old
                       else check('Old versions off', 'ok', 'Yes') if tested else check('Old versions off', 'na', 'Not checked'))
         if not enforced:
             checks.append(check('Forces HTTPS', 'na', 'Not checked'))

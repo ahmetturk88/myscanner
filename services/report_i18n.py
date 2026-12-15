@@ -19,11 +19,12 @@ TALLY_SEPARATOR = ' · '
 
 # Placeholders that hold scanned data (addresses, names, versions): kept as they are.
 VERBATIM = {'url', 'host', 'brand', 'email', 'ip', 'domain', 'issuer', 'owner', 'registrar', 'signature',
-            'country', 'version', 'ext', 'type', 'listed', 'asn', 'when', 'name', 'words'}
+            'country', 'version', 'tls', 'tls_also', 'ext', 'type', 'listed', 'asn', 'when', 'name', 'words'}
 # What each placeholder may match; anything not listed matches any text (shortest first).
 PLACEHOLDER_PATTERNS = {
     'n': r'\d[\d,.]*', 'm': r'\d[\d,.]*', 'r': r'\d[\d,.]*', 'score': r'\d+', 'asn': r'\d+',
     'age': r'\d+ (?:day|days|months|years)',
+    'tls': r'(?:TLS|SSL) ?v?\d(?:\.\d)?', 'tls_also': r'(?:TLS|SSL) ?v?\d(?:\.\d)?',
 }
 _PLACEHOLDER = re.compile(r'\{([a-z_]+)\}')
 

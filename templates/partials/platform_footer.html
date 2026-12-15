@@ -1,13 +1,15 @@
 <footer class="shell-footer">
  <div class="shell-footer-horizon" aria-hidden="true"></div>
  <div class="shell-footer-wrap">
+  {% if not current_user.is_authenticated %}{# #124: for visitors only; signed-in people are already using the tools #}
   <div class="shell-footer-cta-band">
    <div class="shell-cta-glow" aria-hidden="true"></div>
-   <div><span class="shell-kicker">EVIDENCE BEFORE TRUST</span><h2>A clearer view.<br><span>A better next step.</span></h2></div>
-   <div><p>Review the destination, identity and infrastructure behind the signal. Understand what was observed and what remains unknown.</p>
-    <div class="shell-cta-actions"><a class="shell-footer-cta" href="{{ url_for('dashboard_v2') if current_user.is_authenticated else url_for('register') }}">{{ 'Open your workspace' if current_user.is_authenticated else 'Create a free account' }} <span aria-hidden="true">→</span></a><a class="shell-footer-ghost" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('about') }}">{{ 'Scan a link' if current_user.is_authenticated else 'How it works' }}</a></div>
+   <div><span class="shell-kicker">FREE TO USE</span><h2>Check before you click.<br><span>Know what you’re opening.</span></h2></div>
+   <div><p>Links, messages, files, email addresses and more. 10 free tools, no card needed.</p>
+    <div class="shell-cta-actions"><a class="shell-footer-cta" href="{{ url_for('register') }}">Create a free account <span aria-hidden="true">→</span></a><a class="shell-footer-ghost" href="{{ url_for('about') }}">What is MyScanner?</a></div>
    </div>
   </div>
+  {% endif %}
   <div class="shell-footer-grid">
    <div class="shell-footer-brand">
     <a href="/" aria-label="MyScanner home"><img src="{{ url_for('static',filename='brand/myscanner-logo.png',v='20261016') }}" alt="MyScanner — Scan, verify, stay protected" width="1520" height="440" loading="lazy"></a>

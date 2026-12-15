@@ -23,6 +23,12 @@ class ShellTests(unittest.TestCase):
   for unsafe in ('innerHTML','eval(','localStorage','fetch('):self.assertNotIn(unsafe,js)
   self.assertIn("dialog.showModal()",js);self.assertIn("addEventListener('close'",js)
   self.assertIn('prefers-reduced-motion',css);self.assertIn('textContent',js)
+ def test_footer_cta_is_for_visitors_only(self):
+  # #124: signed-in people already use the tools, so the sign-up band is only for visitors.
+  self.assertIn('shell-footer-cta-band',self.render());self.assertIn('Check before you click.',self.render())
+  self.assertNotIn('shell-footer-cta-band',self.render(True))
+  css=(ROOT/'static/platform_shell.css').read_text()
+  self.assertNotIn('conic-gradient',css);self.assertIn('shell-cta-drift',css)
  def test_assets_are_original_pngs(self):
   for name in ('myscanner-mark.png','myscanner-logo.png','myscanner-favicon.png','myscanner-apple-touch.png'):
    self.assertTrue((ROOT/'static/brand'/name).read_bytes().startswith(b'\x89PNG\r\n\x1a\n'))

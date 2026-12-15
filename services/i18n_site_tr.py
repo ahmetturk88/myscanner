@@ -311,11 +311,11 @@ SITE_TR = {
     'into a better question.': 'daha iyi bir soruya dönüştür.',
     'Start with MyScanner ↗': "MyScanner'la başla ↗",
     'Evidence helps you decide. It does not replace judgment.': 'Kanıt karar vermene yardım eder, muhakemenin yerini tutmaz.',
-    'EVIDENCE BEFORE TRUST': 'GÜVENMEDEN ÖNCE KANIT',
-    'A clearer view.': 'Daha net bir görünüm.',
-    'A better next step.': 'Daha iyi bir sonraki adım.',
-    'Review the destination, identity and infrastructure behind the signal. Understand what was observed and what remains unknown.':
-        'İşaretin arkasındaki hedefi, kimliği ve altyapıyı incele. Neyin gözlendiğini ve neyin bilinmediğini anla.',
+    'FREE TO USE': 'ÜCRETSİZ',
+    'Check before you click.': 'Tıklamadan önce kontrol et.',
+    'Know what you’re opening.': 'Neyi açtığını bil.',
+    'Links, messages, files, email addresses and more. 10 free tools, no card needed.': 'Bağlantılar, mesajlar, dosyalar, e-posta adresleri ve daha fazlası. 10 ücretsiz araç, kart gerekmez.',
+    'What is MyScanner?': 'MyScanner nedir?',
     'Create a free account': 'Ücretsiz hesap oluştur',
     'How it works': 'Nasıl çalışır',
 

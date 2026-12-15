@@ -49,17 +49,17 @@
 @media(max-width:900px){.shell-scan span:last-child,.shell-menu .shell-username,.shell-signin{display:none}.shell-scan{padding:10px}}
 
 /* 2026-10 refresh: footer */
-.shell-footer-cta-band{position:relative;overflow:hidden;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center;padding:46px;border-radius:26px;border:1px solid rgba(119,220,255,.22);background:linear-gradient(135deg,#0f2034,#0a1424 60%,#0b1d2b);margin-bottom:64px}
-.shell-cta-glow{position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,rgba(119,220,255,.16),transparent 30%,rgba(56,189,248,.14),transparent 60%);animation:shell-cta-spin 18s linear infinite;pointer-events:none}
+.shell-footer-cta-band{position:relative;overflow:hidden;display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;padding:32px 36px;border-radius:20px;border:1px solid rgba(119,220,255,.22);background:linear-gradient(135deg,#0f2034,#0a1424 60%,#0b1d2b);margin-bottom:48px}
+.shell-cta-glow{position:absolute;inset:-12%;background:radial-gradient(55% 75% at 18% 8%,rgba(119,220,255,.16),transparent 70%),radial-gradient(50% 70% at 88% 96%,rgba(94,234,212,.12),transparent 70%);animation:shell-cta-drift 16s ease-in-out infinite alternate;pointer-events:none;will-change:transform,opacity}
+@keyframes shell-cta-drift{from{transform:translate3d(-3%,-2%,0) scale(1);opacity:.65}to{transform:translate3d(3%,2%,0) scale(1.06);opacity:1}}
 .shell-footer-cta-band>*:not(.shell-cta-glow){position:relative}
-.shell-footer-cta-band h2{font-size:clamp(34px,4vw,52px);letter-spacing:-.04em;line-height:1.05;margin:12px 0 0;color:#eef6ff}
+.shell-footer-cta-band h2{font-size:clamp(24px,2.6vw,34px);letter-spacing:-.03em;line-height:1.15;margin:8px 0 0;color:#eef6ff}
 .shell-footer-cta-band h2 span{background:linear-gradient(92deg,#77dcff,#5eead4 55%,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
-.shell-footer-cta-band p{color:#a9bbd2;font-size:16.5px;line-height:1.75;margin:0 0 22px}
-.shell-cta-actions{display:flex;flex-wrap:wrap;gap:12px}
-.shell-footer-cta-band .shell-footer-cta{background:linear-gradient(100deg,#7fe1ff,#5eead4);color:#05202d;border:0;font-weight:700;box-shadow:0 10px 30px -10px rgba(94,234,212,.7)}
-.shell-footer-ghost{display:inline-flex;align-items:center;padding:13px 18px;border-radius:11px;border:1px solid #33506a;color:#d7e8f8;text-decoration:none;font-weight:600;transition:background .2s}
+.shell-footer-cta-band p{color:#a9bbd2;font-size:15px;line-height:1.65;margin:0 0 16px}
+.shell-cta-actions{display:flex;flex-wrap:wrap;gap:10px}
+.shell-footer-cta-band .shell-footer-cta{background:linear-gradient(100deg,#7fe1ff,#5eead4);color:#05202d;border:0;font-weight:700;box-shadow:0 8px 22px -12px rgba(94,234,212,.7);margin-top:0;gap:10px;padding:10px 16px;font-size:14px}
+.shell-footer-ghost{display:inline-flex;align-items:center;padding:10px 16px;font-size:14px;border-radius:10px;border:1px solid #33506a;color:#d7e8f8;text-decoration:none;font-weight:600;transition:background .2s}
 .shell-footer-ghost:hover{background:#15283f}
-@keyframes shell-cta-spin{to{transform:rotate(360deg)}}
 .shell-footer-grid nav a{display:flex;align-items:center;gap:10px;font-size:15px}
 .shell-footer-grid nav .pg-ic{width:16px;height:16px;color:#5f8bad;transition:color .2s}
 .shell-footer-grid nav a:hover .pg-ic{color:#77dcff}
@@ -68,7 +68,7 @@
 @keyframes shell-pulse{0%{box-shadow:0 0 0 0 rgba(94,234,212,.5)}70%{box-shadow:0 0 0 9px rgba(94,234,212,0)}100%{box-shadow:0 0 0 0 rgba(94,234,212,0)}}
 .shell-github{display:flex;width:fit-content;align-items:center;gap:9px}
 .shell-github img{width:18px;height:18px}
-@media(max-width:800px){.shell-footer-cta-band{grid-template-columns:1fr;padding:30px 24px;gap:22px;margin-bottom:44px}}
+@media(max-width:800px){.shell-footer-cta-band{grid-template-columns:1fr;padding:22px 20px;gap:12px;margin-bottom:36px;border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.shell-cta-glow,.shell-status-dot,.shell-menu-panel{animation:none}}
 .shell-explore:hover span{transform:none}.shell-legal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}.shell-legal a{color:#a2c6e0;text-decoration:none}.shell-legal a:hover{color:#a4edff;text-decoration:underline}
 @media(max-width:600px){.shell-footer-bottom>p.shell-legal{max-width:none}}

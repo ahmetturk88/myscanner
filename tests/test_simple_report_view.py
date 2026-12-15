@@ -84,7 +84,19 @@ class SSLTests(unittest.TestCase):
         self.assertEqual(checks(plain)['Valid until'], ('bad', 'Expired 11 years ago'))
         self.assertNotIn('In date', checks(plain))
         self.assertEqual(checks(plain)['Trusted issuer'], ('na', 'Couldn’t confirm'))
-        self.assertEqual(plain['tally'], '1 bad · 2 fine · 1 not checked')
+        self.assertEqual(plain['tally'], '1 bad · 1 not checked')
+        # #129: rows read from the untrusted certificate are neutral, not passed.
+        self.assertEqual((checks(plain)['Matches the name'][0], checks(plain)['Encryption'][0]), ('info', 'info'))
+
+    def test_self_signed_rows_are_not_green(self):
+        failed = ssl(valid=False, days_remaining=723, tls_version='TLSv1.2', reason_code='self_signed')
+        failed['checks'][2]['status'] = 'invalid'  # Chain trust
+        plain = plain_ssl_report(failed)
+        self.assertEqual(plain['tone'], 'danger')
+        self.assertNotIn('ok', [row['state'] for row in plain['checks']])
+        self.assertEqual(checks(plain)['Trusted issuer'], ('bad', 'No'))
+        self.assertEqual(checks(plain)['Valid until'][0], 'info')
+        self.assertEqual(plain_ssl_report(ssl())['checks'][0]['state'], 'ok')  # a verified certificate keeps its ticks
         self.assertIn('example[.]com', plain['share_text'])
 
     def test_each_failure_has_its_own_explanation(self):

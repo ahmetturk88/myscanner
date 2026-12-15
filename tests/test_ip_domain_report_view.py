@@ -164,7 +164,8 @@ class EnteredLinkTests(unittest.TestCase):
         self.assertNotIn('You entered a link', ' '.join(plain_domain_report(domain())['actions']))
 
     def test_domain_from_link(self):
-        import app
+        import test_task_ownership
+        app = test_task_ownership._import_production_app()[1]
         self.assertEqual(app.domain_from_link('https://example.com/page'), 'example.com')
         self.assertEqual(app.domain_from_link('wikipedia.org/wiki/X'), 'wikipedia.org')
         for value in ('example.com', 'test@example.com', 'https://user:pw@example.com/x', 'https://10.0.0.1/a', 'https://x.invalid/a'):

@@ -2,7 +2,7 @@
 {% block title %}Create account{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="{{ url_for('static', filename='pages.css', v='20261022-2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='pages.css', v='20261215-1') }}">
 <script src="{{ url_for('static', filename='pages.js', v='20261031-1') }}" defer></script>
 {% endblock %}
 
@@ -22,7 +22,7 @@
       <p class="pg-lead">No card required. Your reports stay private to your account.</p>
 
       {% include 'partials/auth_flashes.html' %}
-      {% set divider_text = 'sign up with email' %}
+      {% set divider_text = 'Or sign up with email' %}
       {% include 'partials/auth_social.html' %}
 
       <form method="POST" action="{{ url_for('register') }}" id="registerForm" class="pg-form" data-busy="Creating account…">
@@ -71,7 +71,7 @@
         </div>
         <button type="submit" class="pg-btn primary" id="submitBtn" style="width:100%;margin-top:4px"><span data-label>Create account</span><span class="pg-ic ic-arrow"></span></button>
         <p class="pg-note" style="margin:0;text-align:center">We'll email you a link to verify your address before your first sign-in.</p>
-        <p class="pg-note auth-legal" style="margin:0;text-align:center">By creating an account you agree to the <a href="{{ url_for('terms') }}">Terms of Service</a> and <a href="{{ url_for('privacy') }}">Privacy Policy</a>.</p>
+        <p class="pg-note auth-legal" style="margin:0;text-align:center">By creating an account you agree to the <a href="{{ url_for('terms') }}">Terms of Service</a>{# Arabic joins "و" to the next word #}{{ ' and' if site_lang is defined and site_lang == 'ar' else ' and ' }}<a href="{{ url_for('privacy') }}">Privacy Policy</a>.</p>
       </form>
 
       <p class="auth-foot">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>

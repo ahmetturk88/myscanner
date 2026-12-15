@@ -377,6 +377,9 @@ textarea.pg-input{min-height:170px;resize:vertical;line-height:1.6}
 .auth-social a{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;border-radius:13px;border:1px solid var(--line-strong);background:#0d1828;color:#eaf4ff;font:650 15.5px var(--sans);transition:all .2s}
 .auth-social a:hover{background:#142540;border-color:rgba(119,220,255,.5);transform:translateY(-2px)}
 .auth-social img{width:20px;height:20px}
+.auth-social a{white-space:nowrap;padding:0 12px;font-size:15px}
+@media(max-width:480px){.auth-social{grid-template-columns:1fr}}
+.auth-legal a{color:var(--cyan,#77dcff);text-decoration:underline;text-underline-offset:3px}
 .auth-divider{display:flex;align-items:center;gap:14px;margin:24px 0;color:var(--dim);font:13px var(--mono);letter-spacing:.12em;text-transform:uppercase}
 .auth-divider:before,.auth-divider:after{content:'';flex:1;height:1px;background:var(--line)}
 .auth-field{position:relative}

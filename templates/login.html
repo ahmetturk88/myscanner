@@ -2,7 +2,7 @@
 {% block title %}Sign in{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="{{ url_for('static', filename='pages.css', v='20261022-2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='pages.css', v='20261215-1') }}">
 <script src="{{ url_for('static', filename='pages.js', v='20261031-1') }}" defer></script>
 {% endblock %}
 
@@ -22,7 +22,7 @@
       <p class="pg-lead">Pick up where you left off: your reports and history are waiting.</p>
 
       {% include 'partials/auth_flashes.html' %}
-      {% set divider_text = 'use your email' %}
+      {% set divider_text = 'Or use your email' %}
       {% include 'partials/auth_social.html' %}
 
       <form method="POST" action="{{ url_for('login', next=request.args.get('next')) if request.args.get('next') else url_for('login') }}" id="loginForm" class="pg-form" data-busy="Signing in…">

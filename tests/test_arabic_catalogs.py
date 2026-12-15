@@ -31,11 +31,11 @@ class ArabicCatalogTests(unittest.TestCase):
 
     def test_arabic_counts_take_the_right_noun_form(self):
         expected = {
-            '2 days left': 'متبقٍّ: يومين', '3 days left': 'متبقٍّ: 3 أيام', '10 days left': 'متبقٍّ: 10 أيام',
-            '11 days left': 'متبقٍّ: 11 يومًا', '99 days left': 'متبقٍّ: 99 يومًا', '100 days left': 'متبقٍّ: 100 يوم',
-            '103 days left': 'متبقٍّ: 103 أيام', '1 day left': 'متبقٍّ: يوم واحد',
+            '2 days left': 'الانتهاء بعد يومين', '3 days left': 'الانتهاء بعد 3 أيام', '10 days left': 'الانتهاء بعد 10 أيام',
+            '11 days left': 'الانتهاء بعد 11 يومًا', '99 days left': 'الانتهاء بعد 99 يومًا', '100 days left': 'الانتهاء بعد 100 يوم',
+            '103 days left': 'الانتهاء بعد 103 أيام', '1 day left': 'الانتهاء بعد يوم واحد',
             'It was registered 3 months ago.': 'سُجّل قبل 3 أشهر.', 'It was registered 25 years ago.': 'سُجّل قبل 25 سنة.',
-            '1,500 days left': 'متبقٍّ: 1,500 يوم',
+            '1,500 days left': 'الانتهاء بعد 1,500 يوم', '2 months left': 'الانتهاء بعد شهرين', '11 months left': 'الانتهاء بعد 11 شهرًا',
         }
         for english, arabic in expected.items():
             with self.subTest(english=english):

@@ -62,6 +62,12 @@ API_ERRORS = {
     'Contact email was not accepted by the mail provider.': ('İletişim e-postası posta sağlayıcısı tarafından kabul edilmedi.', 'لم يقبل مزوّد البريد رسالة التواصل.'),
     'A valid domain name is required': ('Geçerli bir alan adı gerekli', 'يلزم اسم نطاق صالح'),
     'A valid public domain name is required': ('Geçerli, herkese açık bir alan adı gerekli', 'يلزم اسم نطاق عام صالح'),
+    'This name is reserved for testing or internal networks and can never be registered on the internet, so there is nothing to look up. Enter a real domain, like example.com.': (
+        'Bu ad test veya iç ağlar için ayrılmıştır ve internette hiçbir zaman kaydedilemez, bu yüzden sorgulanacak bir şey yok. example.com gibi gerçek bir alan adı gir.',
+        'هذا اسم محجوز للاختبار أو للشبكات الداخلية، ولا يمكن تسجيله على الإنترنت أبدًا، فلا يوجد ما نفحصه. أدخل نطاقًا حقيقيًا مثل example.com.'),
+    'This doesn’t look like a domain name. Enter one like example.com.': (
+        'Bu bir alan adına benzemiyor. example.com gibi bir alan adı gir.',
+        'هذا لا يبدو اسم نطاق. أدخل نطاقًا مثل example.com.'),
     'Domain lookup is temporarily unavailable': ('Alan adı sorgulama geçici olarak kullanılamıyor', 'البحث عن النطاق غير متاح مؤقتًا'),
     'QR assessment temporarily unavailable. Please retry.': ('QR değerlendirmesi geçici olarak kullanılamıyor. Lütfen tekrar deneyin.', 'تقييم رمز QR غير متاح مؤقتًا. حاول مرة أخرى.'),
     'Provide a domain or HTTPS URL of at most 2048 characters': ('En fazla 2048 karakterlik bir alan adı veya HTTPS bağlantısı girin', 'أدخل نطاقًا أو رابط HTTPS لا يزيد على 2048 حرفًا'),

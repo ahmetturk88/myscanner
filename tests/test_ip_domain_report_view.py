@@ -171,6 +171,19 @@ class EnteredLinkTests(unittest.TestCase):
         for value in ('example.com', 'test@example.com', 'https://user:pw@example.com/x', 'https://10.0.0.1/a', 'https://x.invalid/a'):
             self.assertIsNone(app.domain_from_link(value), value)
 
+    def test_reserved_and_malformed_names_say_why(self):
+        """#125: example.invalid got the bare "A valid public domain name is required"."""
+        from services.domain_analyzer import DomainAnalyzer, RESERVED_ERROR, NOT_A_DOMAIN_ERROR
+        from services import site_i18n
+        for name in ('example.invalid', 'printer.local', 'x.test', 'app.localhost', 'db.internal', 'EXAMPLE.INVALID.'):
+            self.assertEqual(DomainAnalyzer().analyze_domain(name)['error'], RESERVED_ERROR, name)
+        for name in ('not a domain', 'nodot', 'bad_name.com', '8.8.8.8', 'example.com/page'):
+            self.assertEqual(DomainAnalyzer().analyze_domain(name)['error'], NOT_A_DOMAIN_ERROR, name)
+        catalogs = site_i18n._catalogs()
+        for lang, start in (('ar', 'هذا اسم محجوز'), ('tr', 'Bu ad test')):
+            self.assertTrue(site_i18n._lookup(RESERVED_ERROR, catalogs[lang], lang).startswith(start))
+        self.assertEqual(site_i18n._lookup(NOT_A_DOMAIN_ERROR, catalogs['ar'], 'ar'), 'هذا لا يبدو اسم نطاق. أدخل نطاقًا مثل example.com.')
+
     def test_the_sentence_is_translated(self):
         from services.report_i18n import translate
         text = 'You entered a link, so this report covers only its domain, example.com. To check the page itself, scan the full link with the link scanner.'

@@ -18,6 +18,17 @@ def mapping_status(spf):
     return status if status in ('published', 'multiple_records', 'not_found') else 'unavailable'
 
 
+# #125: say why a name can't be looked up instead of a bare "not valid".
+RESERVED_SUFFIXES = ('.local', '.localhost', '.internal', '.test', '.invalid')
+RESERVED_ERROR = ('This name is reserved for testing or internal networks and can never be registered on the internet, '
+                  'so there is nothing to look up. Enter a real domain, like example.com.')
+NOT_A_DOMAIN_ERROR = 'This doesn’t look like a domain name. Enter one like example.com.'
+
+
+class ReservedName(ValueError):
+    """A special-use name (RFC 6761 and similar) that no registry will ever hold."""
+
+
 class DomainAnalyzer:
     def __init__(self):
         self.deadline = time.monotonic() + 30
@@ -49,7 +60,9 @@ class DomainAnalyzer:
         host = parts.hostname
         if parts.path != '/' or parts.query or parts.fragment or parts.port not in (None, 80, 443):
             raise ValueError()
-        if not host or len(host) > 253 or '.' not in host or host.endswith(('.local', '.localhost', '.internal', '.test', '.invalid')):
+        if host and host.rstrip('.').endswith(RESERVED_SUFFIXES):
+            raise ReservedName()
+        if not host or len(host) > 253 or '.' not in host:
             raise ValueError()
         try:
             ipaddress.ip_address(host)
@@ -174,8 +187,10 @@ class DomainAnalyzer:
         try:
             try:
                 domain = self.normalize(domain)
+            except ReservedName:
+                return {'error': RESERVED_ERROR, 'verdict': 'unknown'}
             except Exception:
-                return {'error': 'A valid public domain name is required', 'verdict': 'unknown'}
+                return {'error': NOT_A_DOMAIN_ERROR, 'verdict': 'unknown'}
             result = {'schema_version': 2, 'domain': domain, 'registrar': None, 'created': None, 'expires': None, 'ip': None, 'country': None, 'isp': None, 'nameservers': [], 'verdict': 'unknown', 'scope': 'DNS and registration metadata only. No website, malware, mailbox or ownership verification.'}
             from concurrent.futures import ThreadPoolExecutor
             from services import domain_reputation

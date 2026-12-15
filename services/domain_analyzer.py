@@ -25,6 +25,41 @@ RESERVED_ERROR = ('This name is reserved for testing or internal networks and ca
 NOT_A_DOMAIN_ERROR = 'This doesn’t look like a domain name. Enter one like example.com.'
 
 
+NOT_A_SITE_ERROR = 'This doesn’t look like a domain or website link. Enter one like example.com.'
+PRIVATE_ERROR = 'This address belongs to a private or internal network, so it isn’t checked.'
+
+
+def site_input_problem(text):
+    """#130: why a domain or link can't be checked, in plain words, or None to go ahead. The network policy still
+    decides; this only picks the message."""
+    raw = re.sub(r'^[a-z][a-z0-9+.-]*://', '', text.strip(), flags=re.I)
+    netloc = re.split(r'[/?#]', raw, maxsplit=1)[0]
+    if '@' in netloc:
+        return NOT_A_SITE_ERROR  # a name and password before the address
+    host = netloc
+    host = (host[1:host.index(']')] if host.startswith('[') and ']' in host else host.split(':')[0]).lower().rstrip('.')
+    if not host:
+        return NOT_A_SITE_ERROR
+    if host == 'localhost' or host.endswith(('.localhost', '.local', '.internal')):
+        return PRIVATE_ERROR
+    if host.endswith(RESERVED_SUFFIXES):
+        return RESERVED_ERROR
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        return None if address.is_global else PRIVATE_ERROR
+    try:
+        ascii_host = host.encode('idna').decode('ascii')
+    except UnicodeError:
+        return NOT_A_SITE_ERROR
+    labels = ascii_host.split('.')
+    if len(labels) < 2 or any(not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label) for label in labels):
+        return NOT_A_SITE_ERROR
+    return None
+
+
 class ReservedName(ValueError):
     """A special-use name (RFC 6761 and similar) that no registry will ever hold."""
 

@@ -263,6 +263,10 @@ def plain_ssl_report(result):
             checks.append(check('Verified owner', 'info', 'Only the domain'))
         if bits and key_type:
             checks.append(check('Key', 'warn' if weak else 'ok', f'{key_type}, {bits} bits'))
+    if valid is False:
+        # #129: after a failed verification the other rows come from an untrusted certificate (anyone can write a
+        # self-signed one for any name and date), so they are shown neutral, not as passed.
+        checks = [dict(row, state='info') if row['state'] == 'ok' else row for row in checks]
     share = (f'Careful: MyScanner says the connection to {defang(host)} isn’t secure.' if tone in ('caution', 'danger')
              else f'MyScanner verified the certificate of {defang(host)}.' if tone == 'safe'
              else f'MyScanner couldn’t check the certificate of {defang(host)}.')

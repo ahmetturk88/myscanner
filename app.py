@@ -2630,6 +2630,13 @@ def _ai_stream(chunks, finish, label, leak_reply=None):
                     headers={'Cache-Control': 'no-cache, no-store', 'X-Accel-Buffering': 'no'})
 
 
+def _ai_local_reply(text, label):
+    """A fixed answer sent without calling the provider or using the allowance (#135)."""
+    def chunks():
+        yield None, text
+    return _ai_stream(chunks(), lambda answer: {'answer': answer}, label)
+
+
 def _ai_message(data):
     """The validated question from a chat request, or an error response."""
     message = data.get('message') if isinstance(data, dict) else None
@@ -2688,6 +2695,8 @@ def api_ai_chat(context_id):
     message, error = _ai_message(request.get_json(silent=True))
     if error:
         return error
+    if ai_assistant.shares_password(message):
+        return _ai_local_reply(ai_assistant.password_reply(message, current_language()), f'chat, {context.tool}, password held back')
     history = _ai_json(context.chat, [])
     failure = reserve_request_quota('ai_assistant')
     if failure:
@@ -2726,6 +2735,8 @@ def api_ai_general():
     history = data.get('history', [])
     if not isinstance(history, list):
         return jsonify(error='Invalid AI request'), 400
+    if ai_assistant.shares_password(message):
+        return _ai_local_reply(ai_assistant.password_reply(message, current_language()), 'general chat, password held back')
     failure = reserve_request_quota('ai_assistant')
     if failure:
         return failure

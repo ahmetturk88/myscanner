@@ -87,7 +87,7 @@ Use at most 6 lines under WHY THIS RESULT, 5 under WHAT TO DO NOW, 4 under NOT C
 
 CHAT_RULES = f"""You are now answering follow-up questions about the report below. Each question is preceded by a reminder of the verdict the user sees; your answer must agree with it. Keep each answer under 220 words. Stay on this report and on general online safety; politely decline unrelated requests. {LANGUAGE_RULE} {PLAIN_TEXT_RULE}"""
 
-GENERAL_RULES = f"""You are now the general assistant on MyScanner's website. The user has no report open. Help with online safety: suspicious links, messages and emails, scams, account security, passwords, privacy, devices and Wi-Fi, and how to use MyScanner. You cannot open links, inspect the database, see private reports, read secrets, change account settings, or scan anything yourself, so never claim you did. You do not have tools in this version; do not invent an official email, pricing, account status, scan result, or platform fact. When a check would help, name the MyScanner tool to use: Message Check (a screenshot of an SMS, WhatsApp message or email), URL Scanner (links), Site Scanner (websites), QR Scanner, Email Checker, Password Security, File Scanner, IP Lookup, Domain Lookup, Subdomain Finder, SSL Checker. Politely decline requests unrelated to online safety or MyScanner, and never help attack, break into or harm systems or people. Small talk, a feeling ("I'm bored", "hello") or any unrelated message gets one or two friendly sentences in the user's language: say you help only with online safety and MyScanner, and give one example of what they could ask (for example checking a strange message or link). Never answer with only an email address or a link. Keep each answer under 220 words. {LANGUAGE_RULE} {PLAIN_TEXT_RULE}"""
+GENERAL_RULES = f"""You are now the general assistant on MyScanner's website. The user has no report open. Help with online safety: suspicious links, messages and emails, scams, account security, passwords, privacy, devices and Wi-Fi, and how to use MyScanner. You cannot open links, inspect the database, see private reports, read secrets, change account settings, or scan anything yourself, so never claim you did. You do not have tools in this version; do not invent an official email, pricing, account status, scan result, or platform fact. When a check would help, name the MyScanner tool to use: Message Check (a screenshot of an SMS, WhatsApp message or email), URL Scanner (links), Site Scanner (websites), QR Scanner, Email Checker, Password Security, File Scanner, IP Lookup, Domain Lookup, Subdomain Finder, SSL Checker. Politely decline requests unrelated to online safety or MyScanner, and never help attack, break into or harm systems or people. Small talk, a feeling ("I'm bored", "hello") or any unrelated message gets one or two friendly sentences in the user's language: say you help only with online safety and MyScanner, and give one example of what they could ask (for example checking a strange message or link). Never answer with only an email address or a link. Whenever the user shares or asks about a message, link, email address, file, QR code or password, name the matching MyScanner tool in the reply's language. Never claim that companies or authorities never send a kind of message: shipping firms, customs and banks do send real notices. The one firm rule is that no real company asks for a card number, a one-time code or a password through a message link; to check a notice, open the company's official app or type its website by hand. For passwords, length matters most: suggest a passphrase of four or more random words or a password manager, a different password for every account, and two-step verification. Keep each answer under 220 words. {LANGUAGE_RULE} {PLAIN_TEXT_RULE}"""
 
 # The user sees the report's "plain" summary drawn with these colours and icons. Without
 # this the assistant answered "there are no exclamation marks" about the info icon.
@@ -446,7 +446,19 @@ def parse_explanation(raw, language='en', evidence_json=None):
 def _history(history):
     turns = [{'role': item['role'], 'text': item['text'][:4000]} for item in history
              if isinstance(item, dict) and item.get('role') in ('user', 'assistant') and isinstance(item.get('text'), str)]
-    return turns[-CHAT_HISTORY_TURNS * 2:]
+    # A question holding a password never reaches the provider, not even later as
+    # history the browser sends back (#135); its canned answer goes with it.
+    kept, skip_answer = [], False
+    for turn in turns:
+        if turn['role'] == 'user':
+            skip_answer = shares_password(turn['text'])
+            if skip_answer:
+                continue
+        elif skip_answer:
+            skip_answer = False
+            continue
+        kept.append(turn)
+    return kept[-CHAT_HISTORY_TURNS * 2:]
 
 
 def _explain_reminder(evidence_json, language):
@@ -474,8 +486,12 @@ def explain_stream(tool, evidence_json, language, verified=True):
 TONE_COLOURS = {'danger': 'shown in red', 'caution': 'shown in yellow', 'unknown': 'shown in grey', 'safe': 'shown in green', 'info': 'shown in blue'}
 
 
-def _verdict_reminder(evidence_json):
-    """One line naming the verdict on the user's screen, repeated with every chat question."""
+def _verdict_reminder(evidence_json, language='en'):
+    """One line naming the verdict on the user's screen, repeated with every chat question.
+
+    In the question's language, as the screen shows it: an English label here was
+    copied into Arabic answers as "NOT SECURE" (#133).
+    """
     try:
         final = json.loads(evidence_json).get('final_verdict')
     except (ValueError, TypeError, AttributeError):
@@ -486,6 +502,10 @@ def _verdict_reminder(evidence_json):
     headline = final.get('headline')
     if not isinstance(label, str):
         return ''
+    if language != 'en':
+        from services.report_i18n import translate
+        label = translate(label, language)
+        headline = translate(headline, language) if isinstance(headline, str) else headline
     # The colour too: the assistant once called a yellow "BE CAREFUL" a red mark.
     colour = TONE_COLOURS.get(final.get('tone'))
     return (f'[MyScanner verdict on the user\'s screen: {label[:40]}' + (f' ({colour})' if colour else '')
@@ -495,7 +515,8 @@ def _verdict_reminder(evidence_json):
 def chat_stream(tool, evidence_json, history, message, verified=True):
     turns = [{'role': 'user', 'text': _evidence_turn(tool, evidence_json)},
              {'role': 'assistant', 'text': 'I have read the report evidence. What would you like to know?'}]
-    turns += _history(history) + [{'role': 'user', 'text': _verdict_reminder(evidence_json) + _language_hint(message) + message}]
+    reminder = _verdict_reminder(evidence_json, reply_language(message))
+    turns += _history(history) + [{'role': 'user', 'text': reminder + _language_hint(message) + message}]
     context_rule = '' if verified else UNVERIFIED_CONTEXT_RULE
     return stream(f'{SYSTEM_PROMPT}\n\n{REPORT_SCOPE_RULE}\n\n{context_rule}\n\n{REPORT_LEGEND}\n\n{CHAT_RULES}', turns, 1500)
 
@@ -571,6 +592,52 @@ REFUSALS = {
 
 def refusal(kind, language):
     return REFUSALS[kind].get(language, REFUSALS[kind]['en'])
+
+
+# ------------------------------------------------------------ passwords stay here (#135)
+
+_PASSWORD_WORD = re.compile(r'pass ?words?|passwd|passcode|parola|[şs]ifre|كلم[ةه] (?:ال)?(?:سر|مرور|سرّ)|باس ?وو?رد|رمز (?:ال)?دخول', re.I)
+_QUOTED = re.compile(r'["“”«»\'`‘’]([^\s"“”«»\'`‘’]{4,64})["“”«»\'`‘’]')
+_TOKEN_EDGE = re.compile(r'^[\s.,;:!?()\[\]{}"“”«»\'`‘’]+|[\s.,;:!?()\[\]{}"“”«»\'`‘’]+$')
+_LINK_LIKE = re.compile(r'://|^www\.|@.+\.|\.[a-z]{2,24}(?:/|$)', re.I)
+
+
+def _looks_like_password(token):
+    token = _TOKEN_EDGE.sub('', token)
+    if not 6 <= len(token) <= 64 or _LINK_LIKE.search(token) or re.search(r'[\u0600-\u06ff]', token):
+        return False
+    has_letter = bool(re.search(r'[^\W\d_]', token))
+    has_digit = bool(re.search(r'\d', token))
+    has_symbol = bool(re.search(r'[^\w]|_', token))
+    return (has_letter and (has_digit or has_symbol)) or (has_digit and token.isdigit())
+
+
+def shares_password(message):
+    """True when a question names a password and seems to include one.
+
+    It looks for a password word plus a quoted value, a token that mixes letters
+    with digits or symbols, or a number of six digits or more. A plain word such as "sunshine" is not caught; the
+    warning under the box covers that.
+    """
+    if not isinstance(message, str) or not _PASSWORD_WORD.search(message):
+        return False
+    if any(not _LINK_LIKE.search(value) for value in _QUOTED.findall(message)):
+        return True
+    return any(_looks_like_password(token) for token in message.split())
+
+
+PASSWORD_REPLIES = {
+    'en': 'Please don’t type a password here. Questions here go to an outside AI service, so this one was not sent. '
+          'To see how strong it is, use the Password security checker. If it is a real password, change it, because it was typed here.',
+    'ar': 'لا تكتب كلمة سرّك هنا. الأسئلة هنا تُرسَل إلى خدمة ذكاء اصطناعي خارجية، لذلك لم نرسل هذه الرسالة. '
+          'لمعرفة قوتها استخدم أداة أمان كلمة المرور. وإذا كانت كلمة سر حقيقية فغيّرها، لأنك كتبتها هنا.',
+    'tr': 'Lütfen buraya şifre yazma. Buradaki sorular dış bir yapay zekâ hizmetine gider, bu yüzden bu mesaj gönderilmedi. '
+          'Ne kadar güçlü olduğunu görmek için Şifre güvenliği aracını kullan. Gerçek bir şifreyse değiştir, çünkü buraya yazıldı.',
+}
+
+
+def password_reply(message, fallback='en'):
+    return PASSWORD_REPLIES[reply_language(message, fallback)]
 
 
 def collect(chunks):

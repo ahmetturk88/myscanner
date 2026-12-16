@@ -2588,13 +2588,14 @@ def _ai_event(payload):
     return f'data: {json.dumps(payload, ensure_ascii=False)}\n\n'
 
 
-def _ai_stream(chunks, finish, label):
+def _ai_stream(chunks, finish, label, leak_reply=None):
     """Stream answer text as server-sent events, then a final event from finish(text).
 
     The generator runs after the view has returned, so it captures plain values
     and does its database work in its own app context. The allowance was
     reserved before the stream starts; it is refunded when no complete answer
-    reaches the user.
+    reaches the user. A reply that starts reciting the private instructions is
+    cut off (#132): chat answers become leak_reply, an explanation fails.
     """
     from services import ai_assistant
     from services.daily_quota import refund_quota
@@ -2605,6 +2606,13 @@ def _ai_stream(chunks, finish, label):
         try:
             for provider, text in chunks:
                 parts.append(text)
+                if ai_assistant.leaks_instructions(''.join(parts)):
+                    chunks.close()
+                    app.logger.warning('AI %s recited its instructions; reply replaced', label)
+                    if leak_reply is None:
+                        raise ValueError('reply recited the instructions')
+                    parts = [leak_reply]
+                    break
                 yield _ai_event({'delta': text})
             with app.app_context():
                 payload = finish(''.join(parts))
@@ -2697,9 +2705,10 @@ def api_ai_chat(context_id):
             db.session.commit()
         return {'answer': answer}
 
+    leak_reply = ai_assistant.refusal('report', ai_assistant.reply_language(message, current_language()))
     return _ai_stream(ai_assistant.chat_stream(context.tool, context.evidence, history, message,
                                                verified=context.source_kind in VERIFIED_AI_SOURCES), finish,
-                      f'chat, {context.tool}')
+                      f'chat, {context.tool}', leak_reply)
 
 
 @app.route('/api/ai/assistant', methods=['POST'])
@@ -2732,7 +2741,9 @@ def api_ai_general():
     public_contact_email = os.getenv('CONTACT_PUBLIC_EMAIL', 'info@myscanners.com').strip()
     if not re.fullmatch(r'[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+', public_contact_email):
         public_contact_email = None
-    return _ai_stream(ai_assistant.general_stream(history, message, public_contact_email), finish, 'general chat')
+    leak_reply = ai_assistant.refusal('general', ai_assistant.reply_language(message, current_language()))
+    return _ai_stream(ai_assistant.general_stream(history, message, public_contact_email), finish, 'general chat',
+                      leak_reply)
 
 
 @app.route('/api/url-analysis/<int:scan_id>')

@@ -109,6 +109,17 @@ class DomainSummaryTests(unittest.TestCase):
         self.assertEqual(plain['reasons'][0]['title'], 'Registration data unavailable')
         self.assertEqual(checks(plain)['Age'], ('na', 'Unknown'))
 
+    def test_subdomain_and_unregistered_name_read_clearly(self):
+        """#131: expired.badssl.com said "The registry didn't answer" and "Try again in a few minutes"."""
+        plain = plain_domain_report(domain(domain='expired.badssl.com', registered_domain='badssl.com'))
+        self.assertIn('It is part of badssl.com, so its age and expiry are that domain’s registration.', [r['detail'] for r in plain['reasons']])
+        from services.report_i18n import translate_plain
+        self.assertIn('هو جزء من badssl.com، لذلك العمر وتاريخ الانتهاء هما لتسجيل ذلك النطاق.', [r['detail'] for r in translate_plain(plain, 'ar')['reasons']])
+        missing = plain_domain_report(domain(coverage={'whois': 'not_found'}, age_days=None, days_until_expiry=None))
+        self.assertEqual(missing['reasons'][0]['detail'], 'The registry has no record for this name, so we can’t see when it was created.')
+        self.assertNotIn('Try again in a few minutes.', missing['actions'])
+        self.assertIn('Try again in a few minutes.', plain_domain_report(domain(coverage={'whois': 'unavailable'}, age_days=None))['actions'])
+
     def test_bad_input(self):
         plain = plain_domain_report(None)
         self.assertEqual(plain['tone'], 'unknown')

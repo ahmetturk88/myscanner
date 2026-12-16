@@ -184,10 +184,26 @@ class DomainAnalyzer:
                         matches.append((len(suffix), endpoints))
             if not matches:
                 return {'_whois_status': 'unavailable', '_no_rdap': True, 'registration_source': 'RDAP'}
-            endpoints = max(matches, key=lambda row: row[0])[1]
+            suffix_length, endpoints = max(matches, key=lambda row: row[0])
             endpoint = next(u for u in endpoints if isinstance(u, str) and u.startswith('https://'))
-            data = self._json(endpoint.rstrip('/') + '/domain/' + domain, {})
-            if data.get('objectClassName') != 'domain' or str(data.get('ldhName', '')).lower().rstrip('.') != domain:
+            # #131: a registry holds only the registered name (badssl.com), not its subdomains (expired.badssl.com),
+            # so on "not found" the parent names are asked, at most three, never the suffix itself.
+            labels = domain.split('.')
+            suffix_labels = domain[len(domain) - suffix_length:].count('.') + 1
+            candidates = ['.'.join(labels[i:]) for i in range(len(labels) - suffix_labels)][:3]
+            if nxdomain_answers(self.dns_evidence):
+                # A name missing from DNS is an unregistered name, not a subdomain: asking its parent could reach a
+                # registry-level name such as co.uk.
+                candidates = candidates[:1]
+            data, holder = None, domain
+            for holder in candidates:
+                try:
+                    data = self._json(endpoint.rstrip('/') + '/domain/' + holder, {})
+                    break
+                except HTTPError as error:
+                    if getattr(getattr(error, 'response', None), 'status_code', None) != 404 or holder == candidates[-1]:
+                        raise
+            if data.get('objectClassName') != 'domain' or str(data.get('ldhName', '')).lower().rstrip('.') != holder:
                 raise ValueError()
             dates = {}
             for event in data.get('events') or []:
@@ -199,7 +215,8 @@ class DomainAnalyzer:
                     vcard = entity.get('vcardArray') or []
                     if len(vcard) == 2 and isinstance(vcard[1], list):
                         registrar = next((v[3] for v in vcard[1] if isinstance(v, list) and len(v) == 4 and v[0] == 'fn' and isinstance(v[3], str)), None)
-            result = {'_whois_status': 'assessed', 'registration_source': 'RDAP', 'registrar': registrar, 'created': dates.get('registration'), 'expires': dates.get('expiration'), 'whois_updated': dates.get('last changed'), 'nameservers': [n['ldhName'] for n in (data.get('nameservers') or [])[:20] if isinstance(n, dict) and isinstance(n.get('ldhName'), str)], 'status': [s for s in (data.get('status') or [])[:20] if isinstance(s, str)]}
+            result = {'_whois_status': 'assessed', 'registration_source': 'RDAP', 'registrar': registrar,
+                      **({'registered_domain': holder} if holder != domain else {}), 'created': dates.get('registration'), 'expires': dates.get('expiration'), 'whois_updated': dates.get('last changed'), 'nameservers': [n['ldhName'] for n in (data.get('nameservers') or [])[:20] if isinstance(n, dict) and isinstance(n.get('ldhName'), str)], 'status': [s for s in (data.get('status') or [])[:20] if isinstance(s, str)]}
             now = datetime.now(timezone.utc)
             for field, target in (('created', 'age_days'), ('expires', 'days_until_expiry')):
                 try:

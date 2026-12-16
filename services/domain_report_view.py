@@ -88,8 +88,12 @@ def plain_domain_report(result):
         add('info', 'It expires soon', f'The registration ends in {expiry} day' + ('' if expiry == 1 else 's') + '.')
     if multiple_spf:
         add('info', 'Its email setup has an error', 'It publishes more than one SPF record, so some email from it may be rejected.')
+    parent = result.get('registered_domain') if isinstance(result.get('registered_domain'), str) else ''
+    if parent and registered:
+        add('info', 'A subdomain', f'It is part of {parent[:80]}, so its age and expiry are that domain’s registration.')
     if not no_domain and not registered:
-        add('na', 'Registration data unavailable', 'The registry didn’t answer, so we can’t see when the domain was created.')
+        add('na', 'Registration data unavailable', 'The registry has no record for this name, so we can’t see when it was created.'
+            if coverage.get('whois') == 'not_found' else 'The registry didn’t answer, so we can’t see when the domain was created.')
     warned = any(r['tone'] in ('bad', 'warn') for r in reasons)
     if not no_domain and not warned and checked and len(checked) == len(lists) == 3:
         add('ok', 'Not on any threat list', 'USOM, URLhaus and Google Web Risk have no report for it.')
@@ -136,7 +140,8 @@ def plain_domain_report(result):
     elif not registered:
         tone, label, headline = 'unknown', 'NOT SURE', 'We couldn’t fully check this domain'
         summary = 'Registration data wasn’t available, so we can’t tell how old it is.'
-        actions = ['Try again in a few minutes.', 'Check the website itself with the link scanner.']
+        actions = (['Check the website itself with the link scanner.'] if coverage.get('whois') == 'not_found'
+                   else ['Try again in a few minutes.', 'Check the website itself with the link scanner.'])
     else:
         tone, label, headline = 'safe', 'NO WARNING SIGNS', 'No warning signs found'
         summary = 'Its registration and DNS look normal. This lookup doesn’t open the website, so it isn’t a safety check of the site.'

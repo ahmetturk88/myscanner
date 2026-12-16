@@ -571,6 +571,8 @@ class PasswordGuardTests(unittest.TestCase):
         self.assertIn('(Arabic)', turns[-1]['text']);self.assertTrue(turns[-1]['text'].endswith('كيف أعرف إذا الرسالة احتيال؟'))
         self.assertIn('name the matching MyScanner tool', ai_assistant.GENERAL_REMINDER)
         self.assertFalse(ai_assistant.leaks_instructions(ai_assistant.GENERAL_REMINDER))
+        self.assertIn('never ask for a screenshot or file here', ai_assistant.GENERAL_REMINDER)
+        self.assertIn('opens from the Home screen in the app', ai_assistant.GENERAL_RULES)
 
     def test_general_rules_ask_for_tools_and_no_absolute_claims(self):
         self.assertIn('name the matching MyScanner tool', ai_assistant.GENERAL_RULES)

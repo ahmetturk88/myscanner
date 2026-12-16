@@ -527,11 +527,20 @@ def _language_hint(message):
     arabic = sum('\u0600' <= c <= '\u06ff' for c in letters)
     named = 'Arabic' if letters and arabic * 2 >= len(letters) else None
     return ('[Answer in the language of the question below' + (f' ({named})' if named else '')
-            + ', not in the language of the report or the verdict reminder.]\n')
+            + ', not in the language of the report or the verdict reminder. Write every word in it, the word for '
+            '"verdict" too; only technical terms such as TLS or DNS stay in English.]\n')
+
+
+# The general rules the assistant skipped most, repeated last with every question,
+# where it follows them best (#136, as #114 did for explanations).
+GENERAL_REMINDER = ('[Before you answer: when a message, link, email address, file, QR code or password comes up, name the '
+                    'matching MyScanner tool in the reply\'s language. Do not claim that companies, banks or shipping firms '
+                    'never send messages or fees, nor that an unfamiliar website cannot be real; the one firm rule is that no '
+                    'real company asks for a card number, a one-time code or a password through a message link.]\n')
 
 
 def general_stream(history, message, public_contact_email=None):
-    turns = _history(history) + [{'role': 'user', 'text': message}]
+    turns = _history(history) + [{'role': 'user', 'text': GENERAL_REMINDER + _language_hint(message) + message}]
     trusted = ''
     if isinstance(public_contact_email, str) and public_contact_email.strip():
         trusted = f"\n\nTrusted public platform information: the official contact email is {public_contact_email.strip()}. Share it only when the user asks how to contact MyScanner or its team, never as an answer to anything else. Do not infer any other private address or internal configuration."

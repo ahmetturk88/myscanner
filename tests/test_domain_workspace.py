@@ -43,6 +43,24 @@ class DomainWorkspaceTests(unittest.TestCase):
         a=self.analyzer();a._json=Mock(side_effect=[{'services':[[['com'],['https://registry.example/']]]},{'objectClassName':'domain','ldhName':'example.com','events':[{'eventAction':'registration','eventDate':'2000-01-01T00:00:00Z'}]}]);r=a._get_whois_info('example.com');self.assertGreater(r['age_days'],9000);self.assertIsNone(r['days_until_expiry'])
     def test_rdap_wrong_identity_is_unavailable(self):
         a=self.analyzer();a._json=Mock(side_effect=[{'services':[[['com'],['https://registry.example/']]]},{'objectClassName':'domain','ldhName':'other.com'}]);self.assertEqual(a._get_whois_info('example.com')['_whois_status'],'unavailable')
+    def test_subdomain_registration_comes_from_its_parent(self):
+        # #131: the registry holds badssl.com, not expired.badssl.com; the parent is asked after a 404.
+        from requests.exceptions import HTTPError
+        boot={'services':[[['com'],['https://registry.example/']]]}
+        rdap404=HTTPError(response=Mock(status_code=404))
+        found={'objectClassName':'domain','ldhName':'badssl.com','events':[{'eventAction':'registration','eventDate':'2010-01-01T00:00:00Z'}]}
+        a=self.analyzer();a._json=Mock(side_effect=[boot,rdap404,found]);r=a._get_whois_info('expired.badssl.com')
+        self.assertEqual((r['_whois_status'],r['registered_domain']),('assessed','badssl.com'));self.assertGreater(r['age_days'],5000)
+        self.assertEqual([c.args[0] for c in a._json.call_args_list[1:]],['https://registry.example/domain/expired.badssl.com','https://registry.example/domain/badssl.com'])
+        # A registrable name that isn't registered stops before the suffix: one request, not found.
+        a=self.analyzer();a._json=Mock(side_effect=[boot,rdap404]);self.assertEqual(a._get_whois_info('missing-xyz.com')['_whois_status'],'not_found')
+        self.assertEqual(a._json.call_count,2)
+        # A registered name is never relabelled, and at most three names are asked.
+        a=self.analyzer();a._json=Mock(side_effect=[boot,{'objectClassName':'domain','ldhName':'example.com'}]);self.assertNotIn('registered_domain',a._get_whois_info('example.com'))
+        a=self.analyzer();a._json=Mock(side_effect=[boot,rdap404,rdap404,rdap404]);self.assertEqual(a._get_whois_info('a.b.c.d.example.com')['_whois_status'],'not_found');self.assertEqual(a._json.call_count,4)
+        # Missing from DNS: an unregistered example.co.uk never asks co.uk.
+        a=self.analyzer();a.dns_evidence={'A':{'status':'not_found'}};a._json=Mock(side_effect=[{'services':[[['uk'],['https://registry.example/']]]},rdap404])
+        self.assertEqual(a._get_whois_info('example.co.uk')['_whois_status'],'not_found');self.assertEqual(a._json.call_count,2)
     def test_responses_closed_on_bad_json(self):
         a=self.analyzer();response=a.session.get.return_value;response.status_code=200;response.json.return_value=[]
         with self.assertRaises(ValueError):a._json('https://dns.google/resolve',{})

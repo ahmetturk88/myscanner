@@ -199,7 +199,8 @@ class ProviderTests(unittest.TestCase):
         messages = body['messages']
         self.assertEqual(body['reasoning_effort'], 'low')
         self.assertEqual(messages[-1]['role'], 'user')
-        self.assertTrue(messages[-1]['content'].endswith('(Arabic), not in the language of the report or the verdict reminder.]\nاشرحلي بالعربي'))
+        self.assertTrue(messages[-1]['content'].endswith('only technical terms such as TLS or DNS stay in English.]\nاشرحلي بالعربي'))
+        self.assertIn('(Arabic), not in the language of the report or the verdict reminder.', messages[-1]['content'])
         self.assertIn('<evidence>', messages[1]['content']);self.assertNotIn('injected', json.dumps(messages))
         self.assertEqual(len(messages), 1 + 2 + ai_assistant.CHAT_HISTORY_TURNS * 2 + 1)
         self.assertIn("language of the user's latest message", messages[0]['content'])
@@ -562,6 +563,16 @@ class PasswordGuardTests(unittest.TestCase):
         with patch.object(ai_assistant, 'stream', side_effect=lambda system, turns, tokens: turns):
             turns = ai_assistant.chat_stream('ssl', evidence, [], 'هل الموقع آمن؟')
         self.assertNotIn('NOT SECURE', turns[-1]['text'])
+
+    def test_every_general_question_ends_with_the_reminder(self):
+        with patch.object(ai_assistant, 'stream', side_effect=lambda system, turns, tokens: turns):
+            turns = ai_assistant.general_stream([], 'كيف أعرف إذا الرسالة احتيال؟')
+        self.assertTrue(turns[-1]['text'].startswith(ai_assistant.GENERAL_REMINDER))
+        self.assertIn('(Arabic)', turns[-1]['text']);self.assertTrue(turns[-1]['text'].endswith('كيف أعرف إذا الرسالة احتيال؟'))
+        self.assertIn('name the matching MyScanner tool', ai_assistant.GENERAL_REMINDER)
+        self.assertFalse(ai_assistant.leaks_instructions(ai_assistant.GENERAL_REMINDER))
+        self.assertIn('never ask for a screenshot or file here', ai_assistant.GENERAL_REMINDER)
+        self.assertIn('opens from the Home screen in the app', ai_assistant.GENERAL_RULES)
 
     def test_general_rules_ask_for_tools_and_no_absolute_claims(self):
         self.assertIn('name the matching MyScanner tool', ai_assistant.GENERAL_RULES)

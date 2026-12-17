@@ -18,7 +18,7 @@ export const track = (value: number) => (rtl ? 0 : value);
 
 // A bracketed Latin list ('(A, AAAA, MX)'), web addresses, defanged ones ('hxxps://example[.]com'), host names, IP addresses and signed numbers inside a
 // sentence. The website's AI answers use the same pattern (static/ai_assistant.js; cases in tests/bidi_cases.json).
-const ADDRESS = /\((?=[^()؀-ۿ]*[a-z0-9])[^()؀-ۿ⁦-⁩]+\)|(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:\/\d{1,3})?(?![\w:])|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?(?![\w])|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?|(?<![\w.-])-\d+(?:\.\d+)?/gi;
+const ADDRESS = /\((?=[^()؀-ۿ]*[a-z0-9])[^()؀-ۿ⁦-⁩]+\)|(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|[\w.+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}|(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:\/\d{1,3})?(?![\w:])|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?(?![\w])|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?|(?<![\w.-])-\d+(?:\.\d+)?/gi;
 const TRAILING = /[.,;:!?)»"'’،؛؟]+$/;
 
 /**

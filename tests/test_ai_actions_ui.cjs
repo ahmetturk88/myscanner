@@ -17,4 +17,5 @@ for (const bad of [{tool: 'javascript:alert(1)'}, {tool: '__proto__'}, {tool: 'c
 }
 assert.ok(actionHref({tool: 'url', fill: 'x'.repeat(900)}).length < 520);
 assert.equal(plain('Check it.\nTOOLS: url, message'), 'Check it.');
+assert.equal(plain('Check it.\n\nTOOL: contact'), 'Check it.');
 console.log('PASS: assistant tool buttons open fixed pages and only fill the box');

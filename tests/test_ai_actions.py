@@ -30,6 +30,9 @@ class AISuggestionTests(unittest.TestCase):
         answer, named = ai_actions.split_reply('Text.\nTOOLS: url https://evil.example.com')
         self.assertEqual(named, ['url']);self.assertNotIn('evil', answer)
         self.assertEqual(ai_actions.split_reply('No line here.'), ('No line here.', []))
+        # #140: the singular, as the model once wrote it, from a real answer.
+        answer, named = ai_actions.split_reply('للتواصل مع فريق MyScanner يمكنك إرسال بريد إلكتروني إلى info@myscanners.com.\n\nTOOL: contact')
+        self.assertEqual(named, ['contact']);self.assertNotIn('TOOL', answer);self.assertTrue(answer.endswith('info@myscanners.com.'))
 
     def test_the_users_items_come_first_and_ai_tools_never_carry_a_value(self):
         actions = ai_actions.combine([{'tool': 'url', 'fill': 'example.com'}], ['url', 'contact', 'message'])

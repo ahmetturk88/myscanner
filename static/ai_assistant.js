@@ -14,7 +14,7 @@
   // Addresses, IPs and signed numbers stay left to right as one piece inside an Arabic sentence, so
   // '2001:4860:4860::8888' never shows as '8888::2001:4860:4860'. Same pattern as the app
   // (mobile/src/lib/direction.ts); cases in tests/bidi_cases.json. Only what is shown changes, never what is copied.
-  const ADDRESS = /\((?=[^()؀-ۿ]*[a-z0-9])[^()؀-ۿ⁦-⁩]+\)|(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:\/\d{1,3})?(?![\w:])|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?(?![\w])|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?|(?<![\w.-])-\d+(?:\.\d+)?/gi;
+  const ADDRESS = /\((?=[^()؀-ۿ]*[a-z0-9])[^()؀-ۿ⁦-⁩]+\)|(?:h(?:tt|xx)ps?:\/\/|www\.)[^\s\u2066-\u2069]+|[\w.+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}|(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:\/\d{1,3})?(?![\w:])|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?(?![\w])|[a-z0-9-]+(?:(?:\.|\[\.\])[a-z0-9-]+)*(?:\.|\[\.\])[a-z]{2,24}(?:\/[^\s\u2066-\u2069]*)?|(?<![\w.-])-\d+(?:\.\d+)?/gi;
   const TRAILING = /[.,;:!?)»"'’،؛؟]+$/;
 
   function isolate(text) {
@@ -44,7 +44,7 @@
       .replace(/\*\*|__|`/g, '')
       .replace(/^\s{0,3}#{1,6}\s+/gm, '')
       .replace(/^(\s*)[*•]\s+/gm, '$1- ')
-      .replace(/^[ \t]*TOOLS[ \t]*:.*$/gim, '')  // the tool buttons line (#139); the server reads it
+      .replace(/^[ \t]*TOOLS?[ \t]*:.*$/gim, '')  // the tool buttons line (#139); the server reads it
       .trim();
   }
 

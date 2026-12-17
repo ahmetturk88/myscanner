@@ -28,7 +28,8 @@ FILE_ENDINGS = {'pdf', 'exe', 'apk', 'zip', 'rar', 'doc', 'docx', 'xls', 'xlsx',
                 'png', 'gif', 'webp', 'heic', 'mp3', 'mp4', 'mov', 'js', 'py', 'json', 'csv', 'html', 'htm', 'msi', 'bat',
                 'scr', 'dmg', 'iso', 'svg'}
 _EDGES = re.compile(r'^[\s"“”«»\'‘’`(\[{<،؛؟.,;:!?]+|[\s"“”«»\'‘’`)\]}>،؛؟.,;:!?]+$')
-_TOOLS_LINE = re.compile(r'(?im)^[ \t]*TOOLS[ \t]*:(.*)$')
+# "TOOL:" too: the model wrote the singular once, and the line showed in the answer (#140).
+_TOOLS_LINE = re.compile(r'(?im)^[ \t]*TOOLS?[ \t]*:(.*)$')
 
 
 def _checkable(kind, value):

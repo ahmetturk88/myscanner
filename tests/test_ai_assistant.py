@@ -588,6 +588,7 @@ class PasswordGuardTests(unittest.TestCase):
         self.assertIn('opens from the Home screen in the app', ai_assistant.GENERAL_RULES)
         self.assertIn('Never promise a reply', ai_assistant.GENERAL_RULES);self.assertIn('never mention ticket numbers', ai_assistant.GENERAL_RULES)
         self.assertIn('TOOLS:', ai_assistant.GENERAL_REMINDER)
+        self.assertIn('never say that MyScanner gave a result', ai_assistant.GENERAL_REMINDER)
 
     def test_general_rules_ask_for_tools_and_no_absolute_claims(self):
         self.assertIn('name the matching MyScanner tool', ai_assistant.GENERAL_RULES)

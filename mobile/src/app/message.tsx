@@ -239,7 +239,7 @@ export default function MessageCheck() {
         </View>
       ) : null}
       {result && hasPlain(result.plain) && (!simpleView || details) ? (
-        <PlainReport plain={result.plain} haptic plainShare again={{ label: t('Check another screenshot'), onPress: again }}
+        <PlainReport plain={result.plain} haptic plainShare help again={{ label: t('Check another screenshot'), onPress: again }}
           pdf={typeof result.token === 'string' ? () => openPdf('/reports/message/pdf', { token: result.token }) : undefined}>
           {result.with_email ? (
             <Text style={s.withEmail}>✓ {t('Checked again with the original email: its real links and sender are below.')}</Text>

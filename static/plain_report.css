@@ -82,3 +82,6 @@
 .share-link-status{min-height:1.4em;margin:12px 0 0!important}
 /* The checked address always reads left-to-right, also on an Arabic page. */
 .rp .rp-url{direction:ltr;unicode-bidi:isolate;text-align:left}
+
+.rp .rp-help{display:block;margin-top:16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(94,234,212,.4);background:rgba(94,234,212,.07);color:#ccfbf1;font-weight:700;text-decoration:none;line-height:1.5;overflow-wrap:anywhere}
+.rp .rp-help:hover{border-color:#5eead4}

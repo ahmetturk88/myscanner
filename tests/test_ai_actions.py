@@ -40,5 +40,35 @@ class AISuggestionTests(unittest.TestCase):
         self.assertEqual(ai_actions.combine([], ['password']), [{'tool': 'password'}])
 
 
+class HelpGuideButtonTests(unittest.TestCase):
+    """#141: what already happened gets a button to its help guide; fixed words, three languages."""
+
+    def test_messages_find_their_guide(self):
+        cases = {
+            'I clicked a suspicious link. What should I do now?': 'clicked', 'ضغطت على الرابط وحطيت كلمة السر': 'clicked',
+            'Linke tıkladım': 'clicked', 'دفعت 500 ليرة لواحد عالانترنت': 'paid', 'Kart bilgilerimi girdim': 'paid',
+            'I paid the shipping fee': 'paid', 'حدا عم يهددني بصوري': 'extortion', 'Biri bana şantaj yapıyor': 'extortion',
+            'He threatened me': 'extortion', 'أعطيته الكود اللي وصلني': 'code', 'KODU VERDİM': 'code', 'LİNKE TIKLADIM': 'clicked',
+            'I gave him the code': 'code', 'نزلت تطبيق من رابط': 'app', 'Uygulamayı yükledim': 'app',
+            'حسابي انسرق': 'account', 'İnstagram hesabım çalındı': 'account', 'My account was hacked': 'account',
+        }
+        for message, slug in cases.items():
+            self.assertEqual(ai_actions.guide_for(message), slug, message)
+
+    def test_questions_and_security_words_find_none(self):
+        for message in ('How do I secure my email account?', 'Is this link safe? example.com', 'هل هذا تهديد أمني؟',
+                        'الرسالة تحولت لرابط تاني', 'Tehdit seviyesi nedir?', 'What is the threat?', ''):
+            self.assertIsNone(ai_actions.guide_for(message), message)
+
+    def test_one_guide_first_and_the_ai_can_only_name_real_guides(self):
+        answer, named = ai_actions.split_reply('Call your bank now.\nTOOLS: help:paid, help:../admin, help:nope, message')
+        self.assertEqual(named, ['help:paid', 'message']);self.assertEqual(answer, 'Call your bank now.')
+        self.assertEqual(ai_actions.combine([{'tool': 'url', 'fill': 'example.com'}], named),
+                         [{'tool': 'help', 'guide': 'paid'}, {'tool': 'url', 'fill': 'example.com'}, {'tool': 'message'}])
+        # The message's own guide wins over the AI's, and there is never more than one.
+        self.assertEqual(ai_actions.combine([], ['help:paid', 'help:code'], 'clicked'),
+                         [{'tool': 'help', 'guide': 'clicked'}])
+
+
 if __name__ == '__main__':
     unittest.main()

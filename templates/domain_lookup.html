@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block title %}Domain Intelligence{% endblock %}
-{% block content %}<link rel="stylesheet" href="{{ url_for('static', filename='plain_report.css', v='20261214-1') }}">
+{% block content %}<link rel="stylesheet" href="{{ url_for('static', filename='plain_report.css', v='20261217-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='domain_workspace.css',v='20261214-2') }}">
 <section class="domain-workspace">
 <header class="domain-hero"><div><span class="domain-eyebrow">DOMAIN INTELLIGENCE / READ ONLY</span><h1>Understand the domain.<br><em>See the evidence.</em></h1><p>Explore DNS records, registration history and the coverage behind every observation.</p><div class="domain-tags"><span>DNS · 7 record types</span><span>Registration · RDAP</span><span>Evidence export</span></div></div><svg viewBox="0 0 260 230" aria-hidden="true"><circle cx="130" cy="112" r="82"/><ellipse cx="130" cy="112" rx="35" ry="82"/><path d="M48 112h164M62 67h136M62 157h136M130 30v164"/><rect x="65" y="174" width="130" height="35" rx="12"/><text x="130" y="197" text-anchor="middle">.DOMAIN</text></svg></header>
@@ -11,4 +11,4 @@
 </div></div></details>{% with about_tool = 'domain' %}{% include 'partials/tool_about.html' %}{% endwith %}
 </section>
 {% endblock %}
-{% block body_extra %}<script src="{{ url_for('static', filename='share_link.js', v='20261212-1') }}" defer></script><script src="{{ url_for('static', filename='plain_report.js', v='20261214-1') }}" defer></script><script src="{{ url_for('static', filename='saved_view.js', v='20261214-1') }}" defer></script><script src="{{ url_for('static', filename='domain_workspace.js', v='20261214-2') }}" defer></script>{% endblock %}
+{% block body_extra %}<script src="{{ url_for('static', filename='share_link.js', v='20261212-1') }}" defer></script><script src="{{ url_for('static', filename='plain_report.js', v='20261217-1') }}" defer></script><script src="{{ url_for('static', filename='saved_view.js', v='20261214-1') }}" defer></script><script src="{{ url_for('static', filename='domain_workspace.js', v='20261214-2') }}" defer></script>{% endblock %}

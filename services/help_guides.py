@@ -26,12 +26,33 @@ INDEX = {
                         'ضع علامة على الخطوات التي أنجزتها. تبقى علاماتك على هذا الجهاز فقط.',
                         'Yaptığın adımları işaretle. İşaretlerin yalnızca bu cihazda kalır.'),
     'clear': L('Clear my ticks', 'امسح علاماتي', 'İşaretlerimi sil'),
+    'eyebrow': L('Help guides', 'أدلة المساعدة', 'Yardım rehberleri'),
+    'description': L('Step-by-step help after a scam: a payment, a clicked link, a stolen account, a shared code or a threat.',
+                     'خطوات واضحة بعد التعرّض لاحتيال: دفعة، أو رابط ضغطت عليه، أو حساب مسروق، أو رمز شاركته، أو تهديد.',
+                     'Dolandırıcılıktan sonra adım adım yardım: bir ödeme, tıklanan bir bağlantı, çalınan bir hesap, paylaşılan bir kod ya da bir tehdit.'),
+    'read': L('Open the guide', 'افتح الدليل', 'Rehberi aç'),
+    'avoid': L('Watch out', 'انتبه', 'Dikkat et'),
+    'tools': L('Check it with MyScanner', 'افحصه مع MyScanner', 'MyScanner ile kontrol et'),
+    'others': L('Other guides', 'أدلة أخرى', 'Diğer rehberler'),
+    'back': L('All guides', 'كل الأدلة', 'Tüm rehberler'),
+    'report_link': L('Did you click, pay or type your details? See what to do now.',
+                     'هل ضغطت أو دفعت أو أدخلت بياناتك؟ اعرف ماذا تفعل الآن.',
+                     'Tıkladın, ödeme yaptın ya da bilgilerini mi girdin? Şimdi ne yapacağını gör.'),
+}
+
+# The MyScanner tools a guide points to (no box is filled; the user starts the check).
+TOOL_TITLES = {
+    'url': L('URL Scanner', 'فاحص الروابط', 'URL Tarayıcı'),
+    'file': L('File Scanner', 'فاحص الملفات', 'Dosya Tarayıcı'),
+    'message': L('Message Check', 'فحص الرسائل', 'Mesaj Kontrolü'),
+    'password': L('Password Security', 'أمان كلمة المرور', 'Şifre Güvenliği'),
+    'email': L('Email Checker', 'فاحص البريد الإلكتروني', 'E-posta Denetleyici'),
 }
 
 GUIDES = [
     {
         'slug': 'paid',
-        'icon': 'card',
+        'icon': 'send',
         'title': L('I paid a scammer or gave my card details', 'دفعت لمحتال أو أعطيت بيانات بطاقتي',
                    'Dolandırıcıya ödeme yaptım ya da kart bilgilerimi verdim'),
         'summary': L('Stop more payments first, then report it and keep the evidence.',
@@ -87,7 +108,6 @@ GUIDES = [
                   ]},
              ]},
             {'heading': L('Then, whatever way you paid', 'ثم، مهما كانت طريقة الدفع', 'Sonra, nasıl ödemiş olursan ol'),
-             'checklist': True,
              'steps': [
                  L('If you typed a banking password or code anywhere, change your online banking password in the official app.',
                    'إذا كتبت كلمة مرور أو رمزًا بنكيًا في أي مكان، فغيّر كلمة مرور البنك من التطبيق الرسمي.',
@@ -198,7 +218,6 @@ GUIDES = [
                      'Bazı sahte uygulamalar mesajlarını ve banka kodlarını okur. Önce erişimini kes.'),
         'sections': [
             {'heading': L('Right now', 'الآن', 'Hemen şimdi'),
-             'checklist': True,
              'steps': [
                  L('Turn on airplane mode or switch off mobile data and Wi-Fi.',
                    'شغّل وضع الطيران، أو أوقف بيانات الهاتف والواي فاي.',
@@ -229,7 +248,7 @@ GUIDES = [
     },
     {
         'slug': 'account',
-        'icon': 'lock',
+        'icon': 'user',
         'title': L('Someone took over my account', 'سُرق حسابي', 'Hesabım ele geçirildi'),
         'summary': L('Recover it only through the service’s own app or sign-in page, then lock it down.',
                      'استرجعه فقط عبر التطبيق الرسمي للخدمة أو صفحة تسجيل الدخول فيها، ثم أمّنه.',
@@ -261,7 +280,6 @@ GUIDES = [
                   ]},
              ]},
             {'heading': L('Once you’re back in', 'بعد أن تستعيد حسابك', 'Hesabına geri döndüğünde'),
-             'checklist': True,
              'steps': [
                  L('Use a new password you don’t use anywhere else.',
                    'استخدم كلمة مرور جديدة لا تستخدمها في أي مكان آخر.',
@@ -353,7 +371,6 @@ GUIDES = [
                      'Bu senin suçun değil. Ödeme yapma, kanıtları sakla ve yardım iste.'),
         'sections': [
             {'heading': L('What to do', 'ماذا تفعل', 'Ne yapmalısın'),
-             'checklist': True,
              'steps': [
                  L('Don’t pay and don’t send anything more. Paying usually brings more demands, not an end.',
                    'لا تدفع ولا ترسل أي شيء إضافي. الدفع يجلب عادةً طلبات أكثر، لا نهاية للأمر.',
@@ -391,6 +408,9 @@ GUIDES = [
 ]
 
 SLUGS = [guide['slug'] for guide in GUIDES]
+# Website pages of those tools (the same paths as the assistant's buttons, static/ai_assistant.js).
+TOOL_PATHS = {'url': '/', 'file': '/file-scanner', 'message': '/message-check', 'password': '/password-check',
+              'email': '/email-check'}
 
 
 def guide(slug):

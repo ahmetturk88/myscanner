@@ -143,7 +143,7 @@ export default function QrScanner() {
           {isLink ? <Button label={t('Inspect this URL')} arrow="→" onPress={scanLink} busy={busy} /> : null}
           {card ? null : <Button label={t('Scan another code')} icon="qr" kind="secondary" onPress={again} />}
         </Animated.View>
-        {card ? <PlainReport plain={card} haptic again={{ label: t('Scan another code'), icon: 'qr', onPress: again }} /> : null}
+        {card ? <PlainReport plain={card} haptic help again={{ label: t('Scan another code'), icon: 'qr', onPress: again }} /> : null}
       </Screen>
     );
   }

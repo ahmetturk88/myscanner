@@ -55,3 +55,53 @@ class HelpGuideTextTests(unittest.TestCase):
         self.assertEqual(guide['title'], 'أعطيت أحدًا رمز تحقق')
         self.assertEqual(guide['tools'], ['message'])
         self.assertIsNone(help_guides.guide('nope'))
+
+
+class HelpGuidePageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import test_task_ownership  # noqa: F401  (sets up the test database)
+        from app import app
+        cls.client = app.test_client()
+
+    def test_pages_render_in_every_language(self):
+        for lang in ('en', 'ar', 'tr'):
+            index = self.client.get(f'/help?lang={lang}')
+            self.assertEqual(index.status_code, 200)
+            page = index.get_data(as_text=True)
+            self.assertIn(help_guides.INDEX['title'][lang], page)
+            for guide in help_guides.GUIDES:
+                self.assertIn(f"/help/{guide['slug']}", page)
+                response = self.client.get(f"/help/{guide['slug']}?lang={lang}")
+                self.assertEqual(response.status_code, 200, guide['slug'])
+                body = response.get_data(as_text=True)
+                local = help_guides.localise(guide, lang)
+                steps = [s for section in local['sections'] for s in section.get('steps', [])]
+                steps += [s for section in local['sections'] for b in section.get('branches', []) for s in b['steps']]
+                self.assertEqual(body.count('data-help-step='), len(steps), guide['slug'])
+                # A key named like a dict method (clear) once printed Python's method instead of the text.
+                self.assertNotIn('built-in method', body)
+                self.assertIn(help_guides.INDEX['clear'][lang], body)
+                for tool in guide['tools']:
+                    self.assertIn(f'href="{help_guides.TOOL_PATHS[tool]}"', body)
+        self.assertEqual(self.client.get('/help/nope').status_code, 404)
+
+    def test_sitemap_lists_the_guides(self):
+        sitemap = self.client.get('/sitemap.xml').get_data(as_text=True)
+        self.assertIn('/help<', sitemap)
+        for slug in help_guides.SLUGS:
+            self.assertIn(f'/help/{slug}<', sitemap)
+
+    def test_app_api_is_public_and_localised(self):
+        index = self.client.get('/api/mobile/v1/help?lang=ar')
+        self.assertEqual(index.status_code, 200)
+        data = index.get_json()
+        self.assertEqual(data['lang'], 'ar')
+        self.assertEqual([g['slug'] for g in data['guides']], help_guides.SLUGS)
+        self.assertEqual(data['index']['title'], 'ماذا حدث معك؟')
+        guide = self.client.get('/api/mobile/v1/help/code', headers={'Accept-Language': 'tr'}).get_json()
+        self.assertEqual(guide['lang'], 'tr')
+        self.assertEqual(guide['guide']['title'], 'Birine doğrulama kodu verdim')
+        self.assertEqual(guide['tools'], {'message': 'Mesaj Kontrolü'})
+        self.assertEqual(self.client.get('/api/mobile/v1/help/nope').status_code, 404)
+        self.assertEqual(self.client.get('/api/mobile/v1/help?lang=xx').get_json()['lang'], 'en')

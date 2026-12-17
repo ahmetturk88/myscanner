@@ -21,7 +21,8 @@ from services import mobile_auth
 
 mobile_bp = Blueprint('mobile', __name__, url_prefix='/api/mobile/v1')
 PUBLIC = {'mobile.login', 'mobile.oauth_start', 'mobile.oauth_exchange', 'mobile.providers', 'mobile.app_version',
-          'mobile.pdf_download'}  # the one-time link itself is the credential
+          'mobile.pdf_download',  # the one-time link itself is the credential
+          'mobile.help_guides'}  # public help text, the same as the website's /help pages
 
 # The app's tool names, mapped to the website endpoints that do the work.
 TOOLS = {
@@ -156,6 +157,31 @@ def oauth_exchange():
 def providers():
     from services.oauth_login import enabled_providers
     return jsonify(providers=enabled_providers())
+
+
+@mobile_bp.route('/help')
+@mobile_bp.route('/help/<slug>')
+def help_guides(slug=None):
+    """The 'What happened?' guides (#141) in one language, public, so their text can change without an app build."""
+    from services import help_guides as guides
+    from services.report_i18n import preferred_language
+    lang = (request.args.get('lang') or '').lower()
+    lang = lang if lang in ('en', 'ar', 'tr') else preferred_language(request.headers.get('Accept-Language'))
+    lang = lang if lang in ('en', 'ar', 'tr') else 'en'
+    if slug is None:
+        body = {'index': guides.localise(guides.INDEX, lang),
+                'guides': [{key: guides.localise(item[key], lang) for key in ('slug', 'icon', 'title', 'summary')}
+                           for item in guides.GUIDES]}
+    else:
+        guide = guides.guide(slug)
+        if guide is None:
+            return jsonify(error='Not found'), 404
+        body = {'index': guides.localise(guides.INDEX, lang), 'guide': guides.localise(guide, lang),
+                'tools': guides.localise({name: guides.TOOL_TITLES[name] for name in guide['tools']}, lang)}
+    response = jsonify(lang=lang, **body)
+    response.headers['Cache-Control'] = 'public, max-age=600'
+    response.headers['Vary'] = 'Accept-Language'
+    return response
 
 
 @mobile_bp.route('/app/version')

@@ -202,7 +202,20 @@
     domain: 'Domain Lookup', ssl: 'SSL Checker', subdomain: 'Subdomain Finder', qr: 'QR Scanner',
     password: 'Password Security', message: 'Message Check', contact: 'Contact'};
 
+  // The help guides (#141), titled in the page language by the server (base.html).
+  function helpGuides() {
+    const help = root.MYSCANNER_HELP;
+    return help && Array.isArray(help.guides) ? help.guides : [];
+  }
+  function helpGuide(slug) {
+    return helpGuides().find((guide) => guide && guide.slug === slug) || null;
+  }
+
   function actionHref(action) {
+    if (action && action.tool === 'help') {
+      const guide = helpGuide(action.guide);
+      return guide ? '/help/' + encodeURIComponent(guide.slug) : null;
+    }
     const page = action && Object.prototype.hasOwnProperty.call(ACTION_PAGES, action.tool) ? ACTION_PAGES[action.tool] : null;
     if (!page) return null;
     const fill = typeof action.fill === 'string' && action.tool !== 'password' ? action.fill.slice(0, 500) : '';
@@ -214,9 +227,9 @@
     for (const action of (Array.isArray(actions) ? actions : []).slice(0, 3)) {
       const href = actionHref(action);
       if (!href) continue;
-      const link = el('a', 'ai-action');
+      const link = el('a', action.tool === 'help' ? 'ai-action ai-action-help' : 'ai-action');
       link.href = href;
-      link.append(el('span', 'ai-action-tool', ACTION_TITLES[action.tool]));
+      link.append(el('span', 'ai-action-tool', action.tool === 'help' ? helpGuide(action.guide).title : ACTION_TITLES[action.tool]));
       if (href.includes('?q=')) {
         const value = el('span', 'ai-action-fill', action.fill.slice(0, 60));
         value.dir = 'ltr';
@@ -402,12 +415,6 @@
 
   const HISTORY_KEY = 'myscanner-ai-general';
   const GREETED_KEY = 'myscanner-ai-greeted';
-  const SUGGESTIONS = [
-    'I got a message asking me to verify my bank account. Is it a scam?',
-    'How do I secure my email account?',
-    'I clicked a suspicious link. What should I do now?',
-    'Which MyScanner tool should I use for a QR code?',
-  ];
 
   function stored(key, fallback) {
     try { const value = JSON.parse(root.sessionStorage.getItem(key)); return value === null ? fallback : value; } catch (e) { return fallback; }
@@ -454,6 +461,21 @@
     function intro() {
       const box = el('div', 'ai-dock-intro');
       box.append(el('p', 'ai-dock-hello', signedIn ? `Hi ${root.MYSCANNER_AI_USER}, how can I help you stay safe today?` : 'Ask MyScanner\'s AI about links, messages, scams and account security.'));
+      // Something already went wrong? The step-by-step guides open without an account or an AI request (#141).
+      const guides = helpGuides();
+      if (guides.length) {
+        const help = el('nav', 'ai-help');
+        help.setAttribute('aria-label', root.MYSCANNER_HELP.title || 'Help guides');
+        help.append(el('p', 'ai-help-title', root.MYSCANNER_HELP.title || ''));
+        const chips = el('div', 'ai-chips');
+        for (const guide of guides) {
+          const chip = el('a', 'ai-chip', guide.title);
+          chip.href = '/help/' + encodeURIComponent(guide.slug);
+          chips.append(chip);
+        }
+        help.append(chips);
+        box.append(help);
+      }
       if (!signedIn) {
         const actions = el('div', 'ai-dock-auth');
         const login = el('a', 'ai-send', 'Sign in to chat');
@@ -462,16 +484,7 @@
         register.href = root.MYSCANNER_AI_REGISTER || '/register';
         actions.append(login, register);
         box.append(actions);
-        return box;
       }
-      const chips = el('div', 'ai-chips');
-      for (const text of SUGGESTIONS) {
-        const chip = el('button', 'ai-chip', text);
-        chip.type = 'button';
-        chip.addEventListener('click', () => { input.value = text; form.requestSubmit(); });
-        chips.append(chip);
-      }
-      box.append(chips);
       return box;
     }
 

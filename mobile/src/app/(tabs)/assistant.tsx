@@ -15,12 +15,11 @@ import { ErrorText, styles as ui } from '@/components/ui';
 import { plain, stream } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { t } from '@/lib/i18n';
-import { startUrlScan } from '@/lib/scan';
 import { colors, fonts, gradients } from '@/lib/theme';
-import { findLink } from '@/lib/tools';
+import { actionTitle, type AIAction, openAction, usableActions } from '@/lib/ai-actions';
 import { track } from '@/lib/direction';
 
-type Message = { role: 'user' | 'assistant'; text: string; link?: string | null };
+type Message = { role: 'user' | 'assistant'; text: string; actions?: AIAction[] };
 const suggestions = (): [string, string][] => [
   ['alert', t('I got a message asking me to verify my bank account. Is it a scam?')],
   ['lock', t('How do I secure my email account?')],
@@ -60,22 +59,17 @@ export default function Assistant() {
     if (!message || busy) return;
     const history = messages.slice(-20).map(({ role, text: t }) => ({ role, text: t }));
     setInput(''); setBusy(true); setError(null);
-    setMessages((m) => [...m, { role: 'user', text: message, link: findLink(message) }, { role: 'assistant', text: '' }]);
-    const update = (answer: string) => setMessages((m) => [...m.slice(0, -1), { role: 'assistant', text: answer }]);
+    setMessages((m) => [...m, { role: 'user', text: message }, { role: 'assistant', text: '' }]);
+    const update = (answer: string, actions?: AIAction[]) => setMessages((m) => [...m.slice(0, -1), { role: 'assistant', text: answer, actions }]);
     try {
       const final = await stream('/ai/assistant', { message, history }, (t) => update(plain(t)));
-      update(final.answer);
+      update(final.answer, usableActions(final.actions));
       refresh().catch(() => {});
     } catch (e: any) {
       setMessages((m) => m.slice(0, -2));
       setInput(message);
       setError(e.message);
     } finally { setBusy(false); }
-  }
-
-  async function scanLink(link: string) {
-    setError(null);
-    try { await startUrlScan(link); } catch (e: any) { setError(e.message); }
   }
 
   return (
@@ -106,7 +100,7 @@ export default function Assistant() {
                 <Text style={{ color: colors.text, fontSize: 26, fontFamily: fonts.bold, letterSpacing: track(-0.8), textAlign: 'center' }}>
                   <Accent text={t('How can I help you\nstay safe?')} accent={t('safe?')} />
                 </Text>
-                <Text style={[ui.muted, { textAlign: 'center' }]}>{t('Ask about links, messages and scams. Paste a link and I can scan it.')}</Text>
+                <Text style={[ui.muted, { textAlign: 'center' }]}>{t('Ask about links, messages and scams. Paste a link or a message and I’ll show you the tool that checks it.')}</Text>
               </Animated.View>
               {suggestions().map(([icon, text], i) => (
                 <Animated.View key={text} entering={enter(i + 1)}>
@@ -121,11 +115,18 @@ export default function Assistant() {
           {messages.map((m, i) => (
             <Animated.View key={i} entering={FadeInUp.duration(320)} style={{ gap: 8 }}>
               <Bubble role={m.role} text={m.text} />
-              {m.link ? (
-                <PressableScale onPress={() => scanLink(m.link!)} style={s.scanLink}>
-                  <Icon name="shield" size={16} color={colors.cyan} />
-                  <Text style={{ color: '#a5f3fc', fontFamily: fonts.bold, fontSize: 13.5 }}>{t('Scan this link')}</Text>
-                </PressableScale>
+              {m.actions?.length ? (
+                <View style={s.actions}>
+                  {m.actions.map((a, j) => (
+                    <PressableScale key={j} onPress={() => openAction(a)} style={s.scanLink}>
+                      <Icon name="shield" size={16} color={colors.cyan} />
+                      <View style={{ flexShrink: 1 }}>
+                        <Text style={{ color: '#a5f3fc', fontFamily: fonts.bold, fontSize: 13.5 }}>{actionTitle(a)}</Text>
+                        {a.fill ? <Text numberOfLines={1} style={{ color: colors.soft, fontFamily: fonts.regular, fontSize: 12, writingDirection: 'ltr' }}>{a.fill}</Text> : null}
+                      </View>
+                    </PressableScale>
+                  ))}
+                </View>
               ) : null}
             </Animated.View>
           ))}
@@ -151,7 +152,8 @@ const s = StyleSheet.create({
   quota: { borderWidth: 1, borderColor: colors.line2, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10 },
   round: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(17,35,56,.85)', borderWidth: 1, borderColor: '#2b4560' },
   suggestion: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: '#24425e', backgroundColor: 'rgba(16,35,58,.75)', borderRadius: 16, padding: 14 },
-  scanLink: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#0b2232', borderWidth: 1, borderColor: 'rgba(119,220,255,.35)' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' },
+  scanLink: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#0b2232', borderWidth: 1, borderColor: 'rgba(119,220,255,.35)' },
   composer: { alignItems: 'flex-end', paddingVertical: 6, paddingRight: 6, borderRadius: 22, backgroundColor: '#0c1726' },
   send: { width: 42, height: 42, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 });

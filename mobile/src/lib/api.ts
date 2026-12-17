@@ -199,6 +199,7 @@ export function plain(text: string) {
     .replace(/\*\*|__|`/g, '')
     .replace(/^\s{0,3}#{1,6}\s+/gm, '')
     .replace(/^(\s*)[*•]\s+/gm, '$1- ')
+    .replace(/^[ \t]*TOOLS[ \t]*:.*$/gim, '')  // the tool buttons line (#139); the server reads it
     .trim();
 }
 

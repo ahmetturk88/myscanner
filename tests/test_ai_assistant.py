@@ -344,6 +344,19 @@ class EndpointTests(unittest.TestCase):
         sent = json.dumps(post.call_args.kwargs['json'], ensure_ascii=False)
         self.assertNotIn('Fake-Test-000', sent);self.assertNotIn('held back', sent);self.assertIn('Hello', sent)
 
+    def test_general_answers_carry_tool_buttons(self):
+        self.sign_in(self.owner)
+        reply = gemini_stream('Do not pay. Check the link first.', '\nTOOLS: message, contact, admin')
+        with patch('services.ai_assistant.requests.post', return_value=reply):
+            stream = events(self.post('/api/ai/assistant', {'message': 'Is https://example.com/pay real?'}))
+        final = stream[-1]
+        self.assertEqual(final['answer'], 'Do not pay. Check the link first.')
+        self.assertEqual(final['actions'], [{'tool': 'url', 'fill': 'https://example.com/pay'}, {'tool': 'message'}, {'tool': 'contact'}])
+        with patch('services.ai_assistant.requests.post') as post:
+            final = events(self.post('/api/ai/assistant', {'message': 'my password "Fake-Test-000"'}))[-1]
+            post.assert_not_called()
+        self.assertEqual(final['actions'], [{'tool': 'password'}])
+
     def test_general_assistant_streams_and_uses_the_shared_allowance(self):
         self.sign_in(self.owner)
         history = [{'role': 'user', 'text': 'Hi'}, {'role': 'assistant', 'text': 'Hello'}]
@@ -573,6 +586,8 @@ class PasswordGuardTests(unittest.TestCase):
         self.assertFalse(ai_assistant.leaks_instructions(ai_assistant.GENERAL_REMINDER))
         self.assertIn('never ask for a screenshot or file here', ai_assistant.GENERAL_REMINDER)
         self.assertIn('opens from the Home screen in the app', ai_assistant.GENERAL_RULES)
+        self.assertIn('Never promise a reply', ai_assistant.GENERAL_RULES);self.assertIn('never mention ticket numbers', ai_assistant.GENERAL_RULES)
+        self.assertIn('TOOLS:', ai_assistant.GENERAL_REMINDER)
 
     def test_general_rules_ask_for_tools_and_no_absolute_claims(self):
         self.assertIn('name the matching MyScanner tool', ai_assistant.GENERAL_RULES)

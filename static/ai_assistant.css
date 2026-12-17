@@ -84,3 +84,8 @@
 .ai-panel button.ai-copy:focus-visible,.ai-dock button.ai-copy:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
 .ai-panel button.ai-copy.done,.ai-dock button.ai-copy.done{color:#5eead4;border-color:rgba(94,234,212,.5);background:rgba(94,234,212,.08)}
 .ai-dock button.ai-copy{margin:-2px 0 6px 4px;padding:4px 10px 4px 8px;font-size:12px}
+/* #139: buttons that open a tool under a general assistant answer. */
+.ai-actions{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;margin:2px 0 4px}
+.ai-action{display:inline-flex;flex-direction:column;gap:2px;max-width:100%;padding:8px 12px;border-radius:12px;border:1px solid rgba(119,220,255,.35);background:#0b2232;color:#a5f3fc;text-decoration:none;font:600 13px/1.35 var(--sans,inherit)}
+.ai-action:hover{border-color:#67e8f9;background:#0f2d42}.ai-action:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
+.ai-action-fill{font:400 12px/1.3 var(--mono,ui-monospace,monospace);color:#9fb6cd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;unicode-bidi:isolate}

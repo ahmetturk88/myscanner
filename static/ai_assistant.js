@@ -44,6 +44,7 @@
       .replace(/\*\*|__|`/g, '')
       .replace(/^\s{0,3}#{1,6}\s+/gm, '')
       .replace(/^(\s*)[*•]\s+/gm, '$1- ')
+      .replace(/^[ \t]*TOOLS[ \t]*:.*$/gim, '')  // the tool buttons line (#139); the server reads it
       .trim();
   }
 
@@ -191,6 +192,41 @@
     return parts.join('\n');
   }
 
+  // Buttons under the general assistant's answers (#139). Each opens a tool page on this site, with the
+  // box filled in at most; nothing starts until the user taps the tool's own button (#86). Paths are
+  // fixed here: the server only names a tool from this list, and a fill is sent as a query value.
+  const ACTION_PAGES = {url: '/', site: '/site-scanner', file: '/file-scanner', email: '/email-check', ip: '/ip-check',
+    domain: '/domain-lookup', ssl: '/ssl-checker', subdomain: '/subdomain-finder', qr: '/qr-scanner',
+    password: '/password-check', message: '/message-check', contact: '/contact'};
+  const ACTION_TITLES = {url: 'URL Scanner', site: 'Site Scanner', file: 'File Scanner', email: 'Email Checker', ip: 'IP Lookup',
+    domain: 'Domain Lookup', ssl: 'SSL Checker', subdomain: 'Subdomain Finder', qr: 'QR Scanner',
+    password: 'Password Security', message: 'Message Check', contact: 'Contact'};
+
+  function actionHref(action) {
+    const page = action && Object.prototype.hasOwnProperty.call(ACTION_PAGES, action.tool) ? ACTION_PAGES[action.tool] : null;
+    if (!page) return null;
+    const fill = typeof action.fill === 'string' && action.tool !== 'password' ? action.fill.slice(0, 500) : '';
+    return fill ? page + '?q=' + encodeURIComponent(fill) : page;
+  }
+
+  function actionRow(actions) {
+    const row = el('div', 'ai-actions');
+    for (const action of (Array.isArray(actions) ? actions : []).slice(0, 3)) {
+      const href = actionHref(action);
+      if (!href) continue;
+      const link = el('a', 'ai-action');
+      link.href = href;
+      link.append(el('span', 'ai-action-tool', ACTION_TITLES[action.tool]));
+      if (href.includes('?q=')) {
+        const value = el('span', 'ai-action-fill', action.fill.slice(0, 60));
+        value.dir = 'ltr';
+        link.append(value);
+      }
+      row.append(link);
+    }
+    return row.childElementCount ? row : null;
+  }
+
   function typing() {
     const dots = el('span', 'ai-typing');
     dots.setAttribute('aria-label', 'Writing');
@@ -217,8 +253,11 @@
         log.scrollTop = log.scrollHeight;
       });
       bubble.textContent = isolate(final.answer);
-      bubble.after(copyButton(final.answer));
-      return final.answer;
+      const copy = copyButton(final.answer);
+      bubble.after(copy);
+      const row = actionRow(final.actions);
+      if (row) copy.after(row);
+      return final;
     } catch (error) {
       bubble.remove();
       throw error;
@@ -441,7 +480,11 @@
       if (!history.length) log.append(intro());
       for (const item of history) {
         const bubble = addMessage(log, item.role, item.text);
-        if (item.role === 'assistant') bubble.after(copyButton(item.text));
+        if (item.role !== 'assistant') continue;
+        const copy = copyButton(item.text);
+        bubble.after(copy);
+        const row = actionRow(item.actions);
+        if (row) copy.after(row);
       }
     }
 
@@ -461,8 +504,10 @@
       input.value = '';
       busy(true, '');
       try {
-        const answer = await ask(log, '/api/ai/assistant', {message, history: history.slice(-20)});
-        history = history.concat({role: 'user', text: message}, {role: 'assistant', text: answer}).slice(-30);
+        const final = await ask(log, '/api/ai/assistant', {message, history: history.slice(-20).map(({role, text}) => ({role, text}))});
+        const reply = {role: 'assistant', text: final.answer};
+        if (Array.isArray(final.actions) && final.actions.length) reply.actions = final.actions.slice(0, 3);
+        history = history.concat({role: 'user', text: message}, reply).slice(-30);
         store(HISTORY_KEY, history);
         busy(false, '');
       } catch (error) {
@@ -516,5 +561,5 @@
     else widget();
   }
 
-  root.AIAssistant = {attach, renderExplanation, parseExplanation, plain, isolate};
+  root.AIAssistant = {attach, renderExplanation, parseExplanation, plain, isolate, actionHref, actionRow};
 })(typeof window !== 'undefined' ? window : globalThis);

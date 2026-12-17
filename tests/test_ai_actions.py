@@ -1,0 +1,41 @@
+"""#139: buttons under the general assistant's answers open a tool; they never start a check."""
+import unittest
+
+from services import ai_actions
+
+
+class FromMessageTests(unittest.TestCase):
+    def test_links_emails_and_addresses_in_the_users_message(self):
+        message = ('وصلتني: ادفع عبر https://kargo-takip.example.com/pay، أو www.example.org وراسل Help@Example.com '
+                   'من 8.8.8.8')
+        self.assertEqual(ai_actions.from_message(message), [
+            {'tool': 'url', 'fill': 'https://kargo-takip.example.com/pay'},
+            {'tool': 'url', 'fill': 'www.example.org'},
+            {'tool': 'email', 'fill': 'help@example.com'}])
+        self.assertEqual(ai_actions.from_message('Is 8.8.8.8 safe?'), [{'tool': 'ip', 'fill': '8.8.8.8'}])
+        self.assertEqual(ai_actions.from_message('Is example.com real?'), [{'tool': 'url', 'fill': 'example.com'}])
+
+    def test_nothing_private_reserved_repeated_or_a_file_name(self):
+        for message in ('10.0.0.1 and 192.168.1.1', 'http://localhost/admin', 'kargo.example.invalid', 'a@b.test',
+                        'I opened invoice.pdf and setup.exe', 'hello there', ''):
+            self.assertEqual(ai_actions.from_message(message), [], message)
+        self.assertEqual(len(ai_actions.from_message('example.com EXAMPLE.COM example.com')), 1)
+        self.assertEqual(len(ai_actions.from_message(' '.join(f'site{i}.example.com' for i in range(6)))), 3)
+
+
+class AISuggestionTests(unittest.TestCase):
+    def test_the_ai_can_only_name_listed_tools(self):
+        answer, named = ai_actions.split_reply('Open Message Check.\nTOOLS: message, contact, admin, https')
+        self.assertEqual(answer, 'Open Message Check.');self.assertEqual(named, ['message', 'contact'])
+        answer, named = ai_actions.split_reply('Text.\nTOOLS: url https://evil.example.com')
+        self.assertEqual(named, ['url']);self.assertNotIn('evil', answer)
+        self.assertEqual(ai_actions.split_reply('No line here.'), ('No line here.', []))
+
+    def test_the_users_items_come_first_and_ai_tools_never_carry_a_value(self):
+        actions = ai_actions.combine([{'tool': 'url', 'fill': 'example.com'}], ['url', 'contact', 'message'])
+        self.assertEqual(actions, [{'tool': 'url', 'fill': 'example.com'}, {'tool': 'contact'}, {'tool': 'message'}])
+        self.assertEqual(ai_actions.combine([], ['password']), [{'tool': 'password'}])
+
+
+if __name__ == '__main__':
+    unittest.main()

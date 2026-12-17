@@ -2630,11 +2630,11 @@ def _ai_stream(chunks, finish, label, leak_reply=None):
                     headers={'Cache-Control': 'no-cache, no-store', 'X-Accel-Buffering': 'no'})
 
 
-def _ai_local_reply(text, label):
+def _ai_local_reply(text, label, actions=None):
     """A fixed answer sent without calling the provider or using the allowance (#135)."""
     def chunks():
         yield None, text
-    return _ai_stream(chunks(), lambda answer: {'answer': answer}, label)
+    return _ai_stream(chunks(), lambda answer: {'answer': answer, **({'actions': actions} if actions else {})}, label)
 
 
 def _ai_message(data):
@@ -2736,16 +2736,20 @@ def api_ai_general():
     if not isinstance(history, list):
         return jsonify(error='Invalid AI request'), 400
     if ai_assistant.shares_password(message):
-        return _ai_local_reply(ai_assistant.password_reply(message, current_language()), 'general chat, password held back')
+        return _ai_local_reply(ai_assistant.password_reply(message, current_language()), 'general chat, password held back',
+                               [{'tool': 'password'}])
     failure = reserve_request_quota('ai_assistant')
     if failure:
         return failure
 
     def finish(text):
-        answer = ai_assistant.plain(text)
+        from services import ai_actions
+        answer, named = ai_actions.split_reply(ai_assistant.plain(text))
         if not answer:
             raise ValueError('empty answer')
-        return {'answer': answer}
+        # Buttons that open a tool (#139): items from the user's own message, then tools the AI named.
+        actions = ai_actions.combine(ai_actions.from_message(message), named)
+        return {'answer': answer, **({'actions': actions} if actions else {})}
 
     # Only the explicitly public address is exposed to AI; never leak the
     # internal contact routing address or any other environment secret.

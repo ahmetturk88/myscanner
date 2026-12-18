@@ -362,7 +362,7 @@
             {% if results.vulnerabilities %}
                 {% for vuln in results.vulnerabilities %}
                 <div class="vuln-item" data-severity="{{ vuln.severity }}">
-                    <div class="vuln-header" onclick="toggleVuln(this)">
+                    <div class="vuln-header" data-click="toggleVuln" data-args='["$this"]'>
                         <div class="vuln-title">
                             <span class="severity-tag tag-{{ vuln.severity }}">{{ vuln.severity|upper }}</span>
                             <span class="vuln-name">{{ vuln.title[:80] }}</span>
@@ -415,7 +415,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
     let currentFilter = 'all';
     let searchTerm = '';
 
@@ -466,6 +466,7 @@
         if (body) body.classList.add('open');
     });
 </script>
+<script nonce="{{ csp_nonce }}">PageActions.register({toggleVuln});</script>
 <!-- New Scan Button -->
 <div style="text-align: center; margin-top: 40px;">
     <a href="{{ url_for('vuln.vuln_dashboard') }}" class="btn-primary" style="display: inline-block; background: var(--accent); color: #000; padding: 14px 32px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 16px; transition: all 0.2s;">

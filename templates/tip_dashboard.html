@@ -396,13 +396,13 @@
 <!-- زر Admin - Fetch All Sources -->
 {% if current_user.is_admin %}
 <div style="text-align: right; margin-bottom: 20px;">
-    <button id="fetchAllBtn" onclick="fetchAllSources()" style="background: linear-gradient(135deg, #ef476f, #fb8500); border: none; padding: 12px 24px; border-radius: 12px; color: white; font-weight: 600; cursor: pointer;">
+    <button id="fetchAllBtn" data-click="fetchAllSources" style="background: linear-gradient(135deg, #ef476f, #fb8500); border: none; padding: 12px 24px; border-radius: 12px; color: white; font-weight: 600; cursor: pointer;">
         <i class="fas fa-cloud-download-alt"></i> Fetch All Sources
     </button>
 </div>
 
 
-<script>
+<script nonce="{{ csp_nonce }}">
 function fetchAllSources() {
     // نمسك الزر مباشرة بالـ id
     const btn = document.getElementById('fetchAllBtn');
@@ -465,6 +465,7 @@ function showToast(message, type) {
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 4000);
 }
+PageActions.register({fetchAllSources});
 </script>
 {% endif %}
 
@@ -563,7 +564,7 @@ function showToast(message, type) {
 <!-- Pagination -->
 <div class="pagination" id="pagination"></div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
     let currentPage = 1;
     let totalPages = 1;
 

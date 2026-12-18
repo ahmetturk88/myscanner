@@ -5,7 +5,7 @@ function page(filename){
  class E{constructor(){this.style={};this.handlers={};this.children=[];this.value='';this.innerHTML='';this.textContent='';this.classList={add(){},remove(){},toggle(){}};}addEventListener(k,f){this.handlers[k]=f;}appendChild(e){this.children.push(e);}scrollIntoView(){}remove(){}}
  const node=id=>nodes[id] ||=new E();
  const ctx={console,URL,Math,Date,setTimeout(){},setInterval(){},clearInterval(){},alert(){},window:{scrollTo(){}},document:{body:new E(),getElementById:node,createElement:()=>new E(),querySelectorAll:()=>[],querySelector:()=>null},fetch:async()=>({json:async()=>({success:false})})};
- vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'static/scan_ui.js'),'utf8'),ctx);ctx.ScanUI=ctx.window.ScanUI;
+ vm.createContext(ctx);vm.runInContext('var PageActions={register(){}}',ctx);vm.runInContext(fs.readFileSync(path.join(root,'static/scan_ui.js'),'utf8'),ctx);ctx.ScanUI=ctx.window.ScanUI;
  const source=fs.readFileSync(path.join(root,'templates',filename),'utf8');for(const m of source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))vm.runInContext(m[1].replace(/    loadStats\(\);\n    loadIocs\(\);/,' '),ctx);
  return{ctx,nodes,node};
 }

@@ -98,6 +98,7 @@ from services.trusted_proxy import configure_trusted_proxy, render_edge_candidat
 trusted_proxy = configure_trusted_proxy(app)
 from services.security_headers import init_security_headers
 init_security_headers(app)
+csrf.exempt(app.view_functions['csp_report'])
 # Website language: pages render in English and are translated after rendering (services/site_i18n.py).
 from services.site_i18n import client_catalog, current_language, localise_response
 app.after_request(localise_response)

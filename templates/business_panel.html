@@ -3,7 +3,7 @@
 
 {% block head_extra %}
 <meta name="robots" content="noindex">
-<script>
+<script nonce="{{ csp_nonce }}">
 /* Coming back from an action on this panel: keep the reader where they were, with no fade-in, so only the notice changes. */
 (function () {
   try {
@@ -337,7 +337,7 @@
   </section>
 </div>
 {% include '_business_confirm.html' %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   try {
     var y = sessionStorage.getItem('bzp-scroll');

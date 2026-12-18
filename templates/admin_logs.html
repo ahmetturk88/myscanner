@@ -2,7 +2,7 @@
 {% block title %}Activity Logs{% endblock %}
 
 {% block head_extra %}
-<script id="flash-data" type="application/json">
+<script nonce="{{ csp_nonce }}" id="flash-data" type="application/json">
   [{% with messages = get_flashed_messages(with_categories=true) %}{% for cat, msg in messages %}{"cat":{{ cat | tojson }},"msg":{{ msg | tojson }}}{% if not loop.last %},{% endif %}{% endfor %}{% endwith %}]
 </script>
 <style>
@@ -486,7 +486,7 @@
         <!-- Live client-side search on top of server results -->
         <div class="live-search-wrap">
           <span class="icon">⌕</span>
-          <input type="text" id="liveSearch" placeholder="Quick search..." oninput="liveFilter()">
+          <input type="text" id="liveSearch" placeholder="Quick search..." data-input="liveFilter">
         </div>
         <span class="count-badge" id="rowCount">{{ logs.total }} logs</span>
       </div>
@@ -496,11 +496,11 @@
       <table class="logs-table" id="logsTable">
         <thead>
           <tr>
-            <th onclick="sortLogs(0)">Time<span class="arr">↕</span></th>
-            <th onclick="sortLogs(1)">User<span class="arr">↕</span></th>
-            <th onclick="sortLogs(2)">Action<span class="arr">↕</span></th>
+            <th data-click="sortLogs" data-args='[0]'>Time<span class="arr">↕</span></th>
+            <th data-click="sortLogs" data-args='[1]'>User<span class="arr">↕</span></th>
+            <th data-click="sortLogs" data-args='[2]'>Action<span class="arr">↕</span></th>
             <th>Details</th>
-            <th onclick="sortLogs(4)">IP<span class="arr">↕</span></th>
+            <th data-click="sortLogs" data-args='[4]'>IP<span class="arr">↕</span></th>
           </tr>
         </thead>
         <tbody id="logsBody">
@@ -529,12 +529,12 @@
               <span class="action-badge {{ ab_class }}">{{ log.action | upper | replace('_',' ') }}</span>
             </td>
             <td>
-              <div class="details-cell" onclick="toggleDetails(this)" title="{{ log.message }}">
+              <div class="details-cell" data-click="toggleDetails" data-args='["$this"]' title="{{ log.message }}">
                 {{ log.message }}
               </div>
             </td>
             <td>
-              <span class="ip-cell" onclick="copyIP(this)" title="Click to copy">
+              <span class="ip-cell" data-click="copyIP" data-args='["$this"]' title="Click to copy">
                 {{ log.ip_address or 'N/A' }}
               </span>
             </td>
@@ -603,7 +603,7 @@
 <!-- ── Toast ── -->
 <div class="toast" id="toast"></div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 // ════════════════════════════════════════
 //  TOAST
 // ════════════════════════════════════════
@@ -691,4 +691,5 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
+<script nonce="{{ csp_nonce }}">PageActions.register({liveFilter, sortLogs, toggleDetails, copyIP});</script>
 {% endblock %}

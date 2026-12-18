@@ -18,7 +18,7 @@
     <meta property="og:image" content="{{ site_root }}{{ url_for('static', filename='brand/myscanner-share.png') }}">
     <meta name="twitter:card" content="summary_large_image">
     {% if request is defined and request.endpoint == 'landing' %}
-    <script type="application/ld+json">{{ {'@context': 'https://schema.org', '@graph': [
+    <script nonce="{{ csp_nonce }}" type="application/ld+json">{{ {'@context': 'https://schema.org', '@graph': [
       {'@type': 'Organization', 'name': 'MyScanner', 'url': site_url + '/', 'logo': site_url + url_for('static', filename='brand/myscanner-mark.png'), 'email': 'info@myscanners.com', 'sameAs': social_links | selectattr('profile') | map(attribute='url') | list},
       {'@type': 'WebSite', 'name': 'MyScanner', 'url': site_url + '/'}]} | tojson }}</script>
     {% endif %}
@@ -26,9 +26,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
     {% if site_lang is defined and site_lang == 'ar' %}<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">{% endif %}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.dataTables.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-6.5.0/css/fontawesome.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-6.5.0/css/solid.min.css') }}">
     {% if request is defined %}<link rel="alternate" hreflang="en" href="{{ site_url }}{{ request.path }}?lang=en">
     <link rel="alternate" hreflang="tr" href="{{ site_url }}{{ request.path }}?lang=tr">
     {% if site_languages is defined and 'ar' in site_languages %}<link rel="alternate" hreflang="ar" href="{{ site_url }}{{ request.path }}?lang=ar">{% endif %}
@@ -39,6 +38,7 @@
     <link rel="icon" href="{{ url_for('static', filename='brand/myscanner-favicon-192.png', v='20261017') }}" type="image/png" sizes="192x192">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ url_for('static', filename='csrf.js') }}"></script>
+    <script src="{{ url_for('static', filename='page_actions.js', v='20261218-1') }}"></script>
     <script src="{{ url_for('static', filename='input_kind.js', v='20261213-2') }}"></script>
     <script src="{{ url_for('static', filename='task_poll.js', v='20261013-1') }}"></script>
     <script src="{{ url_for('static', filename='scan_ui.js', v='20261013-1') }}"></script>
@@ -88,8 +88,8 @@
     </style>
     <link rel="stylesheet" href="{{ url_for('static', filename='report_summary.css', v='20261013-1') }}">
     <script src="{{ url_for('static', filename='report_summary.js', v='20261014-1') }}"></script>
-    {% if help_menu is defined %}<script>window.MYSCANNER_HELP = {{ help_menu()|tojson }};</script>{% endif %}
-    {% if ai_assistant_available %}<script>window.MYSCANNER_AI = {{ 'true' if ai_assistant_enabled else 'false' }};
+    {% if help_menu is defined %}<script nonce="{{ csp_nonce }}">window.MYSCANNER_HELP = {{ help_menu()|tojson }};</script>{% endif %}
+    {% if ai_assistant_available %}<script nonce="{{ csp_nonce }}">window.MYSCANNER_AI = {{ 'true' if ai_assistant_enabled else 'false' }};
     window.MYSCANNER_AI_WIDGET = {{ 'false' if request.endpoint in ('login', 'register', 'forgot_password', 'reset_password', 'password_check') else 'true' }};
     window.MYSCANNER_AI_USER = {{ ((current_user.display_name|default(current_user.username)) if current_user.is_authenticated else '')|tojson }};
     window.MYSCANNER_AI_LOGIN = {{ url_for('login')|tojson }};
@@ -113,7 +113,7 @@
         <div class="flash-msg flash-{{ category }}">{{ message }}</div>
         {% endfor %}
     </div>
-    <script>setTimeout(()=>{document.querySelectorAll('.flash-msg').forEach(f=>f.remove());},4000);</script>
+    <script nonce="{{ csp_nonce }}">setTimeout(()=>{document.querySelectorAll('.flash-msg').forEach(f=>f.remove());},4000);</script>
     {% endif %}
     {% endwith %}
     {% endblock %}

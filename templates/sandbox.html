@@ -593,20 +593,20 @@
 
   <!-- Tabs -->
   <div class="sandbox-tabs">
-    <button class="sandbox-tab active" onclick="switchTab('file')">
+    <button class="sandbox-tab active" data-click="switchTab" data-args='["file"]'>
       <span>📁</span> FILE ANALYSIS
     </button>
-    <button class="sandbox-tab" onclick="switchTab('hash')">
+    <button class="sandbox-tab" data-click="switchTab" data-args='["hash"]'>
       <span>#</span> HASH LOOKUP
     </button>
-    <button class="sandbox-tab" onclick="switchTab('url')">
+    <button class="sandbox-tab" data-click="switchTab" data-args='["url"]'>
       <span>🔗</span> URL SANDBOX
     </button>
   </div>
 
   <!-- Tab: FILE -->
   <div id="tab-file" class="tab-panel" style="display: block;">
-    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-zone" id="uploadZone" data-click="pick" data-args='["fileInput"]'>
       <span class="upload-icon">🛡️</span>
       <div class="upload-title">Drop file here or click to browse</div>
       <div class="upload-sub">
@@ -622,37 +622,37 @@
         <div class="file-name" id="fileName" style="font-weight: 600;">—</div>
         <div class="file-details" id="fileDetails" style="font-size: 0.7rem; color: var(--muted);">—</div>
       </div>
-      <button class="remove-file" onclick="clearFile()" style="background: none; border: none; color: var(--muted); cursor: pointer;">✕</button>
+      <button class="remove-file" data-click="clearFile" style="background: none; border: none; color: var(--muted); cursor: pointer;">✕</button>
     </div>
 
     <div style="margin-top: 1.5rem;">
       <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; margin-bottom: 1rem;">SELECT ANALYSIS ENVIRONMENT</div>
       <div class="env-grid">
-        <label class="env-card selected" onclick="selectEnv(this, '300')">
+        <label class="env-card selected" data-click="selectEnv" data-args='["$this","300"]'>
           <input type="radio" name="env" value="300" checked>
           <span class="env-os">🪟</span>
           <div class="env-name">Windows 10 x64</div>
           <div class="env-id">ENV · 300</div>
         </label>
-        <label class="env-card" onclick="selectEnv(this, '200')">
+        <label class="env-card" data-click="selectEnv" data-args='["$this","200"]'>
           <input type="radio" name="env" value="200">
           <span class="env-os">🪟</span>
           <div class="env-name">Windows 7 x32</div>
           <div class="env-id">ENV · 200</div>
         </label>
-        <label class="env-card" onclick="selectEnv(this, '160')">
+        <label class="env-card" data-click="selectEnv" data-args='["$this","160"]'>
           <input type="radio" name="env" value="160">
           <span class="env-os">📄</span>
           <div class="env-name">Windows 7 + Office</div>
           <div class="env-id">ENV · 160</div>
         </label>
-        <label class="env-card" onclick="selectEnv(this, '500')">
+        <label class="env-card" data-click="selectEnv" data-args='["$this","500"]'>
           <input type="radio" name="env" value="500">
           <span class="env-os">🐧</span>
           <div class="env-name">Linux Ubuntu 16</div>
           <div class="env-id">ENV · 500</div>
         </label>
-        <label class="env-card" onclick="selectEnv(this, '400')">
+        <label class="env-card" data-click="selectEnv" data-args='["$this","400"]'>
           <input type="radio" name="env" value="400">
           <span class="env-os">📱</span>
           <div class="env-name">Android Static</div>
@@ -662,10 +662,10 @@
     </div>
 
     <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
-      <button class="sandbox-btn sandbox-btn-primary" id="analyzeBtn" onclick="analyzeFile()" disabled>
+      <button class="sandbox-btn sandbox-btn-primary" id="analyzeBtn" data-click="analyzeFile" disabled>
         <span>🚀</span> LAUNCH ANALYSIS
       </button>
-      <button class="sandbox-btn sandbox-btn-secondary" onclick="clearFile()">CLEAR</button>
+      <button class="sandbox-btn sandbox-btn-secondary" data-click="clearFile">CLEAR</button>
     </div>
   </div>
 
@@ -673,8 +673,8 @@
   <div id="tab-hash" class="tab-panel" style="display: none;">
     <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; margin-bottom: 0.5rem;">SEARCH BY HASH — MD5 / SHA1 / SHA256</div>
     <div class="hash-input-group">
-      <input type="text" class="hash-input" id="hashInput" placeholder="e.g. 44d88612fea8a8f36de82e1278abb02f" onkeydown="if(event.key==='Enter') lookupHash()">
-      <button class="sandbox-btn sandbox-btn-primary" onclick="lookupHash()">
+      <input type="text" class="hash-input" id="hashInput" placeholder="e.g. 44d88612fea8a8f36de82e1278abb02f" data-enter="lookupHash">
+      <button class="sandbox-btn sandbox-btn-primary" data-click="lookupHash">
         <span>🔍</span> LOOKUP
       </button>
     </div>
@@ -685,19 +685,19 @@
   <div id="tab-url" class="tab-panel" style="display: none;">
     <div class="url-input-wrap">
       <label class="url-input-label" style="font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; display: block; margin-bottom: 0.5rem;">TARGET URL FOR SANDBOX ANALYSIS</label>
-      <input type="text" class="url-input-field" id="urlInput" placeholder="https://suspicious-example.com/payload" onkeydown="if(event.key==='Enter') analyzeSandboxUrl()">
+      <input type="text" class="url-input-field" id="urlInput" placeholder="https://suspicious-example.com/payload" data-enter="analyzeSandboxUrl">
     </div>
 
     <div style="margin-bottom: 1.5rem;">
       <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; margin-bottom: 1rem;">BROWSER ENVIRONMENT</div>
       <div class="env-grid">
-        <label class="env-card selected" onclick="selectUrlEnv(this, '300')">
+        <label class="env-card selected" data-click="selectUrlEnv" data-args='["$this","300"]'>
           <input type="radio" name="urlenv" value="300" checked>
           <span class="env-os">🌐</span>
           <div class="env-name">Chrome / Win10</div>
           <div class="env-id">ENV · 300</div>
         </label>
-        <label class="env-card" onclick="selectUrlEnv(this, '200')">
+        <label class="env-card" data-click="selectUrlEnv" data-args='["$this","200"]'>
           <input type="radio" name="urlenv" value="200">
           <span class="env-os">🌐</span>
           <div class="env-name">IE11 / Win7</div>
@@ -706,7 +706,7 @@
       </div>
     </div>
 
-    <button class="sandbox-btn sandbox-btn-primary" onclick="analyzeSandboxUrl()">
+    <button class="sandbox-btn sandbox-btn-primary" data-click="analyzeSandboxUrl">
       <span>🔬</span> ANALYZE IN SANDBOX
     </button>
   </div>
@@ -748,14 +748,14 @@
     <div class="stats-grid" id="statsRow"></div>
 
     <div class="sandbox-section" id="secHashes">
-      <div class="section-header" onclick="toggleSection('secHashes')">
+      <div class="section-header" data-click="toggleSection" data-args='["secHashes"]'>
         <span>🔑</span> <span class="section-title">File Hashes</span> <span class="section-chevron">▼</span>
       </div>
       <div class="section-body"><div class="hash-block" id="hashBlock">—</div></div>
     </div>
 
     <div class="sandbox-section" id="secMB">
-      <div class="section-header" onclick="toggleSection('secMB')">
+      <div class="section-header" data-click="toggleSection" data-args='["secMB"]'>
         <span>🦠</span> <span class="section-title">MalwareBazaar Detections</span>
         <span class="section-count" id="vtCount" style="margin-left: auto; margin-right: 0.5rem;">0</span> <span class="section-chevron">▼</span>
       </div>
@@ -763,21 +763,21 @@
     </div>
 
     <div class="sandbox-section" id="secBehavior">
-      <div class="section-header" onclick="toggleSection('secBehavior')">
+      <div class="section-header" data-click="toggleSection" data-args='["secBehavior"]'>
         <span>⚙️</span> <span class="section-title">Behavioral Analysis</span> <span class="section-chevron">▼</span>
       </div>
       <div class="section-body" id="behaviorBody">—</div>
     </div>
 
     <div class="sandbox-section" id="secNetwork">
-      <div class="section-header" onclick="toggleSection('secNetwork')">
+      <div class="section-header" data-click="toggleSection" data-args='["secNetwork"]'>
         <span>🌐</span> <span class="section-title">Network Activity</span> <span class="section-chevron">▼</span>
       </div>
       <div class="section-body" id="networkBody">—</div>
     </div>
 
     <div class="sandbox-section" id="secMitre">
-      <div class="section-header" onclick="toggleSection('secMitre')">
+      <div class="section-header" data-click="toggleSection" data-args='["secMitre"]'>
         <span>🎯</span> <span class="section-title">MITRE ATT&CK Techniques</span>
         <span class="section-count" id="mitreCount" style="margin-left: auto; margin-right: 0.5rem;">0</span> <span class="section-chevron">▼</span>
       </div>
@@ -785,7 +785,7 @@
     </div>
 
     <div class="sandbox-section" id="secSigs">
-      <div class="section-header" onclick="toggleSection('secSigs')">
+      <div class="section-header" data-click="toggleSection" data-args='["secSigs"]'>
         <span>⚠️</span> <span class="section-title">Behavioral Signatures</span>
         <span class="section-count" id="sigCount" style="margin-left: auto; margin-right: 0.5rem;">0</span> <span class="section-chevron">▼</span>
       </div>
@@ -793,7 +793,7 @@
     </div>
 
     <div class="sandbox-section" id="secStatic">
-      <div class="section-header" onclick="toggleSection('secStatic')">
+      <div class="section-header" data-click="toggleSection" data-args='["secStatic"]'>
         <span>🔬</span> <span class="section-title">Static Analysis (MyScanner)</span> <span class="section-chevron">▼</span>
       </div>
       <div class="section-body" id="staticBody">—</div>
@@ -804,7 +804,7 @@
 
 <div class="sandbox-toast" id="sandboxToast"></div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 /* ══════════════════════════════════════════
    STATE
 ══════════════════════════════════════════ */
@@ -819,7 +819,7 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
   document.querySelectorAll('.sandbox-tab').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-' + tab).style.display = 'block';
-  event.currentTarget.classList.add('active');
+  if (this && this.classList) this.classList.add('active');
   hideResults();
 }
 
@@ -1172,4 +1172,5 @@ function escapeHtml(value) {
 }
 
 </script>
+<script nonce="{{ csp_nonce }}">PageActions.register({switchTab, clearFile, selectEnv, analyzeFile, lookupHash, analyzeSandboxUrl, selectUrlEnv, toggleSection});</script>
 {% endblock %}

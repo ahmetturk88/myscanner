@@ -352,7 +352,7 @@
     <a href="/dashboard" class="rp-pill" aria-label="New scan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>New scan</span></a>
     <div class="rp-title"><span class="rp-eyebrow">LINK REPORT #{{ scan.id }}</span><span class="rp-top-when" id="rp-top-when"></span></div>
     <div class="rp-tools" id="rp-tools" hidden>
-      <button type="button" id="rp-share-top" class="rp-pill" aria-label="Share report" onclick="shareReport()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="rp-lbl">Share</span></button>
+      <button type="button" id="rp-share-top" class="rp-pill" aria-label="Share report" data-click="shareReport"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="rp-lbl">Share</span></button>
       <a href="/report/pdf/{{ scan.id }}" class="rp-pill" aria-label="Download PDF report"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="rp-lbl">PDF</span></a>
     </div>
   </nav>
@@ -362,7 +362,7 @@
     <div class="loading-heading"><div class="scan-orbit" aria-hidden="true">↗</div><div><span class="report-eyebrow">EVIDENCE IN PROGRESS</span><h2 id="loading-text">Preparing your report…</h2></div></div>
     <p id="loading-description">Your report is linked to a saved scan. Refreshing this page reads its status; it does not start another analysis.</p>
     <ol class="scan-flow"><li id="phase-queue"><span>01 / QUEUE</span>Waiting for a worker</li><li id="phase-analysis"><span>02 / ANALYSIS</span>Collecting available evidence</li><li id="phase-report"><span>03 / REPORT</span>Saving and displaying results</li></ol>
-    <div class="loading-track" aria-hidden="true"></div><div class="loading-foot"><span>No simulated completion percentage</span><button type="button" onclick="window.location.reload()">Refresh status</button></div>
+    <div class="loading-track" aria-hidden="true"></div><div class="loading-foot"><span>No simulated completion percentage</span><button type="button" data-click="reload">Refresh status</button></div>
   </section>
   <div id="report-feedback" class="report-feedback" role="status"></div>
 
@@ -377,7 +377,7 @@
     </div>
 
     <div id="verdict-area" class="verdict-area"></div>
-    <div id="evidence-tools" class="evidence-tools" style="display:none"><input id="evidence-search" type="search" class="evidence-search" placeholder="Search source details…" aria-label="Search source details"><button class="btn btn-outline" type="button" onclick="expandEvidence(true)">Expand details</button><button class="btn btn-outline" type="button" onclick="expandEvidence(false)">Collapse details</button></div><div id="extra-sections"></div>
+    <div id="evidence-tools" class="evidence-tools" style="display:none"><input id="evidence-search" type="search" class="evidence-search" placeholder="Search source details…" aria-label="Search source details"><button class="btn btn-outline" type="button" data-click="expandEvidence" data-args='[true]'>Expand details</button><button class="btn btn-outline" type="button" data-click="expandEvidence" data-args='[false]'>Collapse details</button></div><div id="extra-sections"></div>
     <div id="export-buttons" class="export-btns" style="display:none;"></div>
   </div>
 
@@ -398,7 +398,7 @@
 
 {% block body_extra %}
 <script src="{{ url_for('static', filename='share_link.js', v='20261212-1') }}"></script><script src="{{ url_for('static', filename='plain_report.js', v='20261217-1') }}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 // ✅ دالة الحماية من XSS
 function esc(value) { return ScanUI.escape(value); }
 
@@ -807,7 +807,7 @@ function renderResult(scanData, analysisData) {
   // Export Buttons
   document.getElementById('export-buttons').style.display = 'flex';
   document.getElementById('export-buttons').innerHTML = `
-    <a class="btn btn-outline" href="/report/pdf/${esc(scanId)}">Download PDF</a><button class="btn btn-success" type="button" onclick="exportJSON()">JSON ↓</button><button class="btn btn-outline" type="button" onclick="exportCSV()">CSV ↓</button><button class="btn btn-outline" type="button" onclick="copyURLReport()">Copy report</button>
+    <a class="btn btn-outline" href="/report/pdf/${esc(scanId)}">Download PDF</a><button class="btn btn-success" type="button" data-click="exportJSON">JSON ↓</button><button class="btn btn-outline" type="button" data-click="exportCSV">CSV ↓</button><button class="btn btn-outline" type="button" data-click="copyURLReport">Copy report</button>
   `;
 }
 
@@ -907,4 +907,5 @@ window.addEventListener('load', function() {
   }
 });
 </script>
+<script nonce="{{ csp_nonce }}">PageActions.register({shareReport, expandEvidence, exportJSON, exportCSV, copyURLReport});</script>
 {% endblock %}

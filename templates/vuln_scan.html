@@ -537,7 +537,7 @@
     <div class="recent-scans-section">
         <div class="section-header">
             <h2>📋 Recent Scans</h2>
-            <a href="#" onclick="refreshHistory()" style="color: var(--accent); font-size: 14.5px;">🔄 Refresh</a>
+            <a href="#" data-click="refreshHistory" style="color: var(--accent); font-size: 14.5px;">🔄 Refresh</a>
         </div>
         <div class="scans-table">
             <table id="scansTable">
@@ -611,11 +611,11 @@
         </div>
         <p id="progressStatus">Initializing scan...</p>
         <p id="progressPercent" style="font-family: var(--mono); font-size: 24px; margin-top: 10px;">0%</p>
-        <button onclick="cancelScan()" style="margin-top: 20px; background: var(--red); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer;">Cancel Scan</button>
+        <button data-click="cancelScan" style="margin-top: 20px; background: var(--red); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer;">Cancel Scan</button>
     </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
     let currentScanUuid = null;
     let statusInterval = null;
 
@@ -804,4 +804,5 @@
         setTimeout(() => flash.remove(), 4000);
     }
 </script>
+<script nonce="{{ csp_nonce }}">PageActions.register({refreshHistory, cancelScan});</script>
 {% endblock %}

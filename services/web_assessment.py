@@ -249,7 +249,8 @@ class WebAssessment:
                     provider.update(status='unavailable', reason='External analysis unavailable')
             else:
                 provider.update(status='unavailable', reason='External analysis is not configured or the time budget was reached')
-        trust, trust_findings = site_trust.assess(url, final_url, page_text, page_inputs, password_any, age_future)
+        trust, trust_findings = site_trust.assess(url, final_url, page_text, page_inputs, password_any, age_future,
+                                                 title=content.get('title') if isinstance(content, dict) else None)
         findings.extend(trust_findings)
         risk_status = trust['web_risk']['status']
         checks = [{'name':'URL structure','status':'completed'}, {'name':'DNS','status':'completed' if all(v['status'] != 'unavailable' for v in dns.values()) else 'partial'},
@@ -277,9 +278,10 @@ class WebAssessment:
             # The site didn't answer: only evidence that needs no page (a listing, a copied name) can warn.
             warnings = [f for f in warnings if f['code'] not in ('unencrypted_entry',)]
         listed = risk_status == 'matched' or 'matched' in trust['lists'].values()
-        verdict = 'malicious' if provider.get('verdict') == 'malicious' or listed else 'suspicious' if warnings or provider.get('verdict') == 'suspicious' else 'clean' if complete and provider_clean and content['status'] == 'completed' else 'unknown'
+        pretends = trust.get('page_brand') is not None  # page-brand-v1: a fake page of a known company
+        verdict = 'malicious' if provider.get('verdict') == 'malicious' or listed or pretends else 'suspicious' if warnings or provider.get('verdict') == 'suspicious' else 'clean' if complete and provider_clean and content['status'] == 'completed' else 'unknown'
         return {'schema_version':2, 'url':url, 'verdict':verdict, 'assessment_status':'completed' if complete else 'partial',
-                'summary': 'A threat list reports this address as dangerous.' if verdict == 'malicious' else 'Caution: review the observed indicators before proceeding.' if verdict == 'suspicious' else 'No threat indicators observed in the completed checks. This is not a guarantee of safety.' if verdict == 'clean' else 'The available evidence cannot establish whether this URL is safe.',
+                'summary': 'A threat list reports this address as dangerous.' if verdict == 'malicious' and not pretends else 'The page pretends to be a well-known company to collect your details.' if verdict == 'malicious' else 'Caution: review the observed indicators before proceeding.' if verdict == 'suspicious' else 'No threat indicators observed in the completed checks. This is not a guarantee of safety.' if verdict == 'clean' else 'The available evidence cannot establish whether this URL is safe.',
                 'analyzed_at':datetime.now(timezone.utc).isoformat(), 'structure':structure, 'dns':dns, 'http':http, 'tls':tls, 'content':content, 'provider':provider, 'trust':trust,
                 'assessment_scope':'local_and_provider' if include_provider else 'local',
                 'checks':checks, 'findings':findings, 'stats':{'checks_completed':completed_checks, 'checks_total':len(selected_checks), 'checks_not_requested':sum(c['status']=='not_requested' for c in checks), 'warning_count':len(warnings), 'redirect_count':max(0,len(http['chain'])-1)},

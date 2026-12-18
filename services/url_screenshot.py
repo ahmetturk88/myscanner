@@ -151,8 +151,9 @@ def site_screenshot_path(user_id, name):
     return screenshot_dir() / f'site-{int(user_id)}-{name}.jpg'
 
 
-def capture_site_screenshot(url, user_id, base_url=None):
-    """A preview of a checked website, or None. Never raises. An adult page's preview is deleted at once."""
+def capture_site_screenshot(url, user_id, base_url=None, seen=None):
+    """A preview of a checked website, or None. Never raises. An adult page's preview is deleted at once.
+    seen (a dict) receives the text the browser drew, as seen['text'], for the site check to judge again."""
     import secrets
     if '://' not in str(url):
         url = f'https://{url}/'
@@ -163,6 +164,8 @@ def capture_site_screenshot(url, user_id, base_url=None):
     from services.scam_content import adult_content
     try:
         text = rendered_text(url, base_url)
+        if isinstance(seen, dict) and isinstance(text, str):
+            seen['text'] = text
         if text and adult_content(text):
             target.unlink(missing_ok=True)
             return None

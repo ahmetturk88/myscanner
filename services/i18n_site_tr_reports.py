@@ -364,6 +364,7 @@ REPORTS_TR = {
     # --- AI assistant
     'AI ASSISTANT': 'YAPAY ZEKÂ ASİSTANI',
     'MyScanner AI assistant': 'MyScanner yapay zekâ asistanı',
+    'Ask AI': 'Yapay zekâya sor',
     'Ask': 'Sor',
     'Ask a question': 'Soru sor',
     'Ask a follow-up question': 'Devam sorusu sor',

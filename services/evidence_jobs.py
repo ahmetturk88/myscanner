@@ -54,13 +54,20 @@ def _site(params, user_id):
                                                    include_discovery=params['include_discovery'])
     if result.get('error'):
         raise ValueError(result['error'])
-    from services.simple_report_view import plain_web_report
-    result['plain'] = plain_web_report(result, source='site')
     # A preview from the isolated browser the link check uses; the page shows it blurred until asked (site-shot-v1).
     from services.url_screenshot import capture_site_screenshot
-    shot = capture_site_screenshot(params['domain'], user_id)
+    seen = {}
+    shot = capture_site_screenshot(params['domain'], user_id, seen=seen)
     if shot:
         result['screenshot_url'] = f'/api/site_screenshot/{shot}'
+    # site-trust-v3: what the browser drew, for pages built by JavaScript (a fake prize page looked empty to the read-only fetch).
+    from services.site_trust import add_rendered
+    try:
+        add_rendered(result, seen.get('text'))
+    except Exception:
+        current_app.logger.exception('Rendered page text could not be judged')
+    from services.simple_report_view import plain_web_report
+    result['plain'] = plain_web_report(result, source='site')
     _add_ai_receipt('site', result, user_id)
     from services.report_receipts import issue_receipt
     try:

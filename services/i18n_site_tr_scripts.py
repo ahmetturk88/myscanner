@@ -165,6 +165,7 @@ SCRIPTS_TR = {
     'Static HTML observations are not confirmed SQL injection or XSS vulnerabilities.': 'Statik HTML gözlemleri doğrulanmış SQL enjeksiyonu ya da XSS açıkları değildir.',
     'Whole assessment elapsed time, not browser load time or a performance grade.': 'Tüm değerlendirmenin geçen süresi; tarayıcı yükleme süresi ya da performans notu değildir.',
     'A threat list reports this address as dangerous.': 'Bir tehdit listesi bu adresi tehlikeli olarak bildiriyor.',
+    'The page pretends to be a well-known company to collect your details.': 'Sayfa, bilgilerinizi toplamak için kendini tanınmış bir şirket gibi gösteriyor.',
     'Caution: review the observed indicators before proceeding.': 'Dikkat: devam etmeden önce gözlenen göstergeleri incele.',
     'No threat indicators observed in the completed checks. This is not a guarantee of safety.': 'Tamamlanan kontrollerde tehdit göstergesi gözlenmedi. Bu bir güvenlik garantisi değildir.',
     'The available evidence cannot establish whether this URL is safe.': 'Mevcut kanıtlar bu adresin güvenli olup olmadığını belirleyemiyor.',

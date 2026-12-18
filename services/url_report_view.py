@@ -21,7 +21,7 @@ VERDICTS = {
 MALWARE = {'urlhaus_match', 'web_risk_malware', 'web_risk_unwanted_software', 'download_malware', 'page_malware', 'chain_listed', 'carried_listed', 'host_blocked_malware'}
 SCAM = {'verified_phishing', 'web_risk_social_engineering', 'host_blocked_phishing', 'shortener_blocked', 'usom_listed'}
 LISTED = MALWARE | SCAM
-LOOK_ALIKE = {'typosquatting', 'homoglyph', 'punycode', 'brand_mismatch', 'brand_look', 'homograph_name', 'lookalike_name', 'brand_in_subdomain', 'brand_in_name'}
+LOOK_ALIKE = {'typosquatting', 'homoglyph', 'punycode', 'brand_mismatch', 'brand_look', 'page_claims_brand', 'homograph_name', 'lookalike_name', 'brand_in_subdomain', 'brand_in_name'}
 ADDRESS = {'ip_url', 'shortener', 'url_phishing_patterns', 'domain_randomness', 'risky_tld', 'userinfo_trick', 'encoded_ip', 'encoded_host', 'free_hosting', 'credential_bait', 'server_hostname', 'random_name', 'victim_email', 'scheme_in_name', 'login_path'}
 TRICKS = {'userinfo_trick', 'encoded_ip', 'encoded_host', 'homograph_name', 'brand_in_subdomain', 'scheme_in_name'}
 PAGE_WARNINGS = {'adult_trap', 'content_indicators', 'hidden_iframe', 'scam_content', 'content_hidden', 'download_flagged', 'risky_download', 'kit_path', 'brand_in_page', 'gambling_site'}
@@ -77,6 +77,7 @@ REASONS = {
     'scheme_in_name': ('bad', 'A fake “https” in the site name', 'The site name itself starts with “http” or “https” to look secure and official. Real sites never do this.'),
     'random_name': ('warn', 'A machine-made name on a free host', 'The page’s name looks randomly generated. Phishing kits create pages like this by the hundred.'),
     'brand_look': ('bad', 'It copies a well-known brand’s look', 'The page uses a well-known brand’s own icon, but the site doesn’t belong to that brand. Scam pages copy a bank’s or a company’s page this way.'),
+    'page_claims_brand': ('bad', 'It pretends to be a well-known company', 'The page shows a well-known company’s name, but the address doesn’t belong to that company.'),
     'brand_in_page': ('warn', 'A brand’s name on a free hosting page', 'The page calls itself by a well-known brand’s name, but it is on a free hosting service where anyone can publish, not on that brand’s own site.'),
     'login_path': ('warn', 'A sign-in link on a cheap site', 'The link opens a sign-in or verification page on a site with a cheap ending that scam sites use most. Phishing links are built this way.'),
     'kit_path': ('warn', 'A page hidden inside a hacked website', 'It is served from inside the site’s WordPress system folders, where attackers hide phishing pages on hacked sites.'),
@@ -203,6 +204,9 @@ def plain_report(assessment, local, deep, url):
     look = mapping(tricks.get('brand_look')).get('brand')
     if not brand and 'brand_look' in found and isinstance(look, str) and 0 < len(look) <= 40:
         brand = display(look)  # "To reach Garanti BBVA, type its address yourself"
+    claimed = mapping(tricks.get('page_claims_brand')).get('brand')
+    claimed = display(claimed) if 'page_claims_brand' in found and isinstance(claimed, str) and 0 < len(claimed) <= 40 else ''
+    brand = brand or claimed
     real_host = url_parts(url)['host']
     gone = 'domain_missing' in found
     switched_off = 'shortener_inactive' in found
@@ -251,6 +255,8 @@ def plain_report(assessment, local, deep, url):
         elif code == 'brand_in_name' and text('brand'):
             title = f'It uses the {display(text("brand"))} name'
             detail = f'The address contains “{display(text("brand"))}”, but it isn’t an official {display(text("brand"))} site.'
+        if code == 'page_claims_brand' and claimed:
+            title, detail = f'It pretends to be {claimed}', f'The page shows the {claimed} brand, but the address doesn’t belong to {claimed}.'
         if code == 'brand_mismatch' and brand:
             title, detail = f'It pretends to be {brand}', f'The page shows the {brand} brand, but the address doesn’t belong to {brand}.'
         elif code == 'content_indicators' and (login or payment):
@@ -378,6 +384,7 @@ def plain_report(assessment, local, deep, url):
         check('Secure connection', 'na', 'No site') if gone else
         check('Secure connection', 'ok', 'Valid HTTPS') if cert_ok else check('Secure connection', 'na', 'Not checked'),
         check('Look-alike or fake brand', 'bad', 'Fake address') if codes & TRICKS - {'userinfo_trick', 'encoded_ip', 'encoded_host'} or mapping(tricks.get('lookalike_name')).get('strong') is True else
+        check('Look-alike or fake brand', 'bad', claimed) if claimed else
         check('Look-alike or fake brand', 'warn', brand if 'brand_mismatch' in codes and brand else copied if 'typosquatting' in codes and copied else 'Possible') if codes & LOOK_ALIKE else
         check('Look-alike or fake brand', 'ok', 'None') if assessed('identity') else check('Look-alike or fake brand', 'na', 'Not checked'),
         check('Suspicious address', 'bad', 'Hidden destination') if codes & {'userinfo_trick', 'encoded_ip', 'encoded_host'} else

@@ -119,6 +119,9 @@ def apply_rendered_text(page, url, text, start_url=None):
     if gambling_site(visible, url, *(u for u in (start_url,) if u and u != url)):
         found.add('gambling')  # hbhdyw.com/egame/185 redirects to its home page
     page['scam_signals'] = sorted(found)
+    if not page.get('brand_claimed'):
+        from services.url_tricks import brand_claimed
+        page['brand_claimed'] = brand_claimed(text.strip().split('\n', 1)[0][:200], visible, url)  # page-brand-v1
     return page
 
 
@@ -1020,6 +1023,8 @@ class URLDeepAnalyzer:
         from services.scam_content import gambling_site
         if gambling_site(' '.join(filter(None, [result["title"], visible])), url):
             result["scam_signals"].append('gambling')
+        from services.url_tricks import brand_claimed
+        result["brand_claimed"] = brand_claimed(result["title"], visible, url)  # page-brand-v1
 
         # حساب درجة الخطورة للمحتوى
         risk_score = 0

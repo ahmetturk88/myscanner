@@ -463,6 +463,35 @@ def brands_in_text(text, url):
     return {b for b in brand_tokens(plain(text)) if not owns(b, registrable)}
 
 
+# Brands ordinary pages name again and again (share buttons, "Pay with Apple Pay", "Sign in with Google"):
+# for these only a page's title counts as claiming to be them.
+EVERYDAY_BRANDS = {'apple', 'google', 'gmail', 'facebook', 'instagram', 'twitter', 'whatsapp', 'telegram', 'linkedin',
+                   'yahoo', 'microsoft', 'outlook', 'spotify', 'steam', 'chase', 'ups', 'ledger', 'amazon', 'samsung'}
+
+
+def brand_claimed(title, text, url):
+    """The brand a page presents itself as while its address isn't that brand's, or None (page-brand-v1).
+
+    Named in the page's title, or by word at least three times in the start of its text: a fake prize page
+    shows the brand's logo as a picture and its name in the banner and in the "winners'" comments."""
+    try:
+        host = (urlsplit(url).hostname or '').lower() if isinstance(url, str) else ''
+    except ValueError:
+        return None
+    registrable = split_host(host)[1]
+    if not registrable:
+        return None
+    named = brands_in_text(title, url) if isinstance(title, str) and title.strip() else set()
+    if named:
+        return max(named, key=lambda b: (len(b), b))  # garantibbva over garanti
+    if not isinstance(text, str):
+        return None
+    tokens = [t for t in re.split(r'[^a-z0-9]+', plain(text[:6000])) if t]
+    counts = {b: tokens.count(b) for b in BRANDS if b not in EVERYDAY_BRANDS and len(b) >= 3}
+    counts = {b: n for b, n in counts.items() if n >= 3 and not owns(b, registrable)}
+    return max(counts, key=lambda b: (counts[b], len(b), b)) if counts else None
+
+
 # A page served from inside WordPress's own folders is an uploaded phishing kit on a hacked site.
 KIT_PATH = re.compile(r'/wp-(?:includes|content)/(?:[^/?#]+/)*(?:[^/?#.]+/?|[^/?#]+\.(?:html?|php))(?:$|[?#])'
                       r'|/wp-admin/(?!(?:css|images|js|includes|network|user|maint)(?:/|$))[^/?#]+/'

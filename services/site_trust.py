@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 logger = logging.getLogger(__name__)
-NEW_DOMAIN_DAYS = 30
+NEW_DOMAIN_DAYS = 90  # the link check's "new site" line too: scam sites keep a domain for a few months
 WHOIS_TIMEOUT = 6
 
 
@@ -95,7 +95,7 @@ def threat_lists(urls):
     return found
 
 
-def assess(start_url, final_url, page_text, inputs, password_form, age_future=None, lookup=None):
+def assess(start_url, final_url, page_text, inputs, password_form, age_future=None, lookup=None, title=None):
     """(evidence, findings) for one website. findings use web_assessment's (code, severity, title, detail)."""
     from services.file_links import impersonation
     from services.scam_content import gambling_site, scam_signals
@@ -131,11 +131,50 @@ def assess(start_url, final_url, page_text, inputs, password_form, age_future=No
     if official:
         signals = []  # a brand's own site: campaigns and gifts there are its own (turkcell.com.tr), not a scam page
     young = age.get('status') == 'completed' and age.get('age_days', 9999) < NEW_DOMAIN_DAYS
+    claimed = None if official or brand else _claimed(title, page_text, final_url or start_url)
+    findings.extend(content_findings(signals, age, young, brand, password_form, claimed))
+    evidence = {'policy': 'site-trust-v3', 'web_risk': risk, 'lists': lists, 'brand': brand, 'official_brand': official, 'domain_age': age,
+                'scam_signals': sorted(set(signals)), 'page_brand': _shown(claimed, findings)}
+    return evidence, findings
+
+
+# A page that calls itself a well-known company on someone else's address, and promises prizes or shows fake
+# comments (or asks for a password), is a fake page (page-brand-v1). A shop that sells that company's goods
+# names it too, so the name alone says nothing.
+CLAIM_SIGNALS = {'prize_offer', 'fake_comments'}
+
+
+def _claimed(title, text, url):
+    from services.url_tricks import brand_claimed
+    try:
+        return brand_claimed(title, text, url)
+    except Exception:
+        return None
+
+
+def _shown(claimed, findings):
+    from services.url_tricks import display
+    return display(claimed) if claimed and any(f['code'] == 'page_claims_brand' for f in findings) else None
+
+
+def content_findings(signals, age, young, brand, password_form, claimed=None):
+    """Findings for what the page says: new site, gambling, prizes, fake comments, card fields, a borrowed brand."""
+    from services.url_tricks import display
+    out = []
+
+    def finding(code, severity, title, detail):
+        out.append({'code': code, 'severity': severity, 'title': title, 'detail': detail})
+
     asks = password_form or 'collects_phone_or_card' in signals
+    pretends = bool(claimed) and (bool(set(signals) & CLAIM_SIGNALS) or password_form)
+    if pretends:
+        name = display(claimed)
+        finding('page_claims_brand', 'warning', f'The page pretends to be {name}',
+                f'It shows {name}’s name, but this site doesn’t belong to {name}. Fake prize and sign-in pages do this.')
     if young:
         # A new shop is normal; a new site that asks for a password or a card is how scams look.
-        finding('new_domain', 'warning' if asks or brand else 'info', 'The site is brand new',
-                f'Its domain was registered {age["age_days"]} days ago. Scam shops and fake login pages rarely live longer than a few weeks.')
+        finding('new_domain', 'warning' if asks or brand or pretends else 'info', 'The site is brand new',
+                f'Its domain was registered {age["age_days"]} days ago. Scam shops and fake login pages rarely live longer than a few months.')
     if 'gambling' in signals:
         finding('gambling_site', 'warning', 'An online gambling site',
                 'Casino or betting content. We didn’t verify a licence; unlicensed betting is illegal in Turkey and deposits are often never paid out.')
@@ -145,8 +184,57 @@ def assess(start_url, final_url, page_text, inputs, password_form, age_future=No
     if 'fake_comments' in signals:
         finding('fake_comments', 'warning', 'It shows fake comments',
                 'The page imitates social media comments to look trustworthy.')
-    if 'collects_phone_or_card' in signals and (young or brand):
+    if 'collects_phone_or_card' in signals and (young or brand or pretends):
         finding('collects_card', 'warning', 'It asks for a card or phone number',
                 'A new or copied site asking for these details is a common scam.')
-    evidence = {'policy': 'site-trust-v2', 'web_risk': risk, 'lists': lists, 'brand': brand, 'official_brand': official, 'domain_age': age, 'scam_signals': sorted(set(signals))}
-    return evidence, findings
+    return out
+
+
+def add_rendered(report, text):
+    """Judge the page again with the text the preview browser drew (site-trust-v3).
+
+    Many scam pages (and every Wix site) are drawn by JavaScript, so the read-only fetch sees an almost
+    empty page: a fake prize page then looked clean. The preview browser already opened the page for the
+    screenshot, so its text costs nothing more. Only adds findings; never removes one. Returns True if it did."""
+    from services.scam_content import gambling_site, scam_signals
+    trust = report.get('trust') if isinstance(report, dict) else None
+    if not isinstance(text, str) or not text.strip() or not isinstance(trust, dict) or trust.get('official_brand'):
+        return False
+    http = report.get('http') if isinstance(report.get('http'), dict) else {}
+    start = report.get('url') if isinstance(report.get('url'), str) else ''
+    final = http.get('final_url') if isinstance(http.get('final_url'), str) else start
+    text = text[:200000]
+    before = set(trust.get('scam_signals') or [])
+    signals = before | set(scam_signals(text, []))
+    if gambling_site(text, final, start):
+        signals.add('gambling')
+    age = trust.get('domain_age') if isinstance(trust.get('domain_age'), dict) else {}
+    young = age.get('status') == 'completed' and isinstance(age.get('age_days'), int) and age['age_days'] < NEW_DOMAIN_DAYS
+    brand = trust.get('brand') or None
+    password_form = any(f.get('code') in ('external_password_form', 'password_http') for f in report.get('findings') or [])
+    claimed = None if brand else _claimed(text.split('\n', 1)[0][:200], text, final or start)
+    fresh = content_findings(signals, age, young, brand, password_form, claimed)
+    findings = report.setdefault('findings', [])
+    have = {f.get('code'): f for f in findings if isinstance(f, dict)}
+    added = False
+    for item in fresh:
+        old = have.get(item['code'])
+        if old is None:
+            findings.append(item)
+            added = True
+        elif old.get('severity') == 'info' and item['severity'] == 'warning':
+            old.update(severity='warning')  # a new site that turns out to ask for a card
+            added = True
+    trust['scam_signals'] = sorted(signals)
+    trust['page_brand'] = trust.get('page_brand') or _shown(claimed, fresh)
+    trust['rendered_text'] = True
+    if not added:
+        return False
+    if trust['page_brand']:
+        report['verdict'] = 'malicious'
+    elif report.get('verdict') != 'malicious' and any(f.get('severity') == 'warning' for f in findings):
+        report['verdict'] = 'suspicious'
+    stats = report.get('stats') if isinstance(report.get('stats'), dict) else None
+    if stats is not None:
+        stats.update(warning_count=sum(f.get('severity') == 'warning' for f in findings), observation_count=len(findings))
+    return True

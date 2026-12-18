@@ -11,7 +11,7 @@ import re
 # Free money, prizes or gifts "for everyone" (English, Turkish, Arabic).
 PRIZE = re.compile(
     r"you(?:'ve| have)? won|claim (?:your|the) (?:prize|reward|gift)|congratulations[,!]? you|free \$\s?\d+|\$\s?\d+ (?:cash|free|for everyone)"
-    r"|get \$\s?\d+|gift card (?:winner|for you)|lucky (?:winner|draw)"
+    r"|get \$\s?\d+|gift card (?:winner|for you|worth)|chance to (?:get|win) a gift card|lucky (?:winner|draw)"
     r"|tebrikler|kazandınız|kazandin|kazandın|hediye (?:çeki|kazan|\d)|ücretsiz \d+\s?(?:tl|₺)|\d+\s?(?:tl|₺) (?:hediye|para ödülü)|çekiliş(?:i)? kazan"
     r"|مبروك|ربحت|فزت|لقد فزت|احصل على \d+|جائزة|هدية مجانية|\d+ دولار(?:ا|اً)? نقد|نقد(?:ا|اً) لكل",
     re.I)

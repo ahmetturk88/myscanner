@@ -352,6 +352,9 @@ REPORTS_TR = {
     'The short-link service has blocked this link after abuse reports.': 'Kısa bağlantı hizmeti, kötüye kullanım bildirimleri üzerine bu bağlantıyı engelledi.',
     'The short-link or QR service says its owner switched this link off; it leads nowhere now.': 'Kısa bağlantı ya da QR hizmeti, sahibinin bu bağlantıyı kapattığını söylüyor; artık hiçbir yere gitmiyor.',
     'The page’s name on a free hosting service looks machine-made, the way phishing kits name their pages.': 'Sayfanın ücretsiz barındırma hizmetindeki adı makine üretimi gibi görünüyor; oltalama kitleri sayfalarını böyle adlandırır.',
+    'The page presents itself as a well-known company that doesn’t own this site.': 'Sayfa kendini, bu sitenin sahibi olmayan tanınmış bir şirket gibi gösteriyor.',
+    'It pretends to be a well-known company': 'Kendini tanınmış bir şirket gibi gösteriyor',
+    'The page shows a well-known company’s name, but the address doesn’t belong to that company.': 'Sayfa tanınmış bir şirketin adını gösteriyor ama adres o şirkete ait değil.',
     'The page uses a well-known brand’s own icon, but the site doesn’t belong to that brand.': 'Sayfa tanınmış bir markanın kendi simgesini kullanıyor ama site o markaya ait değil.',
     'The page is titled with a well-known brand’s name, but it is on a free hosting service, not that brand’s site.': 'Sayfanın başlığında tanınmış bir markanın adı var ama sayfa o markanın sitesinde değil, ücretsiz bir barındırma hizmetinde.',
     'The link points to a sign-in or verification page on a site with a cheap ending, the way phishing links are built.': 'Bağlantı ucuz uzantılı bir sitedeki giriş veya doğrulama sayfasına gidiyor; oltalama bağlantıları böyle hazırlanır.',
@@ -361,6 +364,7 @@ REPORTS_TR = {
     # --- AI assistant
     'AI ASSISTANT': 'YAPAY ZEKÂ ASİSTANI',
     'MyScanner AI assistant': 'MyScanner yapay zekâ asistanı',
+    'Ask AI': 'Yapay zekâya sor',
     'Ask': 'Sor',
     'Ask a question': 'Soru sor',
     'Ask a follow-up question': 'Devam sorusu sor',

@@ -300,7 +300,7 @@ WEB_FINDINGS = {
 LOCAL_LIST_FINDINGS = {'usom_listed', 'urlhaus_listed'}
 POSTURE_FINDINGS = {'script_lookalike', 'old_software', 'mixed_content', 'cookie_flags', 'mail_spoofable'}
 # Findings whose sentence names the brand or the age, so it comes from the evidence, not from this table.
-WEB_TRUST_FINDINGS = {'lookalike_brand', 'new_domain'}
+WEB_TRUST_FINDINGS = {'lookalike_brand', 'new_domain', 'page_claims_brand'}
 
 
 def good_site_reasons(result, codes, age_days):
@@ -337,6 +337,9 @@ def plain_web_report(result, source='link'):
     trust = mapping(result.get('trust'))
     risk = mapping(trust.get('web_risk'))
     brand = trust.get('brand') if isinstance(trust.get('brand'), str) else ''
+    # page-brand-v1: a page that calls itself a known company on someone else's address, with prizes or fake comments.
+    pretends = trust.get('page_brand') if isinstance(trust.get('page_brand'), str) and 0 < len(trust.get('page_brand')) <= 40 \
+        and 'page_claims_brand' in {f.get('code') for f in result.get('findings') or [] if isinstance(f, dict)} else ''
     age = mapping(trust.get('domain_age'))
     age_days = age.get('age_days') if isinstance(age.get('age_days'), int) and not isinstance(age.get('age_days'), bool) else None
     new_finding = next((f for f in every if f.get('code') == 'new_domain'), None)
@@ -346,13 +349,15 @@ def plain_web_report(result, source='link'):
     final_host = (urlsplit(final).hostname or '') if final else ''
 
     reasons = []
-    if verdict == 'malicious' and not codes & {'web_risk_listed', 'usom_listed', 'urlhaus_listed'}:
+    if pretends:
+        reasons.append(reason('bad', f'It pretends to be {pretends}', f'The page shows the {pretends} brand, but the address doesn’t belong to {pretends}.'))
+    if verdict == 'malicious' and not pretends and not codes & {'web_risk_listed', 'usom_listed', 'urlhaus_listed'}:
         reasons.append(reason('bad', 'Listed as a threat', 'A threat-intelligence source reports this link as malicious.'))
     if brand and 'lookalike_brand' in codes:
         reasons.append(reason('warn', f'The address copies {brand}', f'It uses the name {brand}, but it isn’t one of {brand}’s sites.'))
     if new_finding and age_days is not None:
         reasons.append(reason('warn' if new_finding.get('severity') == 'warning' else 'info', 'The site is brand new',
-                              f'Its domain was registered {age_days} days ago. Scam shops and fake login pages rarely live longer than a few weeks.'))
+                              f'Its domain was registered {age_days} days ago. Scam shops and fake login pages rarely live longer than a few months.'))
     crawl = mapping(result.get('crawl'))
     pages_read = crawl.get('pages_read') if isinstance(crawl.get('pages_read'), int) and not isinstance(crawl.get('pages_read'), bool) else 0
     for item in every:
@@ -376,6 +381,7 @@ def plain_web_report(result, source='link'):
     if verdict == 'malicious':
         tone, label, headline = 'danger', 'DANGEROUS', 'Don’t open this link' if source != 'site' else 'Don’t use this website'
         summary = ('Google lists it as a phishing or malware site.' if risk.get('status') == 'matched' else
+                   f'It pretends to be {pretends} to collect your details.' if pretends else
                    'USOM, Türkiye’s national cyber security centre, lists it as dangerous.' if 'usom_listed' in codes else
                    'URLhaus lists it as a source of malware.' if 'urlhaus_listed' in codes else 'A threat source reports it as malicious.')
         actions = ['Don’t open it or enter any information on it.',
@@ -400,7 +406,7 @@ def plain_web_report(result, source='link'):
 
     tls_status = tls.get('status')
     checks = [
-        check('Threat lists', 'bad', 'Listed') if verdict == 'malicious' else
+        check('Threat lists', 'bad', 'Listed') if verdict == 'malicious' and (not pretends or codes & {'web_risk_listed', 'usom_listed', 'urlhaus_listed'}) else
         check('Threat lists', 'info', 'Unconfirmed report') if 'unverified_phishing_report' in codes else
         check('Threat lists', 'ok', 'Not listed') if provider.get('status') in ('completed', 'partial') or risk.get('status') == 'not_found'
         or (mapping(trust.get('lists')) and all(v == 'not_found' for v in mapping(trust.get('lists')).values())) else
@@ -463,7 +469,8 @@ def plain_web_report(result, source='link'):
     if trust:
         scam = codes & {'gambling_site', 'prize_offer', 'fake_comments', 'collects_card'}
         checks += [
-            check('Copies a brand’s name', 'warn', brand) if brand else check('Copies a brand’s name', 'ok', 'No'),
+            check('Copies a brand’s name', 'warn', brand) if brand else check('Copies a brand’s name', 'bad', pretends) if pretends else
+            check('Copies a brand’s name', 'ok', 'No'),
             check('Domain age', 'warn' if new_finding and new_finding.get('severity') == 'warning' else 'info' if new_finding else 'ok',
                   f'{age_days} days') if age_days is not None and age_days < 365 else
             check('Domain age', 'ok', f'{age_days // 365} years' if age_days >= 730 else '1 year') if age_days is not None else

@@ -441,6 +441,12 @@ def _assess(local, deep):
             # A free-host page titled with a brand it doesn't belong to ("WhatsApp Web" on someone.github.io).
             weak.add('brand_in_page')
             signal('content','brand_in_page',6,'The page is titled with a well-known brand’s name, but it is on a free hosting service, not that brand’s site.')
+    claimed=page.get('brand_claimed') if isinstance(page.get('brand_claimed'),str) and page.get('brand_claimed') in BRANDS else None
+    if claimed and (strong_scam or (asks_login and not established)) and not {'brand_in_name','brand_in_page'}&weak:
+        # page-brand-v1: a page that calls itself a known company on someone else's address, with prizes,
+        # fake comments or a sign-in form (a fake Migros gift page on a random name, its logo a picture).
+        weak.add('page_claims_brand');details.append({'code':'page_claims_brand','brand':claimed})
+        signal('content','page_claims_brand',15,'The page presents itself as a well-known company that doesn’t own this site.')
     look=copied_look(page,url_text) if not established else None
     if look:
         # v20: the page wears a brand's own icon on a site that isn't the brand's (a copied bank page).

@@ -697,4 +697,8 @@ export const TR: Record<string, string> = {
   "Help guides": "Yardım rehberleri",
   "Open the guide": "Rehberi aç",
   "Did you click, pay or type your details? See what to do now.": "Tıkladın, ödeme yaptın ya da bilgilerini mi girdin? Şimdi ne yapacağını gör.",
+  "Show": "Göster",
+  "Hide": "Gizle",
+  "Show password": "Şifreyi göster",
+  "Hide password": "Şifreyi gizle",
 };

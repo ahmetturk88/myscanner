@@ -372,6 +372,9 @@ TR = {
     'It copies {brand}’s look': '{brand} görünümünü kopyalıyor',
     'The page uses {brand}’s own icon, but it isn’t a {brand} site. Scam pages copy a real page this way.':
         'Sayfa {brand} markasının kendi simgesini kullanıyor ama bu bir {brand} sitesi değil. Dolandırıcılık sayfaları gerçek bir sayfayı böyle kopyalar.',
+    'The page presents itself as a well-known company that doesn’t own this site.': 'Sayfa kendini, bu sitenin sahibi olmayan tanınmış bir şirket gibi gösteriyor.',
+    'It pretends to be a well-known company': 'Kendini tanınmış bir şirket gibi gösteriyor',
+    'The page shows a well-known company’s name, but the address doesn’t belong to that company.': 'Sayfa tanınmış bir şirketin adını gösteriyor ama adres o şirkete ait değil.',
     'The page uses a well-known brand’s own icon, but the site doesn’t belong to that brand.':
         'Sayfa tanınmış bir markanın kendi simgesini kullanıyor ama site o markaya ait değil.',
     'The address contains “{brand}”, but it isn’t an official {brand} site.': 'Adreste “{brand}” geçiyor ama bu resmi bir {brand} sitesi değil.',
@@ -1226,9 +1229,10 @@ TR = {
     'Google lists it as a phishing or malware site.': 'Google bunu bir oltalama ya da zararlı yazılım sitesi olarak listeliyor.',
     'The address copies {brand}': 'Adres {brand} adını taklit ediyor',
     'It copies {brand}’s name but isn’t its site.': '{brand} adını taklit ediyor ama onun sitesi değil.',
+    'It pretends to be {brand} to collect your details.': 'Bilgilerinizi toplamak için kendini {brand} gibi gösteriyor.',
     'The site is brand new': 'Site yepyeni',
-    'Its domain was registered {n} days ago. Scam shops and fake login pages rarely live longer than a few weeks.':
-        'Alan adı {n} gün önce kaydedilmiş. Sahte mağazalar ve sahte giriş sayfaları nadiren birkaç haftadan uzun yaşar.',
+    'Its domain was registered {n} days ago. Scam shops and fake login pages rarely live longer than a few months.':
+        'Alan adı {n} gün önce kaydedilmiş. Sahte mağazalar ve sahte giriş sayfaları nadiren birkaç aydan uzun yaşar.',
     'It promises a prize or a gift': 'Ödül ya da hediye vaat ediyor',
     'Prize and free-gift pages are a common way to collect card details.': 'Ödül ve bedava hediye sayfaları, kart bilgilerini toplamanın yaygın bir yoludur.',
     'It shows fake comments': 'Sahte yorumlar gösteriyor',

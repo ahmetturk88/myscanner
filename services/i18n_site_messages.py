@@ -8,6 +8,7 @@ MESSAGES_TR = {
         'Şifre en az 8 karakter olmalı; bir büyük harf, bir küçük harf, bir rakam ve bir sembol içermelidir.',
     'Email already registered.': 'Bu e-posta adresi zaten kayıtlı.',
     'Username already taken.': 'Bu kullanıcı adı zaten alınmış.',
+    'Your username can’t be an email address. Choose a name without “@”.': 'Kullanıcı adınız bir e-posta adresi olamaz. “@” içermeyen bir ad seçin.',
     'Account created! Please check your email to verify your account before logging in.':
         'Hesap oluşturuldu! Giriş yapmadan önce hesabınızı doğrulamak için e-postanızı kontrol edin.',
     'Verification link is invalid or has expired.': 'Doğrulama bağlantısı geçersiz veya süresi dolmuş.',
@@ -56,6 +57,7 @@ MESSAGES_AR = {
         'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل، وأن تحتوي حرفًا كبيرًا وحرفًا صغيرًا ورقمًا ورمزًا.',
     'Email already registered.': 'هذا البريد الإلكتروني مسجّل مسبقًا.',
     'Username already taken.': 'اسم المستخدم هذا مأخوذ.',
+    'Your username can’t be an email address. Choose a name without “@”.': 'لا يمكن أن يكون اسم المستخدم عنوان بريد إلكتروني. اختر اسمًا بدون «@».',
     'Account created! Please check your email to verify your account before logging in.':
         'تم إنشاء الحساب! تحقّق من بريدك الإلكتروني لتأكيد حسابك قبل تسجيل الدخول.',
     'Verification link is invalid or has expired.': 'رابط التأكيد غير صالح أو انتهت صلاحيته.',

@@ -48,6 +48,13 @@ class User(db.Model, UserMixin):
     def set_password(self, password):
         self.password_hash = bcrypt.generate_password_hash(password).decode('utf-8')  # 
 
+    @property
+    def display_name(self):
+        """The name we greet someone by. An older account whose username is an email address shows only the
+        part before "@", so a greeting or a shared screen never shows the address."""
+        name = self.username if isinstance(self.username, str) else ''
+        return (name.split('@', 1)[0] if '@' in name else name).strip() or 'there'
+
     def check_password(self, password):
         return bcrypt.check_password_hash(self.password_hash, password) 
 

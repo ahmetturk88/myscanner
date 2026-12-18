@@ -243,7 +243,7 @@ def send_verification_email(user):
     from services.account_emails import account_email
     token = serializer.dumps(user.email, salt='email-verify')
     base_url = os.getenv('BASE_URL', 'https://myscanners.com')
-    subject, html_body, body = account_email('verify', _email_language(), user.username, f"{base_url}/verify/{token}")
+    subject, html_body, body = account_email('verify', _email_language(), user.display_name, f"{base_url}/verify/{token}")
     send_email(user.email, subject, body, html_body)
 
 def _reset_fingerprint(user):
@@ -271,21 +271,21 @@ def send_reset_email(user):
     from services.account_emails import account_email
     token = serializer.dumps({'email': user.email, 'fp': _reset_fingerprint(user)}, salt='password-reset')
     base_url = os.getenv('BASE_URL', 'https://myscanners.com')
-    subject, html_body, body = account_email('reset', _email_language(), user.username, f"{base_url}/reset-password/{token}")
+    subject, html_body, body = account_email('reset', _email_language(), user.display_name, f"{base_url}/reset-password/{token}")
     send_email(user.email, subject, body, html_body)
 
 
 def send_account_exists_email(user):
     from services.account_emails import account_email
     base_url = os.getenv('BASE_URL', 'https://myscanners.com')
-    subject, html_body, body = account_email('exists', _email_language(), user.username, f'{base_url}/login')
+    subject, html_body, body = account_email('exists', _email_language(), user.display_name, f'{base_url}/login')
     send_email(user.email, subject, body, html_body)
 
 
 def send_password_changed_email(user):
     from services.account_emails import account_email
     base_url = os.getenv('BASE_URL', 'https://myscanners.com')
-    subject, html_body, body = account_email('changed', _email_language(), user.username, f'{base_url}/login',
+    subject, html_body, body = account_email('changed', _email_language(), user.display_name, f'{base_url}/login',
                                              when=datetime.utcnow(), tone='#fbbf24')
     send_email(user.email, subject, body, html_body)
 
@@ -376,6 +376,11 @@ def register():
         password_errors = password_policy_errors(password)
         if password_errors:
             flash('Password must have at least 8 characters, an uppercase letter, a lowercase letter, a number and a symbol.', 'danger')
+            return redirect(url_for('register'))
+
+        if '@' in username:
+            # The name shows in greetings and on screen: an email address there would show the address to anyone nearby.
+            flash('Your username can’t be an email address. Choose a name without “@”.', 'danger')
             return redirect(url_for('register'))
 
         if User.query.filter_by(username=username).first():
@@ -697,6 +702,36 @@ def reset_password(token):
         return redirect(url_for('login'))
 
     return render_template('reset_password.html', token=token, account=mask_email(user.email))
+
+
+@app.route('/account/history-settings', methods=['POST'])
+@login_required
+def history_settings_form():
+    """The profile page's "keep my history for" choice (the app's setting, on the website)."""
+    from services.saved_reports import HISTORY_CHOICES
+    value = request.form.get('days', '')
+    days = None if value == 'standard' else int(value) if value.isdigit() and int(value) in HISTORY_CHOICES else -1
+    if days == -1:
+        flash('Choose 30, 90 or 365 days, or keep the default.', 'danger')
+    else:
+        current_user.history_days = days
+        db.session.commit()
+        flash('Saved. This applies in the app too.', 'success')
+    return redirect(url_for('profile') + '#history')
+
+
+@app.route('/account/history-clear', methods=['POST'])
+@login_required
+def history_clear_form():
+    """Delete every finished check, from every tool, after the person ticks that they understand."""
+    if request.form.get('understand') != 'yes':
+        flash('Tick the box to confirm that you want to delete all your history.', 'danger')
+        return redirect(url_for('profile') + '#history')
+    from services.saved_reports import clear_history
+    removed = clear_history(current_user.id)
+    log_activity(current_user.username, 'history_cleared', f'Deleted {removed} reports on the website')
+    flash('Your history was deleted, in the app too.', 'success')
+    return redirect(url_for('profile') + '#history')
 
 
 @app.route('/account/delete', methods=['GET', 'POST'])

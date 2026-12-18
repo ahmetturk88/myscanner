@@ -8,7 +8,7 @@ import Animated from 'react-native-reanimated';
 import { Icon, type IconName } from '@/components/icon';
 import { Bar, enter, PressableScale, Spin, useCountUp } from '@/components/motion';
 import { Screen } from '@/components/screen';
-import { api, SITE } from '@/lib/api';
+import { api, shownName, SITE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { lang, t, upper } from '@/lib/i18n';
 import { openLink } from '@/lib/open-link';
@@ -61,9 +61,9 @@ export default function Account() {
           <View style={StyleSheet.absoluteFill}>
             <Spin><LinearGradient colors={['#38bdf8', '#5eead4', '#2dd4bf', '#38bdf8']} style={{ width: 92, height: 92, borderRadius: 46 }} /></Spin>
           </View>
-          <View style={s.avatar}><Text style={{ color: '#fff', fontSize: 34, fontFamily: fonts.bold }}>{user.username[0].toUpperCase()}</Text></View>
+          <View style={s.avatar}><Text style={{ color: '#fff', fontSize: 34, fontFamily: fonts.bold }}>{(shownName(user) || '?')[0].toUpperCase()}</Text></View>
         </View>
-        <Text style={{ color: colors.text, fontSize: 23, fontFamily: fonts.bold, marginTop: 6 }}>{user.username}</Text>
+        <Text style={{ color: colors.text, fontSize: 23, fontFamily: fonts.bold, marginTop: 6 }}>{shownName(user)}</Text>
         <Text style={{ color: colors.soft, fontSize: 14, fontFamily: fonts.regular }}>{user.email}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
           <View style={[s.tag, { borderColor: 'rgba(74,222,128,.4)', backgroundColor: 'rgba(74,222,128,.07)' }]}>

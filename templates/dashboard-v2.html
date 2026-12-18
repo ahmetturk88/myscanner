@@ -21,7 +21,7 @@
   <header class="pg-ws-head pg-reveal">
     <div>
       <span class="pg-eyebrow"><span class="pg-live"></span>Workspace</span>
-      <h1><span data-greeting>Welcome back</span>{% if current_user.username %}, <em>{{ current_user.username }}</em>{% endif %}.</h1>
+      <h1><span data-greeting>Welcome back</span>{% if current_user.username %}, <em>{{ current_user.display_name|default(current_user.username) }}</em>{% endif %}.</h1>
       <p>Your scans, today's allowance and every tool in one place.{% if counts %} {{ counts.total }} URL scan{{ '' if counts.total == 1 else 's' }} saved so far.{% endif %}</p>
     </div>
     <div style="display:grid;gap:12px;justify-items:end">

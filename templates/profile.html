@@ -19,10 +19,10 @@
   <div class="pg-aurora" aria-hidden="true"><div class="pg-grid"></div></div>
 
   <section class="pg-card pg-profile-head pg-reveal">
-    <div class="pg-avatar-ring"><div>{{ current_user.username[:1]|upper }}</div></div>
+    <div class="pg-avatar-ring"><div>{{ (current_user.display_name|default(current_user.username))[:1]|upper }}</div></div>
     <div style="min-width:0">
       <span class="pg-kicker" style="margin-bottom:8px">Your account</span>
-      <h1 style="overflow-wrap:anywhere">{{ current_user.username }}</h1>
+      <h1 style="overflow-wrap:anywhere">{{ current_user.display_name|default(current_user.username) }}</h1>
       <p style="overflow-wrap:anywhere">{{ current_user.email }}{% if current_user.date_joined %} · Member since {{ current_user.date_joined.strftime('%B %Y') }}{% endif %}</p>
       <div class="pg-tags">
         {% if current_user.is_verified %}<span class="pg-pill ok">✓ Email verified</span>{% else %}<span class="pg-pill warn">Email not verified</span>{% endif %}
@@ -128,6 +128,41 @@
       {% endfor %}
     </div>
   </section>
+
+  <section class="pg-card pg-reveal" id="history" style="margin-top:22px">
+    <div class="pg-card-title"><h3><span class="pg-ic ic-clock"></span>History</h3></div>
+    <form method="POST" action="{{ url_for('history_settings_form') }}" class="hist-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset class="hist-keep">
+        <legend>Delete reports automatically after</legend>
+        <p class="pg-note">Standard: link and website reports stay; other tools’ reports go after a year.</p>
+        <div class="hist-choices">
+          {% for value, label in [('standard', 'Standard'), ('30', '30 days'), ('90', '90 days'), ('365', '1 year')] %}
+          <label class="pg-chip hist-choice"><input type="radio" name="days" value="{{ value }}"
+            {% if (current_user.history_days|string if current_user.history_days else 'standard') == value %}checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <button type="submit" class="pg-btn" style="margin-top:12px">Save</button>
+    </form>
+    <form method="POST" action="{{ url_for('history_clear_form') }}" class="hist-form hist-clear">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="hist-understand"><input type="checkbox" name="understand" value="yes" required>
+        <span>I understand: every report from every tool is deleted, in the app too. This can’t be undone.</span></label>
+      <button type="submit" class="pg-btn danger" style="margin-top:12px"><span class="pg-ic ic-alert"></span>Delete all history</button>
+    </form>
+  </section>
+  <style>
+    .hist-keep{border:0;margin:0;padding:0}
+    .hist-keep legend{font-weight:700;color:var(--text,#e3f1ff);padding:0}
+    .hist-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .hist-choice{cursor:pointer;min-height:44px}
+    .hist-choice input{accent-color:#5eead4}
+    .hist-choice:has(input:checked){border-color:#5eead4;color:#e3f1ff}
+    .hist-clear{margin-top:22px;padding-top:18px;border-top:1px solid var(--line,rgba(255,255,255,.08))}
+    .hist-understand{display:flex;gap:10px;align-items:flex-start;color:var(--soft,#9fb3c8);line-height:1.5;cursor:pointer}
+    .hist-understand input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:#f87171}
+  </style>
 
   <section class="pg-card pg-reveal" style="margin-top:22px">
     <div class="pg-card-title"><h3><span class="pg-ic ic-alert"></span>Delete account</h3></div>

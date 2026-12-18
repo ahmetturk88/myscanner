@@ -270,7 +270,7 @@
     <div class="dash-header-left">
       <div class="label">Overview</div>
       <h1>Dashboard</h1>
-      <p>Welcome back, {{ current_user.username }} — here's your security overview</p>
+      <p>Welcome back, {{ current_user.display_name|default(current_user.username) }} — here's your security overview</p>
     </div>
     <a href="{{ url_for('home') }}" class="new-scan-btn">+ New Scan</a>
   </div>

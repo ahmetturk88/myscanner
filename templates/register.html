@@ -31,7 +31,7 @@
           <div class="pg-field">
             <label for="username">Username</label>
             <div class="auth-field">
-              <input class="pg-input" type="text" name="username" id="username" autocomplete="username" placeholder="Your name" minlength="3" maxlength="40" required autofocus>
+              <input class="pg-input" type="text" name="username" id="username" autocomplete="username" placeholder="Your name" minlength="3" maxlength="40" pattern="[^@]+" title="A name without “@”, not your email address" required autofocus>
               <span class="pg-ic ic-user"></span>
             </div>
           </div>

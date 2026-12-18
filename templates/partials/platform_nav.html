@@ -33,9 +33,9 @@
    {% if current_user.is_authenticated %}
    <a class="shell-scan" href="{{ url_for('dashboard') }}"><span class="pg-ic ic-zap"></span><span>New scan</span></a>
    <details class="shell-menu">
-    <summary aria-label="Account menu"><span class="shell-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span><span class="shell-username">{{ current_user.username }}</span><span class="pg-ic ic-chevron shell-caret"></span></summary>
+    <summary aria-label="Account menu"><span class="shell-avatar" aria-hidden="true">{{ (current_user.display_name|default(current_user.username))[:1]|upper }}</span><span class="shell-username">{{ current_user.display_name|default(current_user.username) }}</span><span class="pg-ic ic-chevron shell-caret"></span></summary>
     <div class="shell-menu-panel">
-     <div class="shell-menu-head"><span class="shell-avatar big" aria-hidden="true">{{ current_user.username[:1]|upper }}</span><div><strong>{{ current_user.username }}</strong><small>{{ current_user.email }}</small></div></div>
+     <div class="shell-menu-head"><span class="shell-avatar big" aria-hidden="true">{{ (current_user.display_name|default(current_user.username))[:1]|upper }}</span><div><strong>{{ current_user.display_name|default(current_user.username) }}</strong><small>{{ current_user.email }}</small></div></div>
      <a href="{{ url_for('profile') }}"><span class="pg-ic ic-user"></span>Profile &amp; allowance</a>
      <a href="{{ url_for('dashboard_v2') }}"><span class="pg-ic ic-activity"></span>Workspace</a>
      <a href="{{ url_for('about') }}"><span class="pg-ic ic-eye"></span>About MyScanner</a>

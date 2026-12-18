@@ -262,6 +262,12 @@ export type Allowance = { service: string; label: string; remaining: number | nu
 export type HistoryItem = { ref: string; id: number; kind: string; kind_label: string; target: string; verdict: string; date: string };
 export type User = { id: number; username: string; email: string; role: string; allowance: Allowance };
 
+/** The name we greet someone by: an older username that is an email address shows only the part before "@". */
+export function shownName(user: { username?: string | null } | null | undefined): string {
+  const name = typeof user?.username === 'string' ? user.username : '';
+  return (name.includes('@') ? name.split('@')[0] : name).trim();
+}
+
 export const api = {
   login: (email: string, password: string, device: string) =>
     request<{ token: string; user: User }>('/auth/login', { body: { email, password, device } }),

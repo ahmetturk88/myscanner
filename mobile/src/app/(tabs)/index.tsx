@@ -12,7 +12,7 @@ import { Screen } from '@/components/screen';
 import { Accent } from '@/components/tool-hero';
 import { Button, ErrorText, Skeleton, styles as ui } from '@/components/ui';
 import { WrongTool } from '@/components/wrong-tool';
-import { api } from '@/lib/api';
+import { api, shownName } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useSettings } from '@/lib/settings';
 import { t } from '@/lib/i18n';
@@ -90,13 +90,13 @@ export default function Home() {
   const avatar = (
     <PressableScale accessibilityLabel={t('Account')} onPress={() => router.navigate('/account')}>
       <LinearGradient colors={gradients.ai} style={s.avatarRing}>
-        <View style={s.avatar}><Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 15 }}>{(user?.username || '?')[0].toUpperCase()}</Text></View>
+        <View style={s.avatar}><Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 15 }}>{(shownName(user) || '?')[0].toUpperCase()}</Text></View>
       </LinearGradient>
     </PressableScale>
   );
 
   return (
-    <Screen tabs eyebrow={greeting()} title={t('Hi, {name}', { name: user?.username ?? '' })} right={avatar} onRefresh={load}
+    <Screen tabs eyebrow={greeting()} title={t('Hi, {name}', { name: shownName(user) })} right={avatar} onRefresh={load}
       subtitle={t('What would you like to check today?')}>
       <Animated.View entering={enter(1)}>
         <LinearGradient colors={['#123049', '#0d1a2b', '#0a1f2c']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}

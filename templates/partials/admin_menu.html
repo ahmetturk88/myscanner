@@ -22,6 +22,10 @@
 .admin-menu nav{position:absolute;left:0;bottom:46px;display:flex;flex-direction:column;min-width:220px;padding:6px;border-radius:12px;background:#0d1b2c;border:1px solid #1f3850;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .admin-menu nav a{padding:9px 12px;border-radius:8px;color:#d8ecfa;text-decoration:none}
 .admin-menu nav a:hover,.admin-menu nav a:focus-visible{background:rgba(119,220,255,.12);color:#fff}
+body:has(.admin-menu) .shell-footer-bottom{padding-bottom:76px}
+@media(max-width:600px){body:has(.admin-menu) .shell-footer-bottom{padding-bottom:128px}}
+/* On phones the AI button can sit in this corner (it goes left in Arabic): the menu sits above it. */
+@media(max-width:600px){body:has(.ai-widget) .admin-menu{bottom:84px}}
 @media print{.admin-menu{display:none}}
 </style>
 {% endif %}

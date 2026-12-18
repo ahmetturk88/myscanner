@@ -94,7 +94,7 @@
     window.MYSCANNER_AI_USER = {{ ((current_user.display_name|default(current_user.username)) if current_user.is_authenticated else '')|tojson }};
     window.MYSCANNER_AI_LOGIN = {{ url_for('login')|tojson }};
     window.MYSCANNER_AI_REGISTER = {{ url_for('register')|tojson }};</script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='ai_assistant.css', v='20261217-2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ai_assistant.css', v='20261218-1') }}">
     <script src="{{ url_for('static', filename='ai_assistant.js', v='20261217-3') }}" defer></script>{% endif %}
     <link rel="apple-touch-icon" href="{{ url_for('static',filename='brand/myscanner-apple-touch.png',v='20261016') }}">
     <link rel="stylesheet" href="{{ url_for('static',filename='icons.css',v='20261031-1') }}">

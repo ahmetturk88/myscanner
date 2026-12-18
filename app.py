@@ -2162,7 +2162,8 @@ def api_subdomain_finder():
     data = request.get_json(silent=True)
     from services.evidence_jobs import queue_evidence_job
     log_activity(current_user.username, 'subdomain_finder', 'Bounded domain discovery queued')
-    return queue_evidence_job('subdomain_discovery', {'domain': data['domain'].strip(), 'include_ct': data.get('include_ct', True)})
+    from services.subdomain_finder import normalize_domain
+    return queue_evidence_job('subdomain_discovery', {'domain': normalize_domain(data['domain']), 'include_ct': data.get('include_ct', True)})
 
 
 # ================================================================

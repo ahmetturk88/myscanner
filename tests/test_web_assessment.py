@@ -143,7 +143,10 @@ class AssessmentTests(unittest.TestCase):
 class DiscoveryTests(unittest.TestCase):
     def test_hostname_validation(self):
         self.assertEqual(normalize_domain('https://EXAMPLE.com'),'example.com')
-        for value in ['https://user:password@example.com','example.com/path','example.com?x=1','127.0.0.1','example.com:443','https://example.com/#section']:
+        # #123: a pasted link gives its hostname; the rest is dropped, never fetched.
+        for value in ['example.com/path','example.com?x=1','example.com:443','https://example.com/#section','https://Sub.Example.com/a/b?c=d#e']:
+            with self.subTest(value=value):self.assertIn(normalize_domain(value),('example.com','sub.example.com'))
+        for value in ['https://user:password@example.com','https://user@example.com/x','127.0.0.1','https://127.0.0.1/x','https://[::1]/','','   ']:
             with self.subTest(value=value),self.assertRaises((ValueError,UnsafeTargetError)):normalize_domain(value)
 
     def test_dns_absolute_bounded_and_failure_distinguished(self):

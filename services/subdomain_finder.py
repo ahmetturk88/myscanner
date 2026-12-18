@@ -12,17 +12,21 @@ from services.web_assessment import dns_records, certificate_details
 
 
 def normalize_domain(value):
-    if not isinstance(value, str) or not value or len(value) > 253 or '#' in value:
+    """The hostname to look at. A pasted link (https://site.com/page?x=1#top) gives its hostname (#123): the path,
+    query, fragment and port are dropped and never fetched. Credentials in the address and IP addresses are refused."""
+    if not isinstance(value, str) or not value.strip() or len(value) > 2048:
         raise ValueError('Enter a domain name, for example example.com')
-    # Discovery accepts a hostname, never an arbitrary path/query/credential.
-    url = normalize_url(value)
+    url = normalize_url(value.strip().split('#', 1)[0])
     parts = urlsplit(url)
-    if parts.path != '/' or parts.query or parts.port is not None:
+    if parts.username is not None or parts.password is not None:
         raise ValueError('Enter only a hostname, without a path, query or port')
+    host = (parts.hostname or '').rstrip('.')
+    if not host or len(host) > 253:
+        raise ValueError('Enter a domain name, for example example.com')
     try:
-        ipaddress.ip_address(parts.hostname)
+        ipaddress.ip_address(host)
     except ValueError:
-        return parts.hostname.rstrip('.')
+        return host
     raise ValueError('Discovery requires a domain name, not an IP address')
 
 

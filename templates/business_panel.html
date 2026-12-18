@@ -219,7 +219,7 @@
               <li class="{{ l.risk }}"><div><span class="bzl-name">{{ l.name }}</span>
                 <span class="bzl-risk">{{ t.risk_names[l.risk] }}</span>
                 <small>{{ t.look_live if l.live else t.look_dns }}{% if l.title %} · “{{ l.title[:80] }}”{% endif %} · {{ t.look_first }}: {{ l.first_seen.strftime('%d.%m.%Y') }}{% if l.registered %} · {{ t.look_registered }}: {{ l.registered.strftime('%d.%m.%Y') }}{% endif %}{% if l.registrar %} · {{ l.registrar[:60] }}{% endif %}</small>
-                {% if l.id in new_names %}<small class="bzl-new">{{ t.look_new.format(days=(today - l.registered).days) }}</small>{% endif %}
+                {% if l.id in new_names %}<small class="bzl-new">{{ counted(t.look_new.format(days=(today - l.registered).days)) }}</small>{% endif %}
                 {% if l.hint in t.look_hints %}<small class="bzl-hint">{{ t.look_hints[l.hint].format(value=l.hint_value or '') }}</small>{% endif %}
                 {% if l.listed %}<small class="bzl-listed">✓ {{ t.look_listed.format(lists=l.listed.replace(',', ', ')) }}</small>{% endif %}
                 {% if l.source == 'lookup' %}<small class="bzl-checked">{{ t.look_checked }}</small>{% endif %}

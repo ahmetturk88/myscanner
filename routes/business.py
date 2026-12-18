@@ -90,7 +90,7 @@ def panel():
                                domains=views, notice=notice, limit=business.DOMAINS_PER_WORKSPACE,
                                team=business.members(workspace), owner_email=getattr(owner, 'email', ''),
                                team_limit=business.MEMBERS_PER_WORKSPACE, new_names=new_names, today=today.date(),
-                               telegram_bot=bot_username(), telegram_chat=chat_for(current_user.id))
+                               telegram_bot=bot_username(), telegram_chat=chat_for(current_user.id), counted=_counted(lang))
     return response, 200, {'Cache-Control': 'private, no-store'}
 
 
@@ -423,3 +423,9 @@ def admin_leads():
         abort(404)
     lang, text = _text()
     return render_template('admin_business_leads.html', stats=business.lead_stats(), sectors=text['sectors'])
+
+
+def _counted(lang):
+    """Arabic nouns after a number change form ("منذ 3 أيام", "منذ 11 يومًا"); other languages stay as written."""
+    from services.report_i18n import arabic_counts
+    return arabic_counts if lang == 'ar' else (lambda text: text)

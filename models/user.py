@@ -6,6 +6,9 @@ from extensions import db, bcrypt
 
 from datetime import timezone
 
+_THROWAWAY_HASH = None
+
+
 def _now():
     return datetime.now(timezone.utc)
 
@@ -47,6 +50,35 @@ class User(db.Model, UserMixin):
 
     def check_password(self, password):
         return bcrypt.check_password_hash(self.password_hash, password) 
+
+    @staticmethod
+    def waste_password_check(password):
+        """A real bcrypt check against a throwaway hash, for an unknown address: same work, same timing."""
+        global _THROWAWAY_HASH
+        if _THROWAWAY_HASH is None:
+            import secrets
+            _THROWAWAY_HASH = bcrypt.generate_password_hash(secrets.token_urlsafe(24)).decode('utf-8')
+        bcrypt.check_password_hash(_THROWAWAY_HASH, password or '')
+
+    def get_id(self):
+        # What the website session and the "remember me" cookie store: the id plus a mark of the current
+        # password, so changing or resetting the password signs out every browser (app tokens are revoked apart).
+        return f'{self.id}:{self.session_mark()}'
+
+    def session_mark(self):
+        import hashlib
+        return hashlib.sha256(b'session-v1:' + (self.password_hash or '').encode()).hexdigest()[:24]
+
+    @classmethod
+    def from_login_id(cls, value):
+        """The user a session's "id:mark" names, or None: a session from before a password change, or one with
+        only the bare id (signed in before this rule), no longer matches and is signed out."""
+        import hmac
+        number, _, mark = str(value).partition(':')
+        if not number.isdigit() or not mark:
+            return None
+        user = db.session.get(cls, int(number))
+        return user if user is not None and hmac.compare_digest(mark, user.session_mark()) else None
 
     def can_scan(self):
         # Compatibility check only: dispatch must still reserve atomically.

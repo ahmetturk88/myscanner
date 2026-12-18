@@ -1,4 +1,5 @@
 """YARA Forge rules in shadow mode: only licensed repositories, compiled before use, matches recorded and nothing changed."""
+from session_login import login_id
 import io
 import json
 import os
@@ -168,7 +169,7 @@ class StoredTests(Workspace):
         db.session.commit()
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(user.id)
+            session['_user_id'] = login_id(user.id)
             session['_fresh'] = True
         self.assertEqual(client.get('/admin/yara').status_code, 404)
         user.is_admin = True

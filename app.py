@@ -169,7 +169,7 @@ login_manager.login_message_category = 'warning'
 
 @login_manager.user_loader
 def load_user(user_id):
-    return db.session.get(User, int(user_id))
+    return User.from_login_id(user_id)  # "id:mark": a password change signs out every browser
 
 serializer = URLSafeTimedSerializer(app.config['SECRET_KEY'])
 
@@ -275,6 +275,13 @@ def send_reset_email(user):
     send_email(user.email, subject, body, html_body)
 
 
+def send_account_exists_email(user):
+    from services.account_emails import account_email
+    base_url = os.getenv('BASE_URL', 'https://myscanners.com')
+    subject, html_body, body = account_email('exists', _email_language(), user.username, f'{base_url}/login')
+    send_email(user.email, subject, body, html_body)
+
+
 def send_password_changed_email(user):
     from services.account_emails import account_email
     base_url = os.getenv('BASE_URL', 'https://myscanners.com')
@@ -371,14 +378,23 @@ def register():
             flash('Password must have at least 8 characters, an uppercase letter, a lowercase letter, a number and a symbol.', 'danger')
             return redirect(url_for('register'))
 
-        # التحقق من وجود المستخدم
-        if User.query.filter_by(email=email).first():
-            flash('Email already registered.', 'danger')
-            return redirect(url_for('register'))
-        
         if User.query.filter_by(username=username).first():
             flash('Username already taken.', 'danger')
             return redirect(url_for('register'))
+
+        # An address that already has an account gets the same answer as a new one, so this page never tells
+        # anyone who has an account here; the address's owner is told by email instead (a new verification link
+        # when that account was never verified). Over the email limit, nothing is sent and the answer stays the same.
+        existing = User.query.filter_by(email=email).first()
+        if existing is not None:
+            User.waste_password_check(password)  # a new account hashes its password: the same work, the same timing
+            try:
+                check_verification_send(existing.id)
+                (send_account_exists_email if existing.is_verified else send_verification_email)(existing)
+            except AuthRateLimited:
+                pass
+            flash('Account created! Please check your email to verify your account before logging in.', 'success')
+            return redirect(url_for('login'))
 
         # إنشاء مستخدم جديد
         user = User(username=username, email=email)
@@ -445,14 +461,12 @@ def login():
         # التحقق من وجود البريد
         user = User.query.filter_by(email=email).first()
 
-        if not user:
-            flash('Invalid email or password.', 'danger')
-            return redirect(url_for('login'))
-
-        # التحقق من كلمة المرور
-        if not user.check_password(password):
-            # تسجيل محاولة فاشلة
-            app.logger.warning(f'Failed login attempt for email: {email}')
+        # An unknown address takes as long as a wrong password, so the answer's timing doesn't tell who has an
+        # account; the log never names the address.
+        if user is None or not user.check_password(password):
+            if user is None:
+                User.waste_password_check(password)
+            app.logger.warning('Failed website sign-in attempt')
             flash('Invalid email or password.', 'danger')
             return redirect(url_for('login'))
 
@@ -2574,7 +2588,7 @@ def api_ai_create_context():
         from itsdangerous import BadData
         from services import ai_receipts
         try:
-            evidence_json = ai_receipts.load(data['receipt'], data['tool'], current_user.get_id(), app.config['SECRET_KEY'])
+            evidence_json = ai_receipts.load(data['receipt'], data['tool'], current_user.id, app.config['SECRET_KEY'])
         except BadData:
             return jsonify(error='This report has expired. Run the check again to ask the AI about it.'), 409
         source_kind = 'signed_report'

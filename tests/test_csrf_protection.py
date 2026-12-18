@@ -1,4 +1,5 @@
 """Offline CSRF tests with a disposable database and mocked scanner services."""
+from session_login import login_id
 from io import BytesIO
 from pathlib import Path
 import os
@@ -44,7 +45,7 @@ class CSRFProtectionTests(unittest.TestCase):
 
     def login(self, client):
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.owner)
+            session['_user_id'] = login_id(self.owner)
             session['_fresh'] = True
 
     def token(self, client=None):
@@ -140,7 +141,7 @@ class CSRFProtectionTests(unittest.TestCase):
         result = self.client.get('/logout')
         self.assertEqual(result.status_code, 405)
         with self.client.session_transaction() as session:
-            self.assertEqual(session['_user_id'], str(self.owner))
+            self.assertEqual(session['_user_id'], login_id(self.owner))
 
     def test_logout_form_with_valid_token_clears_login(self):
         token = self.token()
@@ -154,7 +155,7 @@ class CSRFProtectionTests(unittest.TestCase):
         self.assertEqual(result.status_code, 400)
         self.assertIn(b'Refresh required', result.data)
         with self.client.session_transaction() as session:
-            self.assertEqual(session['_user_id'], str(self.owner))
+            self.assertEqual(session['_user_id'], login_id(self.owner))
 
     def test_templates_have_one_token_and_post_logout_forms(self):
         from bs4 import BeautifulSoup

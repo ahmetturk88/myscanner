@@ -1,5 +1,6 @@
 """#98: the full technical evidence is for experts and stays English, as in the app (#87); its heading,
 the "for experts" note and the page's own buttons follow the page language."""
+from session_login import login_id
 import re
 import unittest
 from pathlib import Path
@@ -35,7 +36,7 @@ class EvidenceStaysEnglishTests(unittest.TestCase):
             db.session.add(user); db.session.commit(); self.user = user.id
         self.client = self.app.test_client()
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user); session['_fresh'] = True
+            session['_user_id'] = login_id(self.user); session['_fresh'] = True
 
     def tearDown(self):
         with self.app.app_context():

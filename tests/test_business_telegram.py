@@ -1,4 +1,5 @@
 """MyScanner İşletme Telegram alerts: linking with one-time codes, /stop, recipients, alert text, secrets. No network."""
+from session_login import login_id
 import json
 import os
 import tempfile
@@ -201,7 +202,7 @@ class TelegramTests(unittest.TestCase):
 
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.owner.id)
+            session['_user_id'] = login_id(self.owner.id)
             session['_fresh'] = True
         page = client.get('/isletme/panel?lang=tr').get_data(as_text=True)
         self.assertIn('Deneme uyarısı gönder', page)
@@ -216,7 +217,7 @@ class TelegramTests(unittest.TestCase):
     def test_workspace_links_and_unlinks(self):
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.owner.id)
+            session['_user_id'] = login_id(self.owner.id)
             session['_fresh'] = True
         page = client.get('/isletme/panel?lang=tr').get_data(as_text=True)
         self.assertIn('Telegram bildirimleri', page)

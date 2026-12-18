@@ -1,4 +1,5 @@
 """Account-bound DNS proof tests, without real DNS queries or active scans."""
+from session_login import login_id
 import importlib.util
 import pathlib
 import tempfile
@@ -39,7 +40,7 @@ class VerificationTests(unittest.TestCase):
         login = LoginManager(self.app)
         @login.user_loader
         def load_user(user_id):
-            return db.session.get(User, int(user_id))
+            return User.from_login_id(user_id)
         CSRFProtect(self.app)
         @self.app.get('/token')
         def token():
@@ -67,7 +68,7 @@ class VerificationTests(unittest.TestCase):
 
     def sign_in(self, user_id):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(user_id)
+            session['_user_id'] = login_id(user_id, self.app)
             session['_fresh'] = True
 
     def post(self, path, data=None):

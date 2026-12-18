@@ -1,4 +1,5 @@
 """MyScanner İşletme stage 5: team members (invite, accept, roles, removal) and the monthly PDF report. No network."""
+from session_login import login_id
 import io
 import json
 import unittest
@@ -71,7 +72,7 @@ class TeamTests(unittest.TestCase):
         g.pop('_login_user', None)  # the test's app context is shared by requests: forget the last signed-in user
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(user.id)
+            session['_user_id'] = login_id(user.id)
             session['_fresh'] = True
         return client
 

@@ -1,4 +1,5 @@
 """The admin menu: every admin page in one place, shown only to admin accounts."""
+from session_login import login_id
 import re
 import unittest
 
@@ -32,7 +33,7 @@ class AdminMenuTests(unittest.TestCase):
 
     def sign_in(self):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
 
     def test_visitors_and_users_never_see_it(self):

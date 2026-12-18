@@ -1,5 +1,6 @@
 """Run: python -m unittest discover -s tests -p test_task_ownership.py -v"""
 
+from session_login import login_id
 import atexit
 import importlib.util
 from io import BytesIO
@@ -57,7 +58,7 @@ class TaskOwnershipTests(unittest.TestCase):
 
         @login.user_loader
         def load_user(user_id):
-            return db.session.get(User, int(user_id))
+            return User.from_login_id(user_id)
 
         for rule, name, methods in [
             ('/api/task-status/<task_id>', 'task_status', ['GET']),
@@ -89,7 +90,7 @@ class TaskOwnershipTests(unittest.TestCase):
 
     def sign_in(self, user_id):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(user_id)
+            session['_user_id'] = login_id(user_id, self.app)
             session['_fresh'] = True
 
     def test_owner_can_read_result(self):

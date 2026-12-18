@@ -1,4 +1,5 @@
 """AI assistant: evidence hygiene, streamed answers, provider fallback, quota and ownership."""
+from session_login import login_id
 import json
 import unittest
 from unittest.mock import patch
@@ -243,7 +244,7 @@ class EndpointTests(unittest.TestCase):
 
     def sign_in(self, user_id):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(user_id);session['_fresh'] = True
+            session['_user_id'] = login_id(user_id);session['_fresh'] = True
         page = self.client.get('/profile')
         self.token = BeautifulSoup(page.data, 'html.parser').find('meta', {'name': 'csrf-token'})['content']
         return page

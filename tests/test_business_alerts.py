@@ -1,4 +1,5 @@
 """MyScanner İşletme alerts and weekly site inspection: who gets what, once, in which language. No network, no real email."""
+from session_login import login_id
 import json
 import unittest
 from datetime import datetime, timedelta
@@ -176,7 +177,7 @@ class AlertTests(unittest.TestCase):
     def test_settings_are_saved_from_the_workspace(self):
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
         page = client.get('/isletme/panel?lang=tr')
         self.assertIn('owner@alert.invalid', page.get_data(as_text=True))

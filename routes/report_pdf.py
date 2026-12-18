@@ -16,13 +16,13 @@ def _export(kind):
     from services.site_i18n import current_language
     from services.auth_rate_limit import AuthRateLimited, consume_limit
     try:
-        consume_limit('report-pdf', str(current_user.get_id()), 30, 600)  # building a PDF is heavy work
+        consume_limit('report-pdf', str(current_user.id), 30, 600)  # building a PDF is heavy work
     except AuthRateLimited as error:
         return jsonify(error='Too many PDFs in a short time. Please try again in a few minutes.'), 429, {'Retry-After': str(error.retry_after)}
     data = request.get_json(silent=True)
     try:
         report = load_receipt(kind, data.get('receipt') if isinstance(data, dict) else None,
-                              current_user.get_id(), current_app.config['SECRET_KEY'])
+                              current_user.id, current_app.config['SECRET_KEY'])
     except BadData:
         return jsonify(error=EXPIRED[kind]), 400
     try:

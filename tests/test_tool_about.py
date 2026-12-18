@@ -1,4 +1,5 @@
 """#97: every tool page explains the tool in the page language, from the same text the app shows."""
+from session_login import login_id
 import json
 import re
 from pathlib import Path
@@ -55,7 +56,7 @@ class ToolPageAboutTests(unittest.TestCase):
             db.session.add(user); db.session.commit(); self.user = user.id
         self.client = self.app.test_client()
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user); session['_fresh'] = True
+            session['_user_id'] = login_id(self.user); session['_fresh'] = True
 
     def tearDown(self):
         with self.app.app_context():

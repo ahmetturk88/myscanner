@@ -1,4 +1,5 @@
 """MyScanner İşletme: public page and setup-help requests, open access for verified accounts, and DNS ownership proof without real DNS."""
+from session_login import login_id
 import unittest
 from unittest.mock import patch
 
@@ -34,7 +35,7 @@ class BusinessTests(unittest.TestCase):
 
     def login(self, name):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.ids[name])
+            session['_user_id'] = login_id(self.ids[name])
             session['_fresh'] = True
 
     def token(self, path='/isletme'):

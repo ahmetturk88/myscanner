@@ -1,4 +1,4 @@
-"""Account emails (verify, reset, password changed) in the language the visitor was using on the site."""
+"""Account emails (verify, reset, password changed, sign-up with an existing address) in the language the visitor was using on the site."""
 
 TEXTS = {
     'verify': {
@@ -42,6 +42,22 @@ TEXTS = {
                'paragraph': 'تم تغيير كلمة المرور لحسابك في MyScanner بتاريخ {when} بتوقيت UTC.', 'when': '%d.%m.%Y %H:%M',
                'button': 'تسجيل الدخول',
                'note': 'إذا لم تكن أنت، أعد تعيين كلمة المرور فورًا من صفحة تسجيل الدخول وراسلنا على info@myscanners.com.'},
+    },
+    # Sign-up with an address that already has an account: the page answers the same as for a new one (no way to
+    # learn who has an account), and only the owner of the address learns about it, here.
+    'exists': {
+        'en': {'subject': 'Someone tried to sign up to MyScanner with your email', 'title': 'You already have an account', 'greeting': 'Hello {name},',
+               'paragraph': 'Someone just tried to create a new MyScanner account with this email address. You already have one, so nothing was changed.',
+               'button': 'Sign in',
+               'note': 'Forgot your password? Choose "Forgot password" on the sign-in page. If this was not you, you can ignore this email.'},
+        'tr': {'subject': 'Biri e-postanızla MyScanner hesabı açmaya çalıştı', 'title': 'Zaten bir hesabınız var', 'greeting': 'Merhaba {name},',
+               'paragraph': 'Biri az önce bu e-posta adresiyle yeni bir MyScanner hesabı açmaya çalıştı. Zaten bir hesabınız olduğu için hiçbir şey değişmedi.',
+               'button': 'Giriş yap',
+               'note': 'Şifrenizi mi unuttunuz? Giriş sayfasında "Şifremi unuttum"u seçin. Bu siz değilseniz bu e-postayı yok sayabilirsiniz.'},
+        'ar': {'subject': 'حاول أحدهم إنشاء حساب في MyScanner ببريدك', 'title': 'لديك حساب بالفعل', 'greeting': 'مرحبًا {name}،',
+               'paragraph': 'حاول أحدهم للتو إنشاء حساب جديد في MyScanner بهذا البريد الإلكتروني. لديك حساب بالفعل، لذلك لم يتغيّر شيء.',
+               'button': 'تسجيل الدخول',
+               'note': 'نسيت كلمة المرور؟ اختر «نسيت كلمة المرور» في صفحة تسجيل الدخول. إذا لم تكن أنت، يمكنك تجاهل هذا البريد.'},
     },
 }
 

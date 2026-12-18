@@ -1,4 +1,5 @@
 """MyScanner İşletme uptime: probe answers, outage/recovery events, counts, alerts, panel and report. No network."""
+from session_login import login_id
 import io
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -133,7 +134,7 @@ class UptimeTests(unittest.TestCase):
             self.run_at(minute, self.UP if minute % 20 else self.DOWN)
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
         page = client.get('/isletme/panel?lang=tr').get_data(as_text=True)
         self.assertIn('Erişilebilirlik: Açık', page)

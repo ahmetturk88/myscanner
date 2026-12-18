@@ -1,4 +1,5 @@
 """The history keeps every tool's checks, says what kind each one is, and never keeps passwords or messages."""
+from session_login import login_id
 import json
 import unittest
 from unittest.mock import patch
@@ -36,7 +37,7 @@ class SavedReportTests(unittest.TestCase):
         db.session.commit()
         self.client = self.app.test_client()
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
 
     def tearDown(self):

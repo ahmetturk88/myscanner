@@ -1,4 +1,5 @@
 """MyScanner İşletme takedown assistant: RDAP abuse contacts, report texts, page, marking, gone event. No network."""
+from session_login import login_id
 import unittest
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
@@ -116,7 +117,7 @@ class TakedownTests(unittest.TestCase):
             g.pop(key, None)
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(user.id)
+            session['_user_id'] = login_id(user.id)
             session['_fresh'] = True
         return client
 

@@ -114,6 +114,8 @@ def login():
         return jsonify(error='Too many sign-in attempts. Please wait and try again.'), 429, {'Retry-After': str(limited.retry_after)}
     user = User.query.filter_by(email=email).first()
     if user is None or not user.check_password(password):
+        if user is None:
+            User.waste_password_check(password)  # same timing as a wrong password
         current_app.logger.warning('Failed app sign-in attempt')
         return jsonify(error='Invalid email or password.'), 401
     if not user.is_verified:

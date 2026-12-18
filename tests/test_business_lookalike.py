@@ -1,4 +1,5 @@
 """MyScanner İşletme look-alike watch: candidate names, certificate names, risk, events, dismissing. No network."""
+from session_login import login_id
 import json
 import unittest
 from datetime import datetime, timedelta
@@ -198,7 +199,7 @@ class WatchTests(unittest.TestCase):
         rows = {r.name: r for r in BusinessLookalike.query.all()}
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
         page = client.get('/isletme/panel?lang=tr').get_data(as_text=True)
         self.assertIn('Size ait olabilir: alan adınızla aynı ad sunucularını kullanıyor (ns1.hosting.example, ns2.hosting.example)', page)
@@ -222,7 +223,7 @@ class WatchTests(unittest.TestCase):
         row = BusinessLookalike.query.one()
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
         page = client.get('/isletme/panel?lang=tr').get_data(as_text=True)
         self.assertIn('Taklit alan adları', page)

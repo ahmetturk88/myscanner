@@ -698,4 +698,8 @@ export const AR: Record<string, string> = {
   "Help guides": "أدلة المساعدة",
   "Open the guide": "افتح الدليل",
   "Did you click, pay or type your details? See what to do now.": "هل ضغطت أو دفعت أو أدخلت بياناتك؟ اعرف ماذا تفعل الآن.",
+  "Show": "إظهار",
+  "Hide": "إخفاء",
+  "Show password": "إظهار كلمة المرور",
+  "Hide password": "إخفاء كلمة المرور",
 };

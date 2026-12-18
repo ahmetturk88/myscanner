@@ -19,6 +19,7 @@ export default function Login() {
   const { signIn, signInWith } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [shown, setShown] = useState(false);  // the user can check what they typed, as on the website
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [providers, setProviders] = useState<string[]>([]);
@@ -61,8 +62,14 @@ export default function Login() {
             <Animated.View entering={enter(2)} style={s.form}>
               <Field label={t('Email')} icon="mail" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email"
                 keyboardType="email-address" textContentType="emailAddress" placeholder={t('you@example.com')} />
-              <Field label={t('Password')} icon="lock" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password"
-                textContentType="password" placeholder={t('Your password')} onSubmitEditing={submit} returnKeyType="go" />
+              <Field label={t('Password')} icon="lock" value={password} onChangeText={setPassword} secureTextEntry={!shown} autoComplete="current-password"
+                textContentType="password" placeholder={t('Your password')} onSubmitEditing={submit} returnKeyType="go" autoCapitalize="none" autoCorrect={false}
+                right={(
+                  <Pressable onPress={() => setShown((v) => !v)} hitSlop={10} accessibilityRole="button"
+                    accessibilityLabel={shown ? t('Hide password') : t('Show password')} style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
+                    <Text style={{ color: colors.cyan, fontSize: 13.5, fontFamily: fonts.semibold }}>{shown ? t('Hide') : t('Show')}</Text>
+                  </Pressable>
+                )} />
               <Pressable onPress={() => open('/forgot-password')} style={{ alignSelf: 'flex-end' }} hitSlop={8}>
                 <Text style={{ color: colors.cyan, fontSize: 14, fontFamily: fonts.semibold }}>{t('Forgot password?')}</Text>
               </Pressable>

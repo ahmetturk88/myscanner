@@ -1,4 +1,5 @@
 """Redesigned About/Contact/Profile/Workspace pages and their account data."""
+from session_login import login_id
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace as NS
@@ -81,7 +82,7 @@ class PageTests(unittest.TestCase):
 
     def sign_in(self):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.owner); session['_fresh'] = True
+            session['_user_id'] = login_id(self.owner); session['_fresh'] = True
 
     def test_profile_counts_every_scan_not_just_the_recent_ten(self):
         from services.account_overview import scan_counts

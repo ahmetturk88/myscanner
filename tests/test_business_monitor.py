@@ -1,5 +1,6 @@
 """MyScanner İşletme monitoring: states, score, change events, ownership grace, scheduling and the workspace view.
 No network: every probe is replaced."""
+from session_login import login_id
 import json
 import unittest
 from datetime import datetime, timedelta
@@ -220,7 +221,7 @@ class RunTests(unittest.TestCase):
 class WorkspaceTests(RunTests):
     def login(self, client):
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
 
     def test_workspace_shows_score_checks_and_changes(self):

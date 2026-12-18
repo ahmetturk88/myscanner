@@ -1,4 +1,5 @@
 """Message check: masking, links, scam signs, link lookups, AI opinion and the web/app API. No network, no real AI."""
+from session_login import login_id
 import json
 import unittest
 from unittest.mock import patch
@@ -510,7 +511,7 @@ class ApiTests(unittest.TestCase):
         quiet.start()
         self.addCleanup(quiet.stop)
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
 
     def tearDown(self):
@@ -648,7 +649,7 @@ class ApiTests(unittest.TestCase):
         db.session.add(other)
         db.session.commit()
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(other.id)
+            session['_user_id'] = login_id(other.id)
         self.assertEqual(send('/api/check-message/finish', {'token': token}).status_code, 400)  # someone else's check
 
     def test_the_answers_page_is_for_admins_and_groups_the_misses_by_sign(self):

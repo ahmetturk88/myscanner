@@ -14,7 +14,7 @@ def download_file_pdf():
     data=request.get_json(silent=True)
     try:
         report=load_file_pdf_receipt(data.get('receipt') if isinstance(data,dict) else None,
-                                     current_user.get_id(), current_app.config['SECRET_KEY'])
+                                     current_user.id, current_app.config['SECRET_KEY'])
     except BadData:
         return jsonify(error='This PDF export is unavailable or expired. Start a new file scan.'),400
     try:

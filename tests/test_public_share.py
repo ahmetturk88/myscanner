@@ -1,4 +1,5 @@
 """share-link-v1: a public report link is made only by its owner, shows a cut-down copy, and can end."""
+from session_login import login_id
 import json
 import unittest
 from datetime import timedelta
@@ -43,7 +44,7 @@ class PublicShareTests(unittest.TestCase):
         self.report = saved_reports.save(self.user.id, 'domain', plain(url={'prefix': '', 'host': 'bad.example', 'rest': ''}))
         self.client = self.app.test_client()
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
 
     def tearDown(self):
@@ -101,10 +102,10 @@ class PublicShareTests(unittest.TestCase):
 
     def test_only_the_owners_link_domain_ip_and_url_reports(self):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.other.id)
+            session['_user_id'] = login_id(self.other.id)
         self.assertEqual(self.share().status_code, 400)  # someone else's report
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
         email = saved_reports.save(self.user.id, 'email', plain())
         self.assertEqual(self.share('email', email.id).status_code, 400)
         self.assertEqual(self.share('ip', self.report.id).status_code, 400)  # the kind must match the report

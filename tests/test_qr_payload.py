@@ -1,4 +1,5 @@
 """QR codes that aren't web links: read without opening anything (services/qr_payload.py)."""
+from session_login import login_id
 import io
 import unittest
 from unittest import mock
@@ -197,7 +198,7 @@ class EndpointTests(unittest.TestCase):
             db.session.commit()
             client = app.test_client()
             with client.session_transaction() as session:
-                session['_user_id'] = str(user.id)
+                session['_user_id'] = login_id(user.id)
                 session['_fresh'] = True
             from flask import g
             g.pop('csrf_token', None)

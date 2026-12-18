@@ -1,4 +1,5 @@
 """MyScanner İşletme KVKK / legal pages checklist: detection, shops, events, workspace and report. No network."""
+from session_login import login_id
 import io
 import json
 import unittest
@@ -116,7 +117,7 @@ class RunTests(unittest.TestCase):
     def test_workspace_and_report(self):
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
         self.assertIn('İlk kontrol haftalık site incelemesiyle', client.get('/isletme/panel?lang=tr').get_data(as_text=True))
         kvkk.run_compliance(self.domain, probe=lambda d: self.PAGES, now=T0)

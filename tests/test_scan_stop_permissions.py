@@ -1,5 +1,6 @@
 """Run with: python -m unittest discover -s tests -p test_scan_stop_permissions.py"""
 
+from session_login import login_id
 import unittest
 from unittest.mock import patch
 
@@ -25,7 +26,7 @@ class StopScanPermissionsTests(unittest.TestCase):
 
         @login.user_loader
         def load_user(user_id):
-            return db.session.get(User, int(user_id))
+            return User.from_login_id(user_id)
 
         self.app.register_blueprint(vuln_bp)
         self.context = self.app.app_context()
@@ -56,7 +57,7 @@ class StopScanPermissionsTests(unittest.TestCase):
 
     def sign_in(self, user_id):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(user_id)
+            session['_user_id'] = login_id(user_id, self.app)
             session['_fresh'] = True
 
     def test_other_user_is_rejected_before_orchestrator_is_called(self):

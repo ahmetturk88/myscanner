@@ -1,4 +1,5 @@
 """Offline WSGI tests, without trusting real local or hosted proxy headers."""
+from session_login import login_id
 import unittest
 from flask import Flask, jsonify, request
 from services.trusted_proxy import configure_trusted_proxy
@@ -148,14 +149,14 @@ class ProxyDiagnosticsTests(unittest.TestCase):
             user.is_admin = False
             db.session.commit()
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user_id)
+            session['_user_id'] = login_id(self.user_id)
             session['_fresh'] = True
         self.assertEqual(self.client.get('/admin/proxy-info').status_code, 403)
         self.assertEqual(self.client.get('/admin/proxy-check').status_code, 403)
 
     def test_admin_can_inspect_only_proxy_metadata_without_caching(self):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user_id)
+            session['_user_id'] = login_id(self.user_id)
             session['_fresh'] = True
         response = self.client.get('/admin/proxy-info', headers={'X-Forwarded-For': '198.51.100.8'})
         self.assertEqual(response.status_code, 200)
@@ -165,7 +166,7 @@ class ProxyDiagnosticsTests(unittest.TestCase):
 
     def test_admin_check_page_is_available_without_caching(self):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user_id)
+            session['_user_id'] = login_id(self.user_id)
             session['_fresh'] = True
         response = self.client.get('/admin/proxy-check')
         self.assertEqual(response.status_code, 200)

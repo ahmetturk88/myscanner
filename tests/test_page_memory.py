@@ -1,4 +1,5 @@
 """Malicious page memory in shadow mode: learn from confirmed kits, match copies, retire stock pages, change nothing."""
+from session_login import login_id
 import json
 import unittest
 
@@ -133,7 +134,7 @@ class StoredTests(unittest.TestCase):
         self.observe('https://n.other.example/', prints(KIT), 'harmless')
         client = self.app.test_client()
         with client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
         self.assertEqual(client.get('/admin/page-memory').status_code, 404)
         self.user.is_admin = True

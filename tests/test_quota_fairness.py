@@ -22,7 +22,7 @@ class QuotaFairnessTests(unittest.TestCase):
                                SECRET_KEY='test', TESTING=True)
         db.init_app(self.app)
         login = LoginManager(self.app)
-        login.user_loader(lambda uid: db.session.get(User, int(uid)))
+        login.user_loader(User.from_login_id)
         self.context = self.app.app_context()
         self.context.push()
         db.create_all()

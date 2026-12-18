@@ -1,4 +1,5 @@
 """The URL judge in shadow mode: which scans it sees, what it is sent, and that its answer stays behind the scenes."""
+from session_login import login_id
 import json
 import unittest
 from unittest.mock import patch
@@ -93,7 +94,7 @@ class StoredTests(unittest.TestCase):
         db.session.commit()
         self.client = self.app.test_client()
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.user.id)
+            session['_user_id'] = login_id(self.user.id)
             session['_fresh'] = True
 
     def tearDown(self):

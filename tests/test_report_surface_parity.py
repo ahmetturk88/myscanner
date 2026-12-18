@@ -1,4 +1,5 @@
 """Saved evidence produces the same decision on web JSON, mobile JSON and PDF."""
+from session_login import login_id
 import io
 import json
 import unittest
@@ -41,7 +42,7 @@ class ReportSurfaceParityTests(unittest.TestCase):
                 db.session.add(scan); db.session.commit()
                 scan_id = scan.id
             with self.client.session_transaction() as session:
-                session['_user_id'], session['_fresh'] = str(self.owner), True
+                session['_user_id'], session['_fresh'] = login_id(self.owner), True
             web = self.client.get(f'/api/url-analysis/{scan_id}', headers={'Accept-Language': 'en'})
             mobile = self.client.get(f'/api/mobile/v1/scans/{scan_id}/analysis', headers={**self.auth(token), 'Accept-Language': 'en'})
             self.assertEqual(web.status_code, 200)

@@ -1,4 +1,5 @@
 """Mobile app API: token sign-in, cookie isolation, tool access and account deletion."""
+from session_login import login_id
 import base64
 import hashlib
 import json
@@ -78,7 +79,7 @@ class MobileApiTests(unittest.TestCase):
 
     def test_routes_need_a_valid_token_and_ignore_the_session_cookie(self):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.owner);session['_fresh'] = True
+            session['_user_id'] = login_id(self.owner);session['_fresh'] = True
         for headers in ({}, {'Authorization': 'Bearer msk_forged'}, {'Authorization': 'Basic abc'}, {'Authorization': 'Bearer '}):
             response = self.client.get('/api/mobile/v1/me', headers=headers)
             self.assertEqual(response.status_code, 401);self.assertEqual(response.headers['WWW-Authenticate'], 'Bearer')
@@ -123,7 +124,7 @@ class MobileApiTests(unittest.TestCase):
         self.assertEqual(self.client.post('/api/mobile/v1/tools/password', json={'password': 'x'}).status_code, 401)
         # The website's own endpoint still requires its CSRF token.
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.owner);session['_fresh'] = True
+            session['_user_id'] = login_id(self.owner);session['_fresh'] = True
         self.assertEqual(self.client.post('/api/check-password', json={'password': 'x', 'check_breaches': False}).status_code, 400)
 
     def test_reports_stay_private_to_their_owner(self):
@@ -292,7 +293,7 @@ class MobileApiTests(unittest.TestCase):
 
     def test_account_deletion_on_the_website_needs_the_email_and_csrf(self):
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(self.owner);session['_fresh'] = True
+            session['_user_id'] = login_id(self.owner);session['_fresh'] = True
         page = self.client.get('/account/delete')
         self.assertEqual(page.status_code, 200)
         csrf = BeautifulSoup(page.data, 'html.parser').find('input', {'name': 'csrf_token'})['value']

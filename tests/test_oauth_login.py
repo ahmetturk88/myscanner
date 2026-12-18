@@ -1,4 +1,5 @@
 """Google/GitHub sign-in: state checks, verified emails only, safe account linking."""
+from session_login import login_id
 import os
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlparse
@@ -129,7 +130,7 @@ class CallbackTests(unittest.TestCase):
             self.assertTrue(user.is_verified)
             self.assertEqual(user.username, 'New_Person')
         with self.client.session_transaction() as session:
-            self.assertEqual(session['_user_id'], str(user.id))
+            self.assertEqual(session['_user_id'], login_id(user.id))
 
     def test_unverified_squatter_loses_the_password_it_set(self):
         with self.app.app_context():

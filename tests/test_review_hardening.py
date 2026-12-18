@@ -1,4 +1,5 @@
 """Regression tests for the 11 Oct 2026 review fixes (R-S03..R-S07)."""
+from session_login import login_id
 from pathlib import Path
 from unittest.mock import patch
 import os
@@ -147,7 +148,7 @@ class ErrorDisclosureTests(unittest.TestCase):
         self.app.config.update(TESTING=True, SECRET_KEY='test-only', SQLALCHEMY_DATABASE_URI='sqlite:///:memory:')
         db.init_app(self.app)
         login = LoginManager(self.app)
-        login.user_loader(lambda user_id: db.session.get(User, int(user_id)))
+        login.user_loader(User.from_login_id)
         self.app.add_url_rule('/api/task-status/<task_id>', 'task_status', self.production.task_status)
         self.context = self.app.app_context()
         self.context.push()
@@ -159,7 +160,7 @@ class ErrorDisclosureTests(unittest.TestCase):
         db.session.commit()
         self.client = self.app.test_client()
         with self.client.session_transaction() as session:
-            session['_user_id'] = str(user.id)
+            session['_user_id'] = login_id(user.id, self.app)
             session['_fresh'] = True
 
     def tearDown(self):

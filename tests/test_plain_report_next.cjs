@@ -39,3 +39,14 @@ test('no card on a password check or inside a dialog', () => {
   assert.doesNotMatch(html('safe', '/password-check'), /Next step/);
   assert.doesNotMatch(html('safe', '/dashboard', {buttons: false}), /Next step/);
 });
+
+test('#141: warnings about a link, message or QR code point to the help guides; nothing else does', () => {
+  ctx.MYSCANNER_HELP = {report_link: 'Did you click, pay or type your details? <b>'};
+  for (const tone of ['danger', 'caution']) {
+    assert.match(html(tone, '/dashboard', {help: true}), /class="rp-help" href="\/help">Did you click, pay or type your details\? &lt;b&gt;/);
+  }
+  for (const tone of ['safe', 'unknown', 'info']) assert.doesNotMatch(html(tone, '/dashboard', {help: true}), /rp-help/);
+  assert.doesNotMatch(html('danger', '/file-scanner'), /rp-help/);
+  delete ctx.MYSCANNER_HELP;
+  assert.doesNotMatch(html('danger', '/dashboard', {help: true}), /rp-help/);
+});

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const sandbox = {};
+const sandbox = {MYSCANNER_HELP: {title: 'What happened?', guides: [{slug: 'paid', title: 'I paid a scammer'}]}};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../static/ai_assistant.js'), 'utf8'), sandbox);
 const { actionHref, plain } = sandbox.AIAssistant;
 
@@ -13,6 +13,11 @@ assert.equal(actionHref({tool: 'message'}), '/message-check');
 assert.equal(actionHref({tool: 'contact'}), '/contact');
 assert.equal(actionHref({tool: 'password', fill: 'Fake-Test-000'}), '/password-check');  // a password box is never filled
 for (const bad of [{tool: 'javascript:alert(1)'}, {tool: '__proto__'}, {tool: 'constructor'}, {tool: 'admin'}, null, {}]) {
+  assert.equal(actionHref(bad), null, JSON.stringify(bad));
+}
+// #141: a guide button opens only a guide the page knows; anything else is dropped.
+assert.equal(actionHref({tool: 'help', guide: 'paid'}), '/help/paid');
+for (const bad of [{tool: 'help', guide: '../admin'}, {tool: 'help', guide: 'nope'}, {tool: 'help'}]) {
   assert.equal(actionHref(bad), null, JSON.stringify(bad));
 }
 assert.ok(actionHref({tool: 'url', fill: 'x'.repeat(900)}).length < 520);

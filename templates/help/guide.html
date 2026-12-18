@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ g.title }}{% endblock %}
+{% block description %}{{ g.summary }}{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='pages.css', v='20261215-1') }}">
+<script src="{{ url_for('static', filename='pages.js', v='20261031-1') }}" defer></script>
+<script src="{{ url_for('static', filename='help_guides.js', v='20261217-1') }}" defer></script>
+{% include "help/_style.html" %}
+{% endblock %}
+
+{% macro steps(items, key) %}
+<ul class="help-steps">{% for step in items %}
+  <li><label class="help-step"><input type="checkbox" data-help-step="{{ key }}-{{ loop.index0 }}"><span>{{ step }}</span></label></li>{% endfor %}
+</ul>
+{% endmacro %}
+
+{% block content %}
+<div class="pg">
+  <div class="pg-aurora" aria-hidden="true"><div class="pg-grid"></div></div>
+
+  <header class="legal-hero pg-reveal">
+    <a class="pg-eyebrow" href="{{ url_for('help_index') }}" style="text-decoration:none"><span class="pg-ic ic-{{ g.icon }}" style="width:16px;height:16px"></span>{{ ui.title }}</a>
+    <h1>{{ g.title }}</h1>
+    <p class="pg-lead" style="font-size:18px">{{ g.summary }}</p>
+  </header>
+
+  <div class="legal">
+    <nav class="legal-toc help-toc" aria-label="{{ ui.others }}"><b>{{ ui.others }}</b>
+      {% for other in guides %}<a href="{{ url_for('help_guide', slug=other.slug) }}"{% if other.slug == g.slug %} aria-current="page"{% endif %}>{{ other.title }}</a>{% endfor %}
+    </nav>
+
+    <article class="legal-body" data-help-guide="{{ g.slug }}">
+      <p class="help-calm">{{ ui.calm }}</p>
+      {% for section in g.sections %}{% set n = loop.index0 %}
+      <section>
+        <h2><span>{{ '%02d' % loop.index }}</span>{{ section.heading }}</h2>
+        {% if section.steps %}{{ steps(section.steps, 's%d' % n) }}{% endif %}
+        {% for branch in section.branches or [] %}
+        <details class="help-branch"{% if loop.length == 1 %} open{% endif %}>
+          <summary>{{ branch.label }}</summary>
+          {{ steps(branch.steps, 's%d-b%d' % (n, loop.index0)) }}
+        </details>
+        {% endfor %}
+      </section>
+      {% endfor %}
+
+      <p class="help-note">{{ ui.checklist_note }}</p>
+      <button type="button" class="help-clear" data-help-clear hidden>{{ ui['clear'] }}</button>
+
+      {% if g.avoid %}
+      <section>
+        <h2>{{ ui.avoid }}</h2>
+        <ul class="help-avoid">{% for item in g.avoid %}<li><span class="pg-ic ic-alert"></span><span>{{ item }}</span></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+
+      {% if g.tools %}
+      <section>
+        <h2>{{ ui.tools }}</h2>
+        <div class="help-tools">{% for tool in g.tools %}<a class="pg-btn" href="{{ tool_paths[tool] }}">{{ tool_titles[tool] }} <span aria-hidden="true">→</span></a>{% endfor %}</div>
+      </section>
+      {% endif %}
+
+      <section class="help-more-list">
+        <h2>{{ ui.others }}</h2>
+        <div class="help-others">{% for other in guides if other.slug != g.slug %}<a href="{{ url_for('help_guide', slug=other.slug) }}"><span class="pg-ic ic-{{ other.icon }}"></span>{{ other.title }}</a>{% endfor %}</div>
+      </section>
+      <p><a href="{{ url_for('help_index') }}"><span aria-hidden="true">←</span> {{ ui.back }}</a></p>
+    </article>
+  </div>
+</div>
+{% endblock %}

@@ -95,6 +95,9 @@
     // Blurred until asked for: a scanned page can show anything, and reports are opened in public or shared.
     const preview = shot ? `<section class="rp-card rp-preview"><h2>Page preview</h2><div class="rp-shot rp-blurred"><img src="${esc(shot)}" alt="Screenshot of the scanned page" loading="lazy"><button type="button" class="rp-reveal" data-rp-reveal>Show the preview</button></div><p>Hidden until you ask: scanned pages can show anything. Taken in an isolated browser on our server; your device never opened the page. A normal-looking page is not proof of safety.</p></section>`
       : why ? `<section class="rp-card rp-preview"><h2>Page preview</h2>${missing}</section>` : '';
+    // help: on a warning about a link or message, a way to the 'What happened?' guides (#141), titled in the page language.
+    const helpText = root.MYSCANNER_HELP && typeof root.MYSCANNER_HELP.report_link === 'string' ? root.MYSCANNER_HELP.report_link : '';
+    const helpLink = opts.help && helpText && (tone === 'danger' || tone === 'caution') ? `<a class="rp-help" href="/help">${esc(helpText)} <span aria-hidden="true">→</span></a>` : '';
     const checked = typeof opts.checked === 'string' ? opts.checked : typeof plain.checked === 'string' ? plain.checked : '';
     box.dataset.tone = tone;
     box.innerHTML = `<div class="rp-main">
@@ -102,7 +105,7 @@
         <div class="rp-hero-copy"><span class="rp-label">${esc(plain.label)}</span>${sure}<${opts.h1 ? 'h1' : 'h2'} class="rp-headline">${esc(plain.headline)}</${opts.h1 ? 'h1' : 'h2'}><p>${esc(plain.summary)}</p>
         <div class="rp-url">${esc(target.prefix)}<b>${esc(target.host)}</b>${esc(target.rest)}</div><span class="rp-when">${esc(checked)}</span></div></section>
       <div class="rp-pair">${reasons ? `<section class="rp-card rp-why"><h2>${esc(typeof plain.why_title === 'string' ? plain.why_title : 'Why we think so')}</h2><ul>${reasons}</ul></section>` : ''}
-      <section class="rp-card rp-do"><h2>${tone === 'safe' ? 'Good to know' : 'What to do'}</h2><ol>${actions}</ol></section></div>
+      <section class="rp-card rp-do"><h2>${tone === 'safe' ? 'Good to know' : 'What to do'}</h2><ol>${actions}</ol>${helpLink}</section></div>
       ${opts.buttons === false ? '' : `<div class="rp-buttons">${buttons}${linkButton}${pdfButton}</div>`}<div class="rp-ai"></div></div>
     <aside class="rp-side"><section class="rp-card rp-checks"><div class="rp-head"><h2>What we checked</h2><span>${esc(plain.tally)}</span></div><ul>${checks}</ul></section>${preview}${opts.buttons === false ? '' : nextCard(again.href, tone)}
       <p class="rp-note">A scan checks known warning signs at one moment in time. It can’t guarantee that something is safe.</p></aside>`;

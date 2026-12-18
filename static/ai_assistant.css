@@ -64,6 +64,9 @@
 .ai-dock-intro{margin:auto 0 4px}
 .ai-dock-hello{margin:0 0 14px;font-size:15px;line-height:1.6;color:#e6f3ff}
 .ai-chips{display:grid;gap:8px}
+.ai-help{margin:12px 0}.ai-help-title{margin:0 0 8px;font-weight:700;color:#e3f1ff}
+a.ai-chip{display:block;text-decoration:none}
+.ai-action-help{border-color:rgba(94,234,212,.55)}
 .ai-chip{text-align:start;border:1px solid #2c4a66;background:#10233a;color:#cfe6fb;border-radius:12px;padding:10px 12px;font:13.5px/1.45 var(--sans,inherit);cursor:pointer}
 .ai-chip:hover{border-color:#67e8f9;background:#14304a}.ai-chip:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
 .ai-dock-auth{display:flex;flex-wrap:wrap;gap:10px}.ai-dock-auth a{text-decoration:none;text-align:center;flex:1 1 140px}

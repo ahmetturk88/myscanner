@@ -125,7 +125,7 @@ export default function ScanReport() {
       <ErrorText>{error}</ErrorText>
       {!report && !error ? <Working steps={STEPS} step={step} finishing={finishing} onFinished={onFinished} /> : null}
       {report && plain ? (
-        <PlainReport plain={plain} haptic={fresh} publicLink={{ kind: 'url', id: scanId }} checked={report.date ? t('Checked {time}', { time: ago(report.date) }) : undefined} screenshot={report.screenshot_url ? signedImage(`/scans/${scanId}/screenshot`) : null}
+        <PlainReport plain={plain} haptic={fresh} help publicLink={{ kind: 'url', id: scanId }} checked={report.date ? t('Checked {time}', { time: ago(report.date) }) : undefined} screenshot={report.screenshot_url ? signedImage(`/scans/${scanId}/screenshot`) : null}
           again={{ label: t('Check another link'), icon: 'link', onPress: () => router.navigate('/') }}
           pdf={() => openPdf(`/scans/${scanId}/pdf`)}>
           {evidence ? <Animated.View entering={enter(7)}><AIPanel tool="url" reportId={scanId} evidence={{ plain, ...evidence }} /></Animated.View> : null}

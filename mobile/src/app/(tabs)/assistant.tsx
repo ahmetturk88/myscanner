@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRef, useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,14 +19,10 @@ import { t } from '@/lib/i18n';
 import { colors, fonts, gradients } from '@/lib/theme';
 import { actionTitle, type AIAction, openAction, usableActions } from '@/lib/ai-actions';
 import { track } from '@/lib/direction';
+import { guideIcon } from '@/components/help';
+import { type HelpList, loadGuides, rememberTitles } from '@/lib/help';
 
 type Message = { role: 'user' | 'assistant'; text: string; actions?: AIAction[] };
-const suggestions = (): [string, string][] => [
-  ['alert', t('I got a message asking me to verify my bank account. Is it a scam?')],
-  ['lock', t('How do I secure my email account?')],
-  ['link', t('I clicked a suspicious link. What should I do now?')],
-  ['qr', t('Is it safe to scan a QR code on a parking meter?')],
-];
 
 /** The assistant's animated mark: the brand inside a turning gradient ring. */
 function Orb({ size }: { size: number }) {
@@ -53,6 +50,9 @@ export default function Assistant() {
   const [error, setError] = useState<string | null>(null);
   const scroller = useRef<ScrollView>(null);
   const ai = user?.allowance.find((a) => a.service === 'ai_assistant');
+  // Something already went wrong? The guides open without an AI request (#141); their titles also name the guide buttons.
+  const [help, setHelp] = useState<HelpList | null>(null);
+  useEffect(() => { loadGuides().then((l) => { rememberTitles(l); setHelp(l); }).catch(() => {}); }, []);
 
   async function send(text = input) {
     const message = text.trim();
@@ -102,11 +102,16 @@ export default function Assistant() {
                 </Text>
                 <Text style={[ui.muted, { textAlign: 'center' }]}>{t('Ask about links, messages and scams. Paste a link or a message and I’ll show you the tool that checks it.')}</Text>
               </Animated.View>
-              {suggestions().map(([icon, text], i) => (
-                <Animated.View key={text} entering={enter(i + 1)}>
-                  <PressableScale scale={0.98} onPress={() => send(text)} style={s.suggestion}>
-                    <Icon name={icon as any} size={17} color={colors.cyan} />
-                    <Text style={{ flex: 1, color: colors.soft, fontSize: 14.5, lineHeight: 21, writingDirection: 'auto', fontFamily: fonts.regular }}>{text}</Text>
+              {help ? (
+                <Animated.View entering={enter(1)}>
+                  <Text style={{ color: colors.text, fontSize: 15, fontFamily: fonts.bold, marginBottom: 2 }}>{help.index.title}</Text>
+                </Animated.View>
+              ) : null}
+              {help?.guides.map((guide, i) => (
+                <Animated.View key={guide.slug} entering={enter(i + 2)}>
+                  <PressableScale scale={0.98} onPress={() => router.push({ pathname: '/help/[slug]', params: { slug: guide.slug } })} style={s.suggestion}>
+                    <Icon name={guideIcon(guide.icon)} size={17} color={colors.cyan} />
+                    <Text style={{ flex: 1, color: colors.soft, fontSize: 14.5, lineHeight: 21, fontFamily: fonts.regular }}>{guide.title}</Text>
                   </PressableScale>
                 </Animated.View>
               ))}

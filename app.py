@@ -485,7 +485,7 @@ def login():
     return render_template('login.html')
 
 SITE_URL = os.getenv('BASE_URL', 'https://myscanners.com').rstrip('/')
-PUBLIC_PAGES = ('landing', 'about', 'scams', 'business.landing', 'pro', 'contact', 'privacy', 'terms', 'register', 'login')
+PUBLIC_PAGES = ('landing', 'about', 'scams', 'help_index', 'business.landing', 'pro', 'contact', 'privacy', 'terms', 'register', 'login')
 
 
 @app.context_processor
@@ -533,6 +533,8 @@ def sitemap_xml():
     # Each page in every public language (English without ?lang=); see services/site_i18n.py.
     from services.scam_guides import GUIDES
     pages = [url_for(name) for name in PUBLIC_PAGES] + [url_for('scam_guide', slug=guide['slug']) for guide in GUIDES]
+    from services.help_guides import SLUGS as HELP_SLUGS
+    pages += [url_for('help_guide', slug=slug) for slug in HELP_SLUGS]
     from services.site_i18n import PUBLIC_LANGUAGES
     suffixes = [''] + [f'?lang={code}' for code in PUBLIC_LANGUAGES if code != 'en']
     urls = ''.join(f'<url><loc>{SITE_URL}{page}{suffix}</loc></url>' for page in pages for suffix in suffixes)
@@ -543,7 +545,15 @@ def sitemap_xml():
 @app.context_processor
 def inject_tool_about():
     from services.tool_about import tool_about
-    return {'tool_about': lambda tool: tool_about(tool, current_language())}
+    return {'tool_about': lambda tool: tool_about(tool, current_language()), 'help_menu': _help_menu}
+
+
+def _help_menu():
+    """The help guides' titles in the page language, for the assistant's chips and buttons (#141)."""
+    from services import help_guides
+    lang = current_language()
+    return {'title': help_guides.INDEX['title'][lang], 'report_link': help_guides.INDEX['report_link'][lang],
+            'guides': [{'slug': item['slug'], 'title': item['title'][lang]} for item in help_guides.GUIDES]}
 
 
 @app.context_processor
@@ -2164,6 +2174,27 @@ def scams():
     return render_template('scams/index.html', guides=GUIDES, ui=UI[lang], lang=lang)
 
 
+@app.route('/help')
+def help_index():
+    from services import help_guides
+    lang = current_language()
+    return render_template('help/index.html', ui=help_guides.localise(help_guides.INDEX, lang),
+                           guides=help_guides.localise(help_guides.GUIDES, lang), lang=lang)
+
+
+@app.route('/help/<slug>')
+def help_guide(slug):
+    from services import help_guides
+    guide = help_guides.guide(slug)
+    if guide is None:
+        abort(404)
+    lang = current_language()
+    return render_template('help/guide.html', ui=help_guides.localise(help_guides.INDEX, lang),
+                           g=help_guides.localise(guide, lang), guides=help_guides.localise(help_guides.GUIDES, lang),
+                           tool_titles=help_guides.localise(help_guides.TOOL_TITLES, lang),
+                           tool_paths=help_guides.TOOL_PATHS, lang=lang)
+
+
 @app.route('/scams/<slug>')
 def scam_guide(slug):
     from services.scam_guides import BY_SLUG, GUIDES, TOOL_NAMES, UI
@@ -2747,8 +2778,9 @@ def api_ai_general():
         answer, named = ai_actions.split_reply(ai_assistant.plain(text))
         if not answer:
             raise ValueError('empty answer')
-        # Buttons that open a tool (#139): items from the user's own message, then tools the AI named.
-        actions = ai_actions.combine(ai_actions.from_message(message), named)
+        # Buttons (#139, #141): a help guide for what already happened, items from the user's own message,
+        # then tools the AI named.
+        actions = ai_actions.combine(ai_actions.from_message(message), named, ai_actions.guide_for(message))
         return {'answer': answer, **({'actions': actions} if actions else {})}
 
     # Only the explicitly public address is exposed to AI; never leak the

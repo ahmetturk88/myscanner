@@ -1,5 +1,6 @@
 import * as Haptics from '@/lib/haptics';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
@@ -266,10 +267,12 @@ export type ReportProps = {
   pdf?: () => Promise<void>;
   /** The report a public page can be made of (link, domain and IP reports the user owns). */
   publicLink?: PublicLink | null;
+  /** On a warning about a link, message or QR code: a way to the 'What happened?' guides (#141). */
+  help?: boolean;
 };
 
 /** The full report, drawn natively: verdict, why, what to do, what we checked. */
-export function PlainReport({ plain, again, plainShare, screenshot, haptic, checked, children, pdf, publicLink }: ReportProps) {
+export function PlainReport({ plain, again, plainShare, screenshot, haptic, checked, children, pdf, publicLink, help }: ReportProps) {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState('');
   const downloadPdf = () => {
@@ -298,6 +301,15 @@ export function PlainReport({ plain, again, plainShare, screenshot, haptic, chec
       <Hero plain={plain} tone={tone} checked={checked} />
       <Reasons plain={plain} start={1} />
       <Actions plain={plain} tone={tone} start={after} />
+      {help && warn ? (
+        <Animated.View entering={enter(after)}>
+          <PressableScale scale={0.98} onPress={() => router.push('/help')} style={s.helpLink}>
+            <Icon name="shield" size={18} color="#5eead4" />
+            <Text style={{ flex: 1, color: '#ccfbf1', fontSize: 14.5, lineHeight: 21, fontFamily: fonts.bold }}>{t('Did you click, pay or type your details? See what to do now.')}</Text>
+            <Icon name="chevron" size={16} color="#5eead4" />
+          </PressableScale>
+        </Animated.View>
+      ) : null}
       {text && warn ? (
         <Animated.View entering={enter(after + 1)} style={{ gap: 10 }}>
           <Button label={shareLabel} icon="share" onPress={share} />
@@ -331,6 +343,7 @@ export function PlainReport({ plain, again, plainShare, screenshot, haptic, chec
 }
 
 const s = StyleSheet.create({
+  helpLink: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(94,234,212,.45)', backgroundColor: 'rgba(94,234,212,.07)' },
   hero: { alignItems: 'center', gap: 12, paddingVertical: 26, paddingHorizontal: 20, borderRadius: 28, borderWidth: 1, overflow: 'hidden', backgroundColor: 'rgba(14,24,37,.92)' },
   label: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1 },
   headline: { color: colors.text, fontSize: 26, lineHeight: 32, fontFamily: fonts.extrabold, letterSpacing: track(-0.7), textAlign: 'center' },

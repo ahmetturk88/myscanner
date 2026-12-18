@@ -108,14 +108,15 @@ const styles = StyleSheet.create({
 });
 
 /** Scales down slightly while pressed, with a light haptic tick. */
-export function PressableScale({ children, onPress, style, disabled, scale = 0.97, haptic = true, accessibilityLabel, accessibilityRole = 'button' }: {
+export function PressableScale({ children, onPress, style, disabled, scale = 0.97, haptic = true, accessibilityLabel, accessibilityRole = 'button', accessibilityState }: {
   children: React.ReactNode; onPress?: () => void; style?: any; disabled?: boolean; scale?: number; haptic?: boolean;
-  accessibilityLabel?: string; accessibilityRole?: 'button' | 'link' | 'tab';
+  accessibilityLabel?: string; accessibilityRole?: 'button' | 'link' | 'tab' | 'checkbox';
+  accessibilityState?: { checked?: boolean; expanded?: boolean };
 }) {
   const pressed = useSharedValue(0);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: 1 - (1 - scale) * pressed.value }] }));
   return (
-    <AnimatedPressable accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel} disabled={disabled}
+    <AnimatedPressable accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel} accessibilityState={accessibilityState} disabled={disabled}
       onPressIn={() => { pressed.value = withSpring(1, SPRING); }} onPressOut={() => { pressed.value = withSpring(0, SPRING); }}
       onPress={onPress ? () => { if (haptic) Haptics.selectionAsync().catch(() => {}); onPress(); } : undefined}
       style={[style, animated]}>

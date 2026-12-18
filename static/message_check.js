@@ -213,7 +213,7 @@
     $('mc-simple').hidden = true;
     form.hidden = true;
     last = {tone: plain.tone, signals: Array.isArray(data.signals) ? data.signals : [], verify: Array.isArray(data.verify) && data.verify.length > 0};
-    if (window.PlainReport) window.PlainReport.mount('mc', plain, {plainShare: true, again: {href: '/message-check?new=1', label: say('Check another screenshot', 'Başka bir ekran görüntüsü kontrol et')},
+    if (window.PlainReport) window.PlainReport.mount('mc', plain, {plainShare: true, help: true, again: {href: '/message-check?new=1', label: say('Check another screenshot', 'Başka bir ekran görüntüsü kontrol et')},
       ...(typeof data.token === 'string' ? {pdf: () => evidencePdf(data.token)} : {})});
     try { extras(data); } catch (e) { /* the extras are optional; the result is already shown */ }
     const reasons = Array.isArray(plain.ai_reasons) ? plain.ai_reasons : [];

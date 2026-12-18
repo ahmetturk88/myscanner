@@ -3,9 +3,9 @@ const elements={};const node=id=>elements[id]||=( {style:{},dataset:{},textConte
 const details=[{textContent:'TLS certificate',hidden:false,open:false},{textContent:'Page content',hidden:false,open:false}];
 let copied='';let shared=null;
 const ctx={document:{getElementById:node,querySelectorAll:()=>details},window:{addEventListener(){},location:{search:''}},URL,URLSearchParams,console,setTimeout(){},navigator:{clipboard:{writeText(text){copied=text;return Promise.resolve();}}}};
-vm.createContext(ctx);vm.runInContext(fs.readFileSync('static/scan_ui.js','utf8'),ctx);ctx.ScanUI=ctx.window.ScanUI;
+vm.createContext(ctx);vm.runInContext('var PageActions={register(){}}',ctx);vm.runInContext(fs.readFileSync('static/scan_ui.js','utf8'),ctx);ctx.ScanUI=ctx.window.ScanUI;
 vm.runInContext(fs.readFileSync('static/plain_report.js','utf8'),ctx);ctx.PlainReport=ctx.window.PlainReport;
-let source=[...fs.readFileSync('templates/result.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n').replace(/{{ scan.id \| tojson }}/g,'1').replace(/{{ scan.status \| tojson }}/g,'"queued"').replace(/if \(initStatus[^\n]*\nelse[^\n]*/g,'');
+let source=[...fs.readFileSync('templates/result.html','utf8').matchAll(/<script(?: nonce="\{\{ csp_nonce \}\}")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n').replace(/{{ scan.id \| tojson }}/g,'1').replace(/{{ scan.status \| tojson }}/g,'"queued"').replace(/if \(initStatus[^\n]*\nelse[^\n]*/g,'');
 vm.runInContext(source,ctx);
 ctx.setLoadingState('queued');assert.equal(elements['phase-queue'].className,'active');assert.equal(elements['phase-analysis'].className,'');
 ctx.setLoadingState('running');assert.equal(elements['phase-analysis'].className,'active');assert.equal(elements['phase-report'].className,'');

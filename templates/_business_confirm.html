@@ -15,7 +15,7 @@
     <div class="bzc-actions"><button type="button" class="pg-btn bzc-no">{{ t.confirm_no }}</button><button type="button" class="pg-btn primary bzc-yes">{{ t.confirm_yes }}</button></div>
   </div>
 </dialog>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   // One styled confirmation for every action that asks first (the browser's own box shows the site address as its title).
   var dialog = document.getElementById('bz-confirm');

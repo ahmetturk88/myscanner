@@ -253,7 +253,9 @@ class Browser:
 
         def console(message):
             location = (message.location or {}).get('url', '')
-            if message.type == 'error' and (not location or location.startswith(self.site.base)) and 'net::ERR_FAILED' not in message.text \
+            if 'Content Security Policy' in message.text:
+                problems.append('csp: ' + message.text[:200])
+            elif message.type == 'error' and (not location or location.startswith(self.site.base)) and 'net::ERR_FAILED' not in message.text \
                     and not re.search(r'status of 4\d\d', message.text):
                 problems.append('console: ' + message.text[:200])
         page.on('console', console)
@@ -597,8 +599,9 @@ def login(context, base, email, password, results):
 # Live mode: read only
 # ---------------------------------------------------------------------------------------------------------------
 
-# What services/security_headers.py sends (a Content-Security-Policy is not set yet, see that file).
+# What services/security_headers.py sends; the CSP is one of the two names, depending on CSP_MODE.
 SECURITY_HEADERS = ('strict-transport-security', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy')
+CSP_HEADERS = ('content-security-policy', 'content-security-policy-report-only')
 
 
 class _NoRedirect(__import__('urllib.request').request.HTTPRedirectHandler):
@@ -650,7 +653,7 @@ def run_live(base):
             if lang == 'ar':
                 r.check(f'live direction {name}', re.search(r'<html[^>]*dir="rtl"', body) is not None, 'no dir="rtl"')
             r.check(f'live title {name}', re.search(r'<title>\s*\S', body) is not None, 'empty <title>')
-            missing = [h for h in SECURITY_HEADERS if h not in headers]
+            missing = [h for h in SECURITY_HEADERS if h not in headers] + ([] if any(h in headers for h in CSP_HEADERS) else ['content-security-policy'])
             r.check(f'live headers {name}', not missing, 'missing ' + ', '.join(missing))
             if lang == 'en':
                 for href in re.findall(r'(?:href|src)="(/[^"#]*)"', body):

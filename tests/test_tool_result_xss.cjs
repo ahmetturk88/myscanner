@@ -15,7 +15,7 @@ function setup(filename){
  }
  const node=id=>elements[id] ||= new Element();
  const ctx={window:{scrollTo(){}},URL,console,Math,setTimeout(){},alert(){},document:{getElementById:node,createElement:tag=>new Element(tag),querySelectorAll(){return [];},addEventListener(){}},navigator:{clipboard:{writeText(){return Promise.resolve();}}}};
- vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'static/scan_ui.js'),'utf8'),ctx);ctx.ScanUI=ctx.window.ScanUI;
+ vm.createContext(ctx);vm.runInContext('var PageActions={register(){}}',ctx);vm.runInContext(fs.readFileSync(path.join(root,'static/scan_ui.js'),'utf8'),ctx);ctx.ScanUI=ctx.window.ScanUI;
  if(filename==='password_check.html'){vm.runInContext(fs.readFileSync(path.join(root,'static/password_workspace.js'),'utf8'),ctx);ctx.renderResult=r=>ctx.window.PasswordWorkspace.render(r,node('password-results'));}
  if(filename==='ssl_checker.html'){vm.runInContext(fs.readFileSync(path.join(root,'static/ssl_workspace.js'),'utf8'),ctx);ctx.renderResult=r=>ctx.window.SSLWorkspace.render(r,node('ssl-results'));}
  const template=fs.readFileSync(path.join(root,'templates',filename),'utf8');

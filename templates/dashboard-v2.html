@@ -31,10 +31,10 @@
   </header>
 
   <section class="pg-grid-4 pg-metrics" aria-label="Filter scans by verdict">
-    <button type="button" class="pg-card stat-card total active pg-reveal" onclick="filterBy('all')"><div class="pg-metric-top" style="display:flex;justify-content:space-between;color:var(--soft)">Recent scans <span class="pg-ic ic-activity pg-tone-cyan"></span></div><strong class="s-value pg-tone-cyan" id="total-count" style="display:block;margin-top:14px;font:700 42px var(--sans)">0</strong><small style="color:var(--dim)">Show all</small></button>
-    <button type="button" class="pg-card stat-card safe pg-reveal" style="--d:.06s" onclick="filterBy('harmless')"><div class="pg-metric-top" style="display:flex;justify-content:space-between;color:var(--soft)">No indicators <span class="pg-ic ic-check pg-tone-green"></span></div><strong class="s-value pg-tone-green" id="safe-count" style="display:block;margin-top:14px;font:700 42px var(--sans)">0</strong><small style="color:var(--dim)">Full coverage, nothing found</small></button>
-    <button type="button" class="pg-card stat-card malicious pg-reveal" style="--d:.12s" onclick="filterBy('malicious')"><div class="pg-metric-top" style="display:flex;justify-content:space-between;color:var(--soft)">Confirmed threats <span class="pg-ic ic-alert pg-tone-rose"></span></div><strong class="s-value pg-tone-rose" id="mal-count" style="display:block;margin-top:14px;font:700 42px var(--sans)">0</strong><small style="color:var(--dim)">Backed by a reputation source</small></button>
-    <button type="button" class="pg-card stat-card suspicious pg-reveal" style="--d:.18s" onclick="filterBy('suspicious')"><div class="pg-metric-top" style="display:flex;justify-content:space-between;color:var(--soft)">Needs review <span class="pg-ic ic-eye pg-tone-amber"></span></div><strong class="s-value pg-tone-amber" id="sus-count" style="display:block;margin-top:14px;font:700 42px var(--sans)">0</strong><small style="color:var(--dim)">Indicators, not confirmed</small></button>
+    <button type="button" class="pg-card stat-card total active pg-reveal" data-click="filterBy" data-args='["all"]'><div class="pg-metric-top" style="display:flex;justify-content:space-between;color:var(--soft)">Recent scans <span class="pg-ic ic-activity pg-tone-cyan"></span></div><strong class="s-value pg-tone-cyan" id="total-count" style="display:block;margin-top:14px;font:700 42px var(--sans)">0</strong><small style="color:var(--dim)">Show all</small></button>
+    <button type="button" class="pg-card stat-card safe pg-reveal" style="--d:.06s" data-click="filterBy" data-args='["harmless"]'><div class="pg-metric-top" style="display:flex;justify-content:space-between;color:var(--soft)">No indicators <span class="pg-ic ic-check pg-tone-green"></span></div><strong class="s-value pg-tone-green" id="safe-count" style="display:block;margin-top:14px;font:700 42px var(--sans)">0</strong><small style="color:var(--dim)">Full coverage, nothing found</small></button>
+    <button type="button" class="pg-card stat-card malicious pg-reveal" style="--d:.12s" data-click="filterBy" data-args='["malicious"]'><div class="pg-metric-top" style="display:flex;justify-content:space-between;color:var(--soft)">Confirmed threats <span class="pg-ic ic-alert pg-tone-rose"></span></div><strong class="s-value pg-tone-rose" id="mal-count" style="display:block;margin-top:14px;font:700 42px var(--sans)">0</strong><small style="color:var(--dim)">Backed by a reputation source</small></button>
+    <button type="button" class="pg-card stat-card suspicious pg-reveal" style="--d:.18s" data-click="filterBy" data-args='["suspicious"]'><div class="pg-metric-top" style="display:flex;justify-content:space-between;color:var(--soft)">Needs review <span class="pg-ic ic-eye pg-tone-amber"></span></div><strong class="s-value pg-tone-amber" id="sus-count" style="display:block;margin-top:14px;font:700 42px var(--sans)">0</strong><small style="color:var(--dim)">Indicators, not confirmed</small></button>
   </section>
 
   <section class="pg-ws-insights" style="margin-top:22px">
@@ -86,9 +86,9 @@
     <div class="pg-card-title"><h3><span class="pg-ic ic-file"></span>URL scan history</h3><span class="pg-count" id="filtered-count">0 scans</span></div>
     <div class="pg-toolbar">
       <label for="search-input" class="pg-sr" style="position:absolute;left:-9999px">Search by URL</label>
-      <input class="pg-input" type="search" id="search-input" placeholder="Search by URL…" oninput="renderTable()" autocomplete="off">
+      <input class="pg-input" type="search" id="search-input" placeholder="Search by URL…" data-input="renderTable" autocomplete="off">
       <label for="filter-select" style="position:absolute;left:-9999px">Filter by verdict</label>
-      <select class="pg-input" id="filter-select" onchange="filterBy(this.value)">
+      <select class="pg-input" id="filter-select" data-change="filterBy" data-args='["$value"]'>
         <option value="all">All verdicts</option>
         <option value="harmless">No indicators</option>
         <option value="malicious">Confirmed threats</option>
@@ -108,7 +108,7 @@
 
 {% block body_extra %}
 <script src="{{ url_for('static', filename='dashboard_ui.js', v='20261013-1') }}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
   let allScans = [];
   let currentFilter = 'all';
   const reviewVerdicts = ['suspicious', 'high_risk'];
@@ -171,4 +171,5 @@
   loadData();
   setInterval(loadData, 30000);
 </script>
+<script nonce="{{ csp_nonce }}">PageActions.register({filterBy, renderTable});</script>
 {% endblock %}

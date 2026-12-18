@@ -26,7 +26,7 @@
 <p id="qr-notice" class="qr-notice" role="status" aria-live="polite"></p><p class="qr-scope">One payload per decode. No application action, Wi-Fi connection or contact import is performed. The link scan uses the same checks as the link scanner; missing evidence is not an assurance of safety.</p>{% with about_tool = 'qr' %}{% include 'partials/tool_about.html' %}{% endwith %}
 </main>
 <script src="{{ url_for('static', filename='vendor/jsQR-1.4.0.js') }}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 QRWorkspace.init();
 function renderTextResult(value) { QRWorkspace.renderTextResult(value); }
 function renderURLResult(url, data) { QRWorkspace.renderURLResult(url, data); }

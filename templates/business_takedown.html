@@ -96,7 +96,7 @@
   </div>
 </div>
 {% include '_business_confirm.html' %}
-<script>
+<script nonce="{{ csp_nonce }}">
 document.querySelectorAll('[data-copy-from]').forEach(function (button) {
   button.addEventListener('click', function () {
     var source = document.getElementById(button.dataset.copyFrom);

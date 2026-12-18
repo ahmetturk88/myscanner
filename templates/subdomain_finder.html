@@ -26,7 +26,7 @@
 {% with about_tool = 'subdomain' %}{% include 'partials/tool_about.html' %}{% endwith %}
 </main>
 <div id="scan-modal" class="modal sd-modal" role="dialog" aria-modal="true" aria-labelledby="inspection-title" hidden><div class="sd-modal-content"><div class="sd-modal-head"><h2 id="inspection-title">URL evidence inspection</h2><button id="close-modal" type="button" aria-label="Close inspection">×</button></div><label class="sd-provider"><input id="include-provider" type="checkbox"><span>Include url.vet <small>The hostname URL is sent to the configured analyzer for this inspection.</small></span></label><div id="modal-status" aria-live="polite"></div></div></div>
-<script>
+<script nonce="{{ csp_nonce }}">
 let lastResult=null,previousFocus=null,inspectionGeneration=0;
 const form=document.getElementById('discovery-form'),result=document.getElementById('result-card'),loading=document.getElementById('loading-div'),errorBox=document.getElementById('discovery-error'),scanButton=document.getElementById('scan-btn');
 form.addEventListener('submit',async event=>{

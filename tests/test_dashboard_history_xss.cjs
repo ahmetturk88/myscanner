@@ -12,7 +12,7 @@ class Element {
 }
 const document = {createElement(tag) {return new Element(tag, document);}, createDocumentFragment() {return new Element('fragment', document);}};
 const context = {window: {}};
-vm.createContext(context);
+vm.createContext(context);vm.runInContext('var PageActions={register(){}}',context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../static/dashboard_ui.js'), 'utf8'), context);
 const ui = context.window.DashboardUI;
 const payload = '<img src=x onerror="alert(1)"></td><script>alert(1)</script>& "';
@@ -50,7 +50,7 @@ console.log('Dashboard malicious data, text fidelity, verdict vocabulary and ref
   context.console=console;
   const staticPage=process.argv.includes('--static');
   const template=fs.readFileSync(path.join(__dirname,staticPage?'../static/dashboard/index.html':'../templates/dashboard-v2.html'),'utf8');
-  const script=staticPage ? [...template.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1] : template.match(/\{% block body_extra %\}[\s\S]*?<script>([\s\S]*?)<\/script>/)[1];
+  const script=staticPage ? [...template.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1] : template.match(/\{% block body_extra %\}[\s\S]*?<script(?: nonce="\{\{ csp_nonce \}\}")?>([\s\S]*?)<\/script>/)[1];
   vm.runInContext(script,context);
   await vm.runInContext('loadData()',context);
   assert.equal(ids['table-body'].children.length,2);

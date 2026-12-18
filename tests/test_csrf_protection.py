@@ -61,7 +61,8 @@ class CSRFProtectionTests(unittest.TestCase):
     def test_only_the_token_only_mobile_api_is_exempt(self):
         # The mobile API is authorised by bearer tokens alone, never by the
         # session cookie, so it is the single exemption (see routes/mobile_api.py).
-        self.assertFalse(self.production.csrf._exempt_views)
+        # The browser posts CSP reports without a token; that view only writes a throttled log line.
+        self.assertEqual(self.production.csrf._exempt_views, {'services.security_headers.csp_report'})
         self.assertEqual({bp.name for bp in self.production.csrf._exempt_blueprints}, {'mobile'})
 
     def test_missing_tokens_block_all_state_changing_routes(self):
@@ -76,6 +77,8 @@ class CSRFProtectionTests(unittest.TestCase):
                     if url == '/api/mobile/v1/auth/login':
                         # Public sign-in: no session involved, an empty body is just invalid.
                         self.assertEqual(result.status_code, 400)
+                    elif url == '/csp-report':
+                        self.assertEqual(result.status_code, 204)
                     elif url.startswith('/api/mobile/'):
                         # A signed-in browser session alone can never act on the mobile API.
                         self.assertEqual(result.status_code, 401)

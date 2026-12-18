@@ -4,7 +4,7 @@
 {% block head_extra %}
 
 {# Flash messages as JSON — read by JS after DOM loads #}
-<script id="flash-data" type="application/json">
+<script nonce="{{ csp_nonce }}" id="flash-data" type="application/json">
   [{% with messages = get_flashed_messages(with_categories=true) %}{% for cat, msg in messages %}{"cat":{{ cat | tojson }},"msg":{{ msg | tojson }}}{% if not loop.last %},{% endif %}{% endfor %}{% endwith %}]
 </script>
 
@@ -449,14 +449,14 @@
       <div class="toolbar" style="margin-bottom:0;">
         <div class="search-box">
           <span class="search-icon">⌕</span>
-          <input type="text" id="userSearch" placeholder="Search name or email..." oninput="filterUsers()">
+          <input type="text" id="userSearch" placeholder="Search name or email..." data-input="filterUsers">
         </div>
-        <select class="filter-select" id="roleFilter" onchange="filterUsers()">
+        <select class="filter-select" id="roleFilter" data-change="filterUsers">
           <option value="">All Roles</option>
           <option value="admin">Admin</option>
           <option value="user">User</option>
         </select>
-        <select class="filter-select" id="verifiedFilter" onchange="filterUsers()">
+        <select class="filter-select" id="verifiedFilter" data-change="filterUsers">
           <option value="">All</option>
           <option value="yes">Verified</option>
           <option value="no">Unverified</option>
@@ -468,13 +468,13 @@
     <table class="admin-table" id="usersTable">
       <thead>
         <tr>
-          <th onclick="sortTable('usersTable',0)" data-col="0">#<span class="sort-arrow">↕</span></th>
-          <th onclick="sortTable('usersTable',1)" data-col="1">Name<span class="sort-arrow">↕</span></th>
-          <th onclick="sortTable('usersTable',2)" data-col="2">Email<span class="sort-arrow">↕</span></th>
+          <th data-click="sortTable" data-args='["usersTable",0]' data-col="0">#<span class="sort-arrow">↕</span></th>
+          <th data-click="sortTable" data-args='["usersTable",1]' data-col="1">Name<span class="sort-arrow">↕</span></th>
+          <th data-click="sortTable" data-args='["usersTable",2]' data-col="2">Email<span class="sort-arrow">↕</span></th>
           <th>Role</th>
           <th>Verified</th>
-          <th onclick="sortTable('usersTable',5)" data-col="5">Joined<span class="sort-arrow">↕</span></th>
-          <th onclick="sortTable('usersTable',6)" data-col="6">Scans<span class="sort-arrow">↕</span></th>
+          <th data-click="sortTable" data-args='["usersTable",5]' data-col="5">Joined<span class="sort-arrow">↕</span></th>
+          <th data-click="sortTable" data-args='["usersTable",6]' data-col="6">Scans<span class="sort-arrow">↕</span></th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -546,9 +546,9 @@
       <div class="toolbar" style="margin-bottom:0;">
         <div class="search-box">
           <span class="search-icon">⌕</span>
-          <input type="text" id="scanSearch" placeholder="Search URL or user..." oninput="filterScans()">
+          <input type="text" id="scanSearch" placeholder="Search URL or user..." data-input="filterScans">
         </div>
-        <select class="filter-select" id="verdictFilter" onchange="filterScans()">
+        <select class="filter-select" id="verdictFilter" data-change="filterScans">
           <option value="">All Verdicts</option>
           <option value="malicious">Malicious</option>
           <option value="suspicious">Suspicious</option>
@@ -563,11 +563,11 @@
     <table class="admin-table" id="scansTable">
       <thead>
         <tr>
-          <th onclick="sortTable('scansTable',0)" data-col="0">#<span class="sort-arrow">↕</span></th>
+          <th data-click="sortTable" data-args='["scansTable",0]' data-col="0">#<span class="sort-arrow">↕</span></th>
           <th>URL</th>
-          <th onclick="sortTable('scansTable',2)" data-col="2">User<span class="sort-arrow">↕</span></th>
+          <th data-click="sortTable" data-args='["scansTable",2]' data-col="2">User<span class="sort-arrow">↕</span></th>
           <th>Verdict</th>
-          <th onclick="sortTable('scansTable',4)" data-col="4">Date<span class="sort-arrow">↕</span></th>
+          <th data-click="sortTable" data-args='["scansTable",4]' data-col="4">Date<span class="sort-arrow">↕</span></th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -623,7 +623,7 @@
     <p id="deleteModalText">Are you sure you want to delete this item? This action cannot be undone.</p>
     <div class="modal-actions">
       <button class="btn-confirm-del" id="confirmDelBtn">Delete</button>
-      <button class="btn-cancel-del" onclick="closeModal()">Cancel</button>
+      <button class="btn-cancel-del" data-click="closeModal">Cancel</button>
     </div>
   </div>
 </div>
@@ -632,7 +632,7 @@
 <div class="toast" id="toast"></div>
 
 
-<script>
+<script nonce="{{ csp_nonce }}">
 // ════════════════════════════════════════
 //  TOAST
 // ════════════════════════════════════════
@@ -866,4 +866,5 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
+<script nonce="{{ csp_nonce }}">PageActions.register({filterUsers, sortTable, filterScans, closeModal});</script>
 {% endblock %}

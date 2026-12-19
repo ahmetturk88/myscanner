@@ -86,6 +86,8 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(free.problems(results), ['lookalikes', 'mail', 'registration'])
         self.assertEqual(free.score(results), 100 - 30 - 10 - 10)
         self.assertEqual(free.summary(results, CONTENT['tr']), '3 konu ilginizi bekliyor.')
+        one = {**results, 'mail': {'state': 'ok'}, 'registration': {'state': 'ok'}}
+        self.assertEqual(free.summary(one, CONTENT['en']), '1 item needs your attention.')
         for lang, text in CONTENT.items():
             rows = free.rows(results, text)
             self.assertEqual([r['state'] for r in rows], ['bad', 'warn', 'ok', 'warn'])

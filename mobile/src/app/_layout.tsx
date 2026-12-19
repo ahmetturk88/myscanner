@@ -14,6 +14,7 @@ import { ReminderPrompt } from '@/components/reminder-prompt';
 import { UpdateCard, UpdateRequired } from '@/components/update-prompt';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { applyDirection } from '@/lib/direction';
+import { settleDirection } from '@/lib/settle-direction';
 import { reminderRoute, scheduleReminders } from '@/lib/reminders';
 import { loadSettings, useSettings, useSettingsReady } from '@/lib/settings';
 import { shareRoute } from '@/lib/share-route';
@@ -53,7 +54,18 @@ function Navigator() {
   const [offer, setOffer] = useState(false);
   const lastResponse = useLastNotificationResponse();
   const handled = useRef<string | null>(null);
-  const loaded = ready && settingsReady && (fontsLoaded || !!fontError);
+  // On a start whose layout direction does not match the language (Arabic just after installing), the app restarts
+  // once before the first screen shows; if the restart does not come, the app opens anyway.
+  const [settled, setSettled] = useState(Platform.OS === 'web');
+  useEffect(() => {
+    if (!settingsReady || settled) return;
+    const fallback = setTimeout(() => setSettled(true), 4000);
+    settleDirection(language).then((restarting) => { if (!restarting) setSettled(true); }).catch(() => setSettled(true));
+    return () => clearTimeout(fallback);
+    // Only once per start: a language chosen later in Settings handles its own restart.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsReady]);
+  const loaded = ready && settingsReady && settled && (fontsLoaded || !!fontError);
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync();
   }, [loaded]);

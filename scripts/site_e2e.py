@@ -48,7 +48,7 @@ SKIP_PREFIXES = ('/logout', '/static/', '/api/', '/auth/', '/verify/', '/reset-p
                  '/vulnerability/targets', '/vulnerability/scanners/', '/i18n/', '/health/', '/robots.txt', '/sitemap.xml')
 
 # Latin words an Arabic page may show on their own: names of products, standards and file types.
-LATIN_ALLOWED = set("""myscanner pro dns dnssec ssl tls http https url urls ip ipv4 ipv6 qr usom urlhaus abuse.ch google play
+LATIN_ALLOWED = set("""myscanner pro dns dnssec ssl tls http https url urls ip ipv4 ipv6 qr usom urlhaus abuse.ch google fonts play
 android web risk whatsapp instagram telegram kvkk pdf json csv spf dmarc dkim mx smtp asn rdap whois cdn api ai clamav
 malwarebazaar abuseipdb tor vpn wi-fi github linkedin url.vet urlvet crt.sh have been pwned passwords sha-1 sha-256 sha256
 md5 sha1 yara eicar hsts csp mime nosniff robots.txt sitemap.xml example.com com www i̇şletme işletme business feodo tracker

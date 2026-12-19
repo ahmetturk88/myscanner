@@ -38,7 +38,6 @@ from services.domain_analyzer import DomainAnalyzer
 from services.site_analyzer import SiteAnalyzer
 from services.url_analyzer import URLDeepAnalyzer
 from services.subdomain_finder import SubdomainFinder
-from services.password_analyzer import PasswordAnalyzer
 from services.social import SOCIAL_LINKS
 from services.ai_receipts import with_ai_receipt
 from models import User, Scan
@@ -1866,38 +1865,9 @@ def api_password_summary():
     return jsonify(result), 200, {'Cache-Control': 'no-store'}
 
 
-@app.route('/api/check-password', methods=['POST'])
-@login_required
-@with_ai_receipt('password')
-def api_check_password():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict) or not isinstance(data.get('password'), str) or not data['password'].strip() or len(data['password']) > 128:
-        return jsonify(error='Provide a password of 1-128 characters'), 400
-    password = data['password']
-    check_breaches = data.get('check_breaches', False)
-    if not isinstance(check_breaches, bool):
-        return jsonify(error='check_breaches must be true or false'), 400
-    failure = reserve_request_quota('password_check')
-    if failure is not None:
-        return failure
-    analyzer = None
-    try:
-        analyzer = PasswordAnalyzer()
-        result = analyzer.comprehensive_analysis(password, check_breaches=check_breaches)
-        if "error" in result:
-            return jsonify({"error": result["error"]}), 400
-        result.pop('password', None)
-        from services.simple_report_view import plain_password_report
-        result['plain'] = plain_password_report(result)
-        log_activity(current_user.username, 'password_check', 'Checked password strength')
-        return jsonify(result), 200, {'Cache-Control':'no-store'}
-    except Exception as error:
-        report_exception(error, sensitive=True)
-        app.logger.error('Password analysis unavailable')
-        return jsonify(error='Password analysis is temporarily unavailable. Please retry later.'), 503
-    finally:
-        if analyzer is not None:
-            analyzer.close()
+# The old /api/check-password (the password itself sent to the server) was removed once every app was
+# 0.11.0 (build 20) or newer: the website and the app check passwords on the device and send only the
+# results to /api/password-summary.
 
 # ================================================================
 # Message check (is this SMS / WhatsApp / email a scam?)

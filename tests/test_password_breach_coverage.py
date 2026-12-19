@@ -70,34 +70,6 @@ class BreachCoverageTests(unittest.TestCase):
         local=self.analyzer.comprehensive_analysis(PASSWORD);self.body(SUFFIX+':100')
         exposed=self.analyzer.comprehensive_analysis(PASSWORD,check_breaches=True);self.assertEqual(exposed['final']['score'],local['final']['score']);self.assertEqual(exposed['verdict'],'exposed')
 
-class PasswordEndpointTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):test_task_ownership.TaskOwnershipTests.setUpClass();cls.production=test_task_ownership.TaskOwnershipTests.production
-    @classmethod
-    def tearDownClass(cls):test_task_ownership.TaskOwnershipTests.tearDownClass()
-    def setUp(self):
-        test_task_ownership.TaskOwnershipTests.setUp(self)
-        self.app.add_url_rule('/api/check-password','api_check_password',self.production.api_check_password,methods=['POST'])
-        test_task_ownership.TaskOwnershipTests.sign_in(self,self.owner)
-    def tearDown(self):test_task_ownership.TaskOwnershipTests.tearDown(self)
-    def test_default_and_explicit_consent_are_forwarded_and_session_closed(self):
-        with patch.object(self.production,'PasswordAnalyzer') as analyzer:
-            analyzer.return_value.comprehensive_analysis.return_value={'pwned':{'status':'skipped'}}
-            for payload,expected in [({'password':PASSWORD},False),({'password':PASSWORD,'check_breaches':True},True)]:
-                r=self.client.post('/api/check-password',json=payload);self.assertEqual(r.status_code,200)
-                analyzer.return_value.comprehensive_analysis.assert_called_with(PASSWORD,check_breaches=expected)
-            self.assertEqual(analyzer.return_value.close.call_count,2)
-    def test_non_boolean_consent_never_starts_analysis(self):
-        with patch.object(self.production,'PasswordAnalyzer') as analyzer:
-            r=self.client.post('/api/check-password',json={'password':PASSWORD,'check_breaches':'false'});self.assertEqual(r.status_code,400);analyzer.assert_not_called()
-        from extensions import db
-        from models import User
-        db.session.expire_all();self.assertEqual(db.session.get(User,self.owner).password_check_remaining,15)
-    def test_analyzer_failure_is_generic_and_closes_session(self):
-        with patch.object(self.production,'PasswordAnalyzer') as analyzer:
-            analyzer.return_value.comprehensive_analysis.side_effect=RuntimeError(PASSWORD)
-            r=self.client.post('/api/check-password',json={'password':PASSWORD});self.assertEqual(r.status_code,503);self.assertNotIn(PASSWORD,r.get_data(as_text=True));analyzer.return_value.close.assert_called_once()
-
 class PasswordInterfaceTests(unittest.TestCase):
     def test_optional_lookup_has_disclosure_and_no_clean_claim(self):
         source=(Path(__file__).resolve().parents[1]/'templates/password_check.html').read_text(encoding='utf-8')

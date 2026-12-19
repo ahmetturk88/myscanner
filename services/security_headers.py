@@ -34,7 +34,9 @@ def csp_policy(nonce):
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com",
         "img-src 'self' data: blob:",
-        "connect-src 'self'",
+        # The password check asks Pwned Passwords from the browser with only the first 5 characters of the
+        # SHA-1 hash (static/password_workspace.js); nothing else may be reached from a page.
+        "connect-src 'self' https://api.pwnedpasswords.com",
         "media-src 'self' blob:",
         "worker-src 'self' blob:",
         "frame-src 'none'",

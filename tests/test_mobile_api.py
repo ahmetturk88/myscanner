@@ -116,16 +116,19 @@ class MobileApiTests(unittest.TestCase):
 
     def test_tools_run_the_website_endpoints_without_a_csrf_token(self):
         token = self.token()
-        response = self.client.post('/api/mobile/v1/tools/password', headers=self.auth(token),
-                                    json={'password': 'correct horse battery staple', 'check_breaches': False})
+        summary = {'length': 28, 'rank': 4, 'guesses_log10': 14.2, 'patterns': [], 'pwned': {'status': 'skipped'}}
+        response = self.client.post('/api/mobile/v1/tools/password-summary', headers=self.auth(token), json=summary)
         self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
-        self.assertIn('local_strength', response.json);self.assertNotIn('password', response.json)
+        self.assertIn('plain', response.json);self.assertNotIn('password', response.json)
         self.assertEqual(self.client.post('/api/mobile/v1/tools/admin', headers=self.auth(token), json={}).status_code, 404)
-        self.assertEqual(self.client.post('/api/mobile/v1/tools/password', json={'password': 'x'}).status_code, 401)
+        # The old tool that received the password itself is gone (every app is build 20 or newer).
+        self.assertEqual(self.client.post('/api/mobile/v1/tools/password', headers=self.auth(token), json={'password': 'x'}).status_code, 404)
+        self.assertEqual(self.client.post('/api/mobile/v1/tools/password-summary', json=summary).status_code, 401)
         # The website's own endpoint still requires its CSRF token.
         with self.client.session_transaction() as session:
             session['_user_id'] = login_id(self.owner);session['_fresh'] = True
-        self.assertEqual(self.client.post('/api/check-password', json={'password': 'x', 'check_breaches': False}).status_code, 400)
+        self.assertEqual(self.client.post('/api/password-summary', json=summary).status_code, 400)
+        self.assertEqual(self.client.post('/api/check-password', json={'password': 'x'}).status_code, 404)
 
     def test_reports_stay_private_to_their_owner(self):
         with self.app.app_context():

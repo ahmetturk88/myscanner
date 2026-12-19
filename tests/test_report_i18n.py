@@ -427,8 +427,9 @@ class MobileApiLanguageTests(unittest.TestCase):
     auth = test_mobile_api.MobileApiTests.auth
 
     def check(self, token, **headers):
-        return self.client.post('/api/mobile/v1/tools/password', headers={**self.auth(token), **headers},
-                                json={'password': 'Summer2024!', 'check_breaches': False})
+        # What app 0.11.0 sends for "Summer2024!": the results measured on the phone, never the password.
+        return self.client.post('/api/mobile/v1/tools/password-summary', headers={**self.auth(token), **headers},
+                                json={'length': 11, 'rank': 1, 'guesses_log10': 5.3, 'patterns': [], 'pwned': {'status': 'skipped'}})
 
     def test_turkish_summary_on_request(self):
         token = self.token()
@@ -453,10 +454,10 @@ class MobileApiLanguageTests(unittest.TestCase):
 
     def test_errors_in_the_readers_language(self):
         token = self.token()
-        response = self.client.post('/api/mobile/v1/tools/password', headers={**self.auth(token), 'Accept-Language': 'tr'},
-                                    json={'password': ''})
+        response = self.client.post('/api/mobile/v1/tools/password-summary', headers={**self.auth(token), 'Accept-Language': 'tr'},
+                                    json={'length': 0})
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json['error'], '1-128 karakterlik bir şifre girin')
+        self.assertEqual(response.json['error'], 'Uzunluk 1 ile 128 karakter arasında olmalı.')
         self.assertEqual(int(response.headers['Content-Length']), len(response.get_data()))
         arabic = self.client.post('/api/mobile/v1/tools/url', headers={**self.auth(token), 'Accept-Language': 'ar'},
                                   json={'url': 'not-a-link'})
@@ -468,8 +469,8 @@ class MobileApiLanguageTests(unittest.TestCase):
         self.assertEqual(words.status_code, 400)
         self.assertEqual(words.json['error'], 'يبدو هذا رسالة وليس رابطًا. الأداة المخصّصة لها هي فحص الرسائل.')
         self.assertEqual(words.json['wrong_tool']['tool'], 'message')
-        english = self.client.post('/api/mobile/v1/tools/password', headers=self.auth(token), json={'password': ''})
-        self.assertEqual(english.json['error'], 'Provide a password of 1-128 characters')
+        english = self.client.post('/api/mobile/v1/tools/password-summary', headers=self.auth(token), json={'length': 0})
+        self.assertEqual(english.json['error'], 'The length must be 1 to 128 characters.')
 
 
 if __name__ == '__main__':

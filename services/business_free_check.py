@@ -178,6 +178,8 @@ def rows(results, text):
 def summary(results, text):
     """One sentence: how many problems, or none, saying so when some checks could not run."""
     count = len(problems(results))
+    if count == 1:
+        return text['summary_one']
     if count:
         return _fill(text['summary_problems'], n=count)
     partial = any((results.get(key) or {}).get('state') not in ('ok', 'warn', 'bad') for key in CHECKS)

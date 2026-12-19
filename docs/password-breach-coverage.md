@@ -4,7 +4,7 @@ This change addresses audit item 18 (provider failure must not mean safe), and p
 
 ## Request and privacy
 
-`POST /api/check-password` accepts a password string of 1–1024 characters and optional boolean `check_breaches` (default false). Authentication and global CSRF requirements remain unchanged. Validation occurs before atomic daily quota reservation. Invalid consent types do not reserve quota. Accepted attempts count even if the provider later fails.
+`POST /api/check-password` (the password itself sent to the server) was removed in December 2026, once the server required app build 20 or newer. The website and the app measure the password on the device and send only the results (length, strength estimate, pattern kinds, leak count) to `POST /api/password-summary`; the leak lookup sends only the first 5 characters of the SHA-1 hash to Pwned Passwords.
 
 The password reaches the MyScanner server for strength analysis. The optional external lookup sends only the first five uppercase hexadecimal characters of its SHA-1 hash to the fixed HTTPS Pwned Passwords range endpoint. The full password and complete digest are not sent to that provider. The request uses `Add-Padding: true`, rejects redirects, bounds connect/read timeouts and response size, and checks an elapsed-time deadline between received chunks. This is a streaming deadline check, not a hard process deadline.
 

@@ -414,11 +414,18 @@ class EndpointTests(unittest.TestCase):
     def test_tool_answers_carry_a_receipt_for_their_own_user(self):
         from services import ai_receipts
         self.sign_in(self.owner)
-        response = self.post('/api/check-password', {'password': 'Correct horse battery staple 42', 'check_breaches': False})
+        found = {'ip': '8.8.8.8', 'verdict': 'clean', 'private_note': 'kept'}
+        with patch.object(test_task_ownership.TaskOwnershipTests.production, 'IPAnalyzer') as analyzer:
+            analyzer.return_value.analyze_ip.return_value = found
+            response = self.post('/api/check-ip', {'ip': '8.8.8.8'})
         self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
         receipt = response.json['ai_receipt']
-        evidence = ai_receipts.load(receipt, 'password', str(self.owner), self.app.config['SECRET_KEY'])
-        self.assertNotIn('Correct horse', evidence)
+        evidence = ai_receipts.load(receipt, 'ip', str(self.owner), self.app.config['SECRET_KEY'])
+        self.assertIn('8.8.8.8', evidence)
+        with self.assertRaises(Exception):  # another person cannot use this receipt
+            ai_receipts.load(receipt, 'ip', str(self.other), self.app.config['SECRET_KEY'])
+        # The old endpoint that received the password itself is gone.
+        self.assertEqual(self.post('/api/check-password', {'password': 'Correct horse battery staple 42'}).status_code, 404)
 
     def test_each_user_keeps_at_most_fifty_contexts(self):
         self.sign_in(self.owner)

@@ -49,27 +49,9 @@ class EstimatorTests(unittest.TestCase):
         estimate.assert_called_once_with(' كلمة عربية طويلة ',max_length=128,user_inputs=ANY)
 
 class EndpointTests(unittest.TestCase):
-    def setUp(self):
-        tree=ast.parse((ROOT/'app.py').read_text());fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='api_check_password');fn.decorator_list=[]
-        self.app=Flask(__name__);self.factory=Mock();self.quota=Mock(return_value=None);self.log=Mock()
-        self.report=Mock()
-        ns={'request':request,'jsonify':jsonify,'PasswordAnalyzer':self.factory,'reserve_request_quota':self.quota,'log_activity':self.log,'report_exception':self.report,'current_user':SimpleNamespace(username='tester'),'app':self.app}
-        exec(compile(ast.fix_missing_locations(ast.Module(body=[fn],type_ignores=[])),'endpoint','exec'),ns)
-        self.app.add_url_rule('/api/check-password',view_func=ns['api_check_password'],methods=['POST']);self.client=self.app.test_client()
-    def test_valid_request_no_store_session_close_and_generic_activity(self):
-        self.factory.return_value.comprehensive_analysis.return_value={'local_strength':{},'password':'secret'}
-        r=self.client.post('/api/check-password',json={'password':'private!'})
-        self.assertEqual(r.status_code,200);self.assertEqual(r.headers['Cache-Control'],'no-store');self.assertNotIn('secret',r.get_data(as_text=True))
-        self.factory.return_value.close.assert_called_once();self.assertNotIn('private!',str(self.log.call_args))
-    def test_bad_payload_does_not_consume_quota_or_start(self):
-        for value in ({},[],{'password':'x'*129},{'password':'x','check_breaches':'yes'}):
-            self.assertEqual(self.client.post('/api/check-password',json=value).status_code,400)
-        self.quota.assert_not_called();self.factory.assert_not_called()
-    def test_exception_does_not_echo_secret_and_closes(self):
-        self.factory.return_value.comprehensive_analysis.side_effect=RuntimeError('private!')
-        r=self.client.post('/api/check-password',json={'password':'private!'})
-        self.assertEqual(r.status_code,503);self.assertNotIn('private!',r.get_data(as_text=True));self.factory.return_value.close.assert_called_once()
-        self.assertTrue(self.report.call_args.kwargs.get('sensitive'))
+    def test_the_password_itself_is_never_sent_to_the_server(self):
+        source=(ROOT/'app.py').read_text()
+        self.assertNotIn("'/api/check-password'",source);self.assertIn("'/api/password-summary'",source)
 
 class TemplateTests(unittest.TestCase):
     def test_private_input_assets_and_opt_in(self):

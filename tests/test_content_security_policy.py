@@ -72,6 +72,13 @@ class PolicyUnits(unittest.TestCase):
         for rule in ("object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"):
             self.assertIn(rule, policy)
 
+    def test_only_the_password_leak_lookup_leaves_the_site(self):
+        from services.security_headers import csp_policy
+        policy = csp_policy('n')
+        self.assertIn("connect-src 'self' https://api.pwnedpasswords.com;", policy)
+        workspace = (ROOT / 'static' / 'password_workspace.js').read_text()
+        self.assertIn("'https://api.pwnedpasswords.com/range/'+prefix", workspace)
+
     def test_modes(self):
         from flask import Response
         from services.security_headers import apply_security_headers, csp_mode

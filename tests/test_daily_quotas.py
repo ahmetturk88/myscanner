@@ -115,7 +115,7 @@ class DailyQuotaEndpointTests(unittest.TestCase):
     def tearDownClass(cls):test_task_ownership.TaskOwnershipTests.tearDownClass()
     def setUp(self):
         test_task_ownership.TaskOwnershipTests.setUp(self)
-        for path,name in [('/api/bulk-email-check','api_bulk_email_check'),('/api/file-deep-analysis','api_file_deep_analysis'),('/api/check-password','api_check_password'),('/api/scan-file','api_scan_file'),('/dashboard','dashboard')]:self.app.add_url_rule(path,name,getattr(self.production,name),methods=['POST','GET'] if path=='/dashboard' else ['POST'])
+        for path,name in [('/api/bulk-email-check','api_bulk_email_check'),('/api/file-deep-analysis','api_file_deep_analysis'),('/api/scan-file','api_scan_file'),('/api/password-summary','api_password_summary'),('/dashboard','dashboard')]:self.app.add_url_rule(path,name,getattr(self.production,name),methods=['POST','GET'] if path=='/dashboard' else ['POST'])
         from services.upload_validation import UploadValidationError
         self.app.register_error_handler(UploadValidationError,self.production.invalid_upload)
         test_task_ownership.TaskOwnershipTests.sign_in(self,self.owner)
@@ -155,15 +155,15 @@ class DailyQuotaEndpointTests(unittest.TestCase):
     def test_invalid_upload_and_json_do_not_consume_quota(self):
         for path in ['/api/scan-file','/api/file-deep-analysis','/api/async-scan-file']:
             self.assertEqual(self.client.post(path,data={'file':(BytesIO(b''),'empty.pdf')},content_type='multipart/form-data').status_code,400)
-        for payload in [None,[],{}, {'password':123},{'password':''}]:self.assertEqual(self.client.post('/api/check-password',json=payload).status_code,400)
+        for payload in [None,[],{}, {'length':'x'}]:self.assertEqual(self.client.post('/api/password-summary',json=payload).status_code,400)
         self.assertEqual(self.balance('file_scan'),5);self.assertEqual(self.balance('password_check'),15)
     def test_broker_failure_after_reservation_refunds_it(self):
         with patch.object(self.production,'enqueue_owned_task',side_effect=RuntimeError('broker unavailable')):
             r=self.client.post('/api/async-scan-file',data={'file':(BytesIO(b'x'),'a.pdf')},content_type='multipart/form-data');self.assertEqual(r.status_code,503)
         self.assertEqual(self.balance('file_scan'),5)
     def test_storage_failure_returns_generic_503_before_analyzer(self):
-        with patch('services.permissions.consume_quota',side_effect=DailyQuotaUnavailable('secret')),patch.object(self.production,'PasswordAnalyzer') as analyzer:
-            r=self.client.post('/api/check-password',json={'password':'example'});self.assertEqual(r.status_code,503);self.assertNotIn('secret',r.json['error']);analyzer.assert_not_called()
+        with patch('services.permissions.consume_quota',side_effect=DailyQuotaUnavailable('secret')),patch('services.simple_report_view.plain_password_report') as report:
+            r=self.client.post('/api/password-summary',json={'length':12,'rank':3,'guesses_log10':9.5,'patterns':[],'pwned':{'status':'skipped'}});self.assertEqual(r.status_code,503);self.assertNotIn('secret',r.json['error']);report.assert_not_called()
     def test_dashboard_form_shares_url_allowance_with_batch(self):
         db.session.get(User,self.owner).url_analyzer_remaining=0;db.session.commit()
         with patch('services.url_scan_storage.enqueue_url_scan') as thread:

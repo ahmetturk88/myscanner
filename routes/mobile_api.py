@@ -31,11 +31,12 @@ TOOLS = {
     # website's evidence job; the older async_scan_site saved a report with no summary, so the app
     # showed no green, yellow or red verdict for websites.
     'url': 'api_url_analyze', 'site': 'api_site_scan', 'file': 'api_scan_file',
-    'email': 'api_check_email', 'password': 'api_check_password', 'ip': 'api_check_ip',
+    'email': 'api_check_email', 'ip': 'api_check_ip',
     'domain': 'api_domain_lookup', 'subdomain': 'api_subdomain_finder', 'ssl': 'api_ssl_checker',
     'message': 'api_check_message', 'message-feedback': 'api_message_feedback',
     'message-finish': 'api_message_finish', 'qr-image': 'api_qr_image', 'qr-payload': 'api_qr_payload',
-    # Since app 0.9.0 the password is checked on the phone; only the results come here.
+    # Since app 0.9.0 the password is checked on the phone; only the results come here (the old 'password'
+    # tool, which sent the password itself, is gone: every app must be build 20 or newer).
     'password-summary': 'api_password_summary',
 }
 

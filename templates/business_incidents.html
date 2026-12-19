@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ t.title }} · MyScanner{% endblock %}
+{% block head_extra %}
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="{{ url_for('static', filename='pages.css', v='20261215-1') }}">
+<script src="{{ url_for('static', filename='pages.js', v='20261031-1') }}" defer></script>
+{% include '_business_incident_style.html' %}
+{% endblock %}
+
+{% macro incident_rows(rows, empty) %}
+  {% if rows %}
+  <ul class="bi-list">
+    {% for row in rows %}
+    <li><a href="{{ url_for('business.incident', incident_id=row.id) }}">
+      <span class="bi-target" dir="ltr">{{ social_link(row.platform, row.target) if row.kind == 'social' else row.target }}</span>
+      <span class="bi-meta">{{ t.kinds.get(row.kind, row.kind) }}{% if row.kind == 'social' %} · {{ t.platforms.get(row.platform, row.platform) }}{% endif %}</span>
+      <span class="bi-meta">{{ t.opened_on.format(date=row.created_at.strftime('%d.%m.%Y')) }}</span>
+      {% if row.status == 'open' %}<span class="bi-meta">{{ t.step_of.format(n=step_number(row)) }}</span>{% endif %}
+      <span class="bi-tag {{ row.status }}">{{ t.statuses.get(row.status, row.status) }}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="bi-meta">{{ empty }}</p>{% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="pg">
+  <div class="pg-aurora" aria-hidden="true"><div class="pg-grid"></div></div>
+  <div class="bi">
+    <header class="bi-head pg-reveal">
+      <a class="bi-back" href="{{ url_for('business.panel') }}">{{ t.back }}</a><br>
+      <span class="pg-eyebrow"><span class="pg-live"></span>{{ t.eyebrow }} · {{ workspace.name }}</span>
+      <h1 style="font-size:clamp(32px,4.4vw,52px);margin-top:18px">{{ t.heading }}</h1>
+      <p>{{ t.lead }}</p>
+    </header>
+
+    {% if notice %}
+      {% set failed = notice.startswith('error:') %}
+      <p class="bi-notice{{ ' error' if failed }}" role="{{ 'alert' if failed else 'status' }}">{{ t.errors.get(notice[6:], t.errors.bad_kind) if failed else t.notices.get(notice, '') }}</p>
+    {% endif %}
+    {% if role == 'member' %}<p class="bi-notice" role="note">{{ t.member_note }}</p>{% endif %}
+
+    {% if role == 'owner' %}
+    <section class="pg-card glow pg-reveal" id="add">
+      <h3>{{ t.add_title }}</h3>
+      {% if not ready %}<p class="bi-meta">{{ t.need_domain }}</p>{% else %}
+      <form class="bi-form" method="post" action="{{ url_for('business.incident_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="kind" value="site">
+        <strong>{{ t.add_site }}</strong>
+        <div class="bi-row"><input class="pg-input" type="text" name="value" required maxlength="500" dir="ltr" inputmode="url" autocomplete="off" placeholder="{{ t.site_placeholder }}" aria-label="{{ t.add_site }}"></div>
+        <p class="bi-meta">{{ t.site_help }}</p>
+        <div class="bi-row"><input class="pg-input" type="text" name="note" maxlength="500" placeholder="{{ t.note_placeholder }}" aria-label="{{ t.facts.note }}">
+        <button class="pg-btn primary" type="submit">{{ t.add_button }}</button></div>
+      </form>
+      <form class="bi-form" method="post" action="{{ url_for('business.incident_add') }}" style="margin-top:22px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="kind" value="social">
+        <strong>{{ t.add_social }}</strong>
+        <div class="bi-row">
+          <select class="pg-input" name="platform" aria-label="{{ t.platform_label }}">{% for key, label in t.platforms.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+          <input class="pg-input" type="text" name="value" required maxlength="200" dir="ltr" autocomplete="off" placeholder="{{ t.handle_placeholder }}" aria-label="{{ t.add_social }}">
+        </div>
+        <div class="bi-row"><input class="pg-input" type="text" name="note" maxlength="500" placeholder="{{ t.note_placeholder }}" aria-label="{{ t.facts.note }}">
+        <button class="pg-btn primary" type="submit">{{ t.add_button }}</button></div>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="pg-reveal" id="open">
+      <h2 style="font-size:clamp(22px,2.6vw,30px);margin-bottom:14px">{{ t.open_title }}</h2>
+      {{ incident_rows(open_rows, t.empty) }}
+    </section>
+    <section class="pg-reveal" id="closed">
+      <h2 style="font-size:clamp(22px,2.6vw,30px);margin-bottom:14px">{{ t.closed_title }}</h2>
+      {{ incident_rows(closed_rows, t.empty_closed) }}
+    </section>
+  </div>
+</div>
+{% endblock %}

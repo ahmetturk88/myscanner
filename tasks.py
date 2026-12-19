@@ -708,6 +708,57 @@ def business_lookalike_due():
     return {'watched': done}
 
 
+@celery.task(name='business_incident_evidence', soft_time_limit=150, time_limit=180)
+def business_incident_evidence(incident_id):
+    """MyScanner İşletme: the public facts and a picture of the page for one incident."""
+    from app import app
+    from extensions import db
+    from models import BusinessIncident
+    from services.business_incident import collect_evidence
+    with app.app_context():
+        incident = db.session.get(BusinessIncident, incident_id)
+        if incident is None:
+            return {'found': False}
+        try:
+            collect_evidence(incident)
+        except Exception:
+            db.session.rollback()
+            incident = db.session.get(BusinessIncident, incident_id)
+            if incident is not None:
+                incident.evidence_state = 'failed'
+                db.session.commit()
+            app.logger.exception('Incident evidence failed for #%s', incident_id)
+        return {'found': True}
+
+
+@celery.task(name='business_incident_due', soft_time_limit=1500, time_limit=1560)
+def business_incident_due():
+    """MyScanner İşletme: the daily follow-up of open incidents (and closed ones still watched)."""
+    from app import app
+    from extensions import db
+    from models import BusinessDomain
+    from services.business_alerts import send_instant
+    from services.business_incident import due, track
+    domains, done = set(), 0
+    with app.app_context():
+        for incident in due():
+            try:
+                if track(incident):
+                    domains.add(incident.domain_id)
+                done += 1
+            except Exception:
+                db.session.rollback()
+                app.logger.exception('Incident follow-up failed for #%s', incident.id)
+        for domain_id in domains:
+            domain = db.session.get(BusinessDomain, domain_id)
+            if domain is not None:
+                try:
+                    send_instant(domain)
+                except Exception:
+                    db.session.rollback()
+    return {'followed': done}
+
+
 @celery.task(name='business_uptime_due', soft_time_limit=200, time_limit=230, expires=280)
 def business_uptime_due():
     """MyScanner İşletme: is each verified site up? Every 5 minutes; alerts on outages and recoveries."""

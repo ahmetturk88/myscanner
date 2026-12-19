@@ -218,3 +218,39 @@ class BusinessBrandItem(db.Model):
     created_at   = db.Column(db.DateTime, nullable=False, default=_now)
     decided_at   = db.Column(db.DateTime, nullable=True)
     __table_args__ = (db.UniqueConstraint('workspace_id', 'kind', 'platform', 'value', name='uq_business_brand_item'),)
+
+
+class BusinessIncident(db.Model):
+    """An imitation the company follows until it is gone: a fake site or a fake social account.
+
+    The six steps: found (created_at), evidence (evidence_at), the company confirms it is fake (confirmed_at),
+    reported (reported_at), followed daily (checked_at, listed, gone_since), and closed after 7 days offline
+    (closed_at), then watched until watch_until in case it comes back. The company sends the reports itself.
+    """
+    __tablename__ = 'business_incident'
+
+    id             = db.Column(db.Integer, primary_key=True)
+    workspace_id   = db.Column(db.Integer, db.ForeignKey('business_workspace.id', ondelete='CASCADE'), nullable=False, index=True)
+    domain_id      = db.Column(db.Integer, db.ForeignKey('business_domain.id', ondelete='CASCADE'), nullable=False, index=True)
+    lookalike_id   = db.Column(db.Integer, db.ForeignKey('business_lookalike.id', ondelete='SET NULL'), nullable=True)
+    kind           = db.Column(db.String(8), nullable=False, default='site')    # site, social
+    target         = db.Column(db.String(253), nullable=False)                  # host name, or account handle
+    platform       = db.Column(db.String(12), nullable=False, default='')       # social platform
+    url            = db.Column(db.String(500), nullable=True)
+    note           = db.Column(db.String(500), nullable=True)
+    status         = db.Column(db.String(10), nullable=False, default='open')   # open, closed, dismissed
+    evidence       = db.Column(db.Text, nullable=True)                          # JSON of public facts
+    evidence_state = db.Column(db.String(8), nullable=True)                     # queued, done, failed
+    evidence_at    = db.Column(db.DateTime, nullable=True)
+    shot           = db.Column(db.String(32), nullable=True)                    # random name of the page picture
+    confirmed_at   = db.Column(db.DateTime, nullable=True)
+    reported_at    = db.Column(db.DateTime, nullable=True)
+    checked_at     = db.Column(db.DateTime, nullable=True)
+    live           = db.Column(db.Boolean, nullable=True)
+    listed         = db.Column(db.String(60), nullable=True)
+    gone_since     = db.Column(db.DateTime, nullable=True)
+    closed_at      = db.Column(db.DateTime, nullable=True)
+    watch_until    = db.Column(db.DateTime, nullable=True)
+    reopened_at    = db.Column(db.DateTime, nullable=True)
+    reopen_count   = db.Column(db.Integer, nullable=False, default=0)
+    created_at     = db.Column(db.DateTime, nullable=False, default=_now, index=True)

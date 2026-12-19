@@ -98,7 +98,8 @@ def panel():
                                team_limit=business.MEMBERS_PER_WORKSPACE, new_names=new_names, today=today.date(),
                                telegram_bot=bot_username(), telegram_chat=chat_for(current_user.id), counted=_counted(lang),
                                prefill=business.normalize_website(request.args.get('domain', '')[:253]) or '',
-                               brand_link=_brand_text()[1]['open'])
+                               brand_link=_brand_text()[1]['open'], incident_link=_incident_text()[1]['open'],
+                               incident_button=_incident_text()[1]['look_button'])
     return response, 200, {'Cache-Control': 'private, no-store'}
 
 
@@ -605,6 +606,208 @@ def brand_remove(item_id):
     if not business_brand.remove(workspace, item_id):
         abort(404)
     return _brand_back('removed')
+
+
+INCIDENT_NOTICE = 'incident_notice'
+
+
+def _incident_text():
+    from services import business_incident_page
+    lang = current_language()
+    lang = lang if lang in business_incident_page.CONTENT else 'en'
+    return lang, business_incident_page.CONTENT[lang]
+
+
+def _incident_back(notice, incident_id=None):
+    session[INCIDENT_NOTICE] = notice
+    if incident_id:
+        return redirect(url_for('business.incident', incident_id=incident_id))
+    return redirect(url_for('business.incidents'))
+
+
+def _queue_evidence(incident):
+    """Start collecting evidence in the worker. False when the queue is down (the row says 'failed' then)."""
+    from extensions import db
+    try:
+        from tasks import business_incident_evidence
+        business_incident_evidence.apply_async(args=[incident.id])
+        incident.evidence_state = 'queued'
+        db.session.commit()
+        return True
+    except Exception:
+        db.session.rollback()
+        incident.evidence_state = 'failed'
+        db.session.commit()
+        return False
+
+
+@business_bp.route('/isletme/panel/olaylar')
+@login_required
+def incidents():
+    from services import business_brand, business_incident
+    lang, text = _incident_text()
+    workspace, role, blocked = _access()
+    if blocked:
+        return blocked
+    open_rows, closed_rows = business_incident.listing(workspace.id)
+    response = render_template('business_incidents.html', t=text, lang=lang, workspace=workspace, role=role,
+                               open_rows=open_rows, closed_rows=closed_rows[:50], notice=session.pop(INCIDENT_NOTICE, None),
+                               ready=business_incident._primary(workspace.id) is not None,
+                               step_number=business_incident.step_number, social_link=business_brand.social_link)
+    return response, 200, {'Cache-Control': 'private, no-store'}
+
+
+@business_bp.route('/isletme/panel/olaylar', methods=['POST'])
+@login_required
+def incident_add():
+    from services import business_incident
+    from services.auth_rate_limit import AuthRateLimited, consume_limit
+    workspace, _, blocked = _access(owner_only=True)
+    if blocked:
+        return blocked
+    kind = request.form.get('kind', '')
+    try:
+        consume_limit('business-incident-add', str(current_user.id), 30, 86400)
+        if kind == 'site':
+            row = business_incident.open_site(workspace, request.form.get('value', ''), request.form.get('note', ''))
+        elif kind == 'social':
+            row = business_incident.open_social(workspace, request.form.get('platform', '')[:12],
+                                                request.form.get('value', ''), request.form.get('note', ''))
+        else:
+            return _incident_back('error:bad_kind')
+    except AuthRateLimited:
+        return _incident_back('error:rate_limited')
+    except business_incident.IncidentError as error:
+        return _incident_back('error:' + str(error))
+    if row.kind == 'site' and row.evidence_at is None and row.evidence_state == 'queued':
+        _queue_evidence(row)
+        return _incident_back('opened', row.id)
+    return _incident_back('opened_social' if row.kind == 'social' else 'exists', row.id)
+
+
+@business_bp.route('/isletme/panel/lookalikes/<int:lookalike_id>/olay', methods=['POST'])
+@login_required
+def lookalike_incident(lookalike_id):
+    from services import business_incident
+    from services.auth_rate_limit import AuthRateLimited, consume_limit
+    workspace, _, blocked = _access(owner_only=True)
+    if blocked:
+        return blocked
+    lookalike = _workspace_lookalike(workspace, lookalike_id)
+    if lookalike is None:
+        abort(404)
+    try:
+        consume_limit('business-incident-add', str(current_user.id), 30, 86400)
+        row = business_incident.open_from_lookalike(workspace, lookalike)
+    except AuthRateLimited:
+        return _incident_back('error:rate_limited')
+    except business_incident.IncidentError as error:
+        return _incident_back('error:' + str(error))
+    if row.evidence_at is None and row.evidence_state == 'queued':
+        _queue_evidence(row)
+        return _incident_back('opened', row.id)
+    return _incident_back('exists', row.id)
+
+
+def _incident_or_404(workspace, incident_id):
+    from services import business_incident
+    row = business_incident.incident_for(workspace, incident_id)
+    if row is None:
+        abort(404)
+    return row
+
+
+@business_bp.route('/isletme/panel/olaylar/<int:incident_id>')
+@login_required
+def incident(incident_id):
+    from extensions import db
+    from models import BusinessDomain, User
+    from services import business_brand, business_incident
+    lang, text = _incident_text()
+    workspace, role, blocked = _access()
+    if blocked:
+        return blocked
+    row = _incident_or_404(workspace, incident_id)
+    domain = db.session.get(BusinessDomain, row.domain_id)
+    owner = db.session.get(User, workspace.owner_id)
+    email = getattr(owner, 'email', '')
+    items, social = [], None
+    if row.kind == 'site' and row.evidence_at is not None:
+        items = business_incident.reports(row, domain.domain, workspace.name, email, lang)
+    elif row.kind == 'social':
+        social = business_incident.social_report(row, domain.domain, workspace.name, lang)
+    page = render_template('business_incident.html', t=text, lang=lang, workspace=workspace, role=role, row=row,
+                           domain=domain, facts=business_incident.evidence_of(row), steps=business_incident.steps(row),
+                           items=items, social=social, notice=session.pop(INCIDENT_NOTICE, None),
+                           can_refresh=business_incident.can_refresh(row), social_link=business_brand.social_link)
+    return page, 200, {'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer'}
+
+
+@business_bp.route('/isletme/panel/olaylar/<int:incident_id>/<action>', methods=['POST'])
+@login_required
+def incident_action(incident_id, action):
+    from services import business_incident
+    from services.auth_rate_limit import AuthRateLimited, consume_limit
+    if action not in ('kanit', 'onayla', 'bildirildi', 'kaldirildi', 'yanlis'):
+        abort(404)
+    workspace, _, blocked = _access(owner_only=True)
+    if blocked:
+        return blocked
+    row = _incident_or_404(workspace, incident_id)
+    if action == 'kanit':
+        if not business_incident.can_refresh(row):
+            return _incident_back('error:rate_limited', row.id)
+        try:
+            consume_limit('business-incident-evidence', str(current_user.id), 10, 3600)
+        except AuthRateLimited:
+            return _incident_back('error:rate_limited', row.id)
+        return _incident_back('refreshing' if _queue_evidence(row) else 'error:busy', row.id)
+    if row.status != 'open':
+        abort(409)
+    if action == 'onayla':
+        business_incident.confirm(row)
+        return _incident_back('confirmed', row.id)
+    if action == 'bildirildi':
+        business_incident.mark_reported(row)
+        return _incident_back('reported', row.id)
+    if action == 'kaldirildi':
+        business_incident.close_removed(row)
+        return _incident_back('closed', row.id)
+    business_incident.dismiss(row)
+    return _incident_back('dismissed', row.id)
+
+
+@business_bp.route('/isletme/panel/olaylar/<int:incident_id>/ekran.jpg')
+@login_required
+def incident_shot(incident_id):
+    from flask import send_file
+    from services import business_incident
+    workspace, _, blocked = _access()
+    if blocked:
+        return blocked
+    row = _incident_or_404(workspace, incident_id)
+    path = business_incident.shot_path(workspace.id, row.shot) if row.shot else None
+    if path is None or not path.is_file():
+        abort(404)
+    response = send_file(path, mimetype='image/jpeg', max_age=0)
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@business_bp.route('/isletme/panel/olaylar/<int:incident_id>/pdf')
+@login_required
+def incident_pdf(incident_id):
+    from flask import send_file
+    from services.business_incident_report import generate
+    lang, _ = _incident_text()
+    workspace, _, blocked = _access()
+    if blocked:
+        return blocked
+    row = _incident_or_404(workspace, incident_id)
+    response = send_file(generate(row, workspace.name, lang), mimetype='application/pdf', as_attachment=True,
+                         download_name=f'myscanner-incident-{row.id}.pdf')
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
 
 
 @business_bp.route('/admin/business-brands')

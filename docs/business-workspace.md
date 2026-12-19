@@ -50,6 +50,27 @@ owner; teammates can read them but not change them.
 Numbers and accounts are kept for the customer check page (`services.business_brand.official`). Deleting the
 account deletes the fingerprint.
 
+## Incident center
+
+`/isletme/panel/olaylar` follows one imitation at a time until it is gone: a fake website (opened from the
+look-alike list with "Olay aç", or any address the owner pastes) or a fake social account. Six steps:
+
+1. **Found.** Needs a verified domain; the company's own and official domains and accounts are refused; up to 30
+   open incidents.
+2. **Evidence.** A worker task (`business_incident_evidence`) reads DNS, registration, the registrar's and the
+   host's abuse contacts (RDAP), the threat lists and the page title, and keeps a picture of the page taken by the
+   isolated preview browser (url.vet; an adult page's picture is dropped). Pictures live in
+   `SCREENSHOT_DIR/incidents/`, outside the 30-day preview clean-up, and are served only to the workspace.
+   Social accounts are never fetched: the owner's link is the evidence.
+3. **Confirmed.** The owner confirms it is fake before the reports are shown (or closes it as a false alarm).
+4. **Reported.** The look-alike takedown texts (registrar, host, Cloudflare, USOM, Google), or for an account the
+   platform's in-app report steps and a description. The owner sends them; we never send in their name.
+5. **Followed.** `business_incident_due` (hourly, each incident about daily): resolves and answers? which lists?
+6. **Closed** after 7 days offline, then watched for 30 days; if it answers again the incident reopens with an
+   instant alert (`incident_returned`). Accounts are closed by the owner.
+
+Each incident has an evidence file (PDF, TR/EN). Deleting the account deletes incidents and pictures.
+
 ## Next stages
 2. Monitoring engine (scheduled SSL/domain expiry, blocklists, DNS/SPF/DMARC changes, weekly site posture).
 3. Alerts (email, severity, dedupe, digest). 4. Look-alike / impersonation watch. 5. Monthly PDF, team members (all done, see below).

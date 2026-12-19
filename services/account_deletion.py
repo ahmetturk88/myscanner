@@ -48,12 +48,15 @@ def _delete_business_data(user_id, email):
 
     The database cascades these too; deleting them here keeps the result the same on every database.
     """
-    from models import (BusinessBrandItem, BusinessChat, BusinessDomain, BusinessEvent, BusinessFreeCheck, BusinessLead, BusinessLookalike,
+    from models import (BusinessBrandItem, BusinessChat, BusinessIncident, BusinessDomain, BusinessEvent, BusinessFreeCheck, BusinessLead, BusinessLookalike,
                         BusinessMember, BusinessSnapshot, BusinessUptimeDay, BusinessWorkspace)
     workspaces = [row.id for row in BusinessWorkspace.query.filter_by(owner_id=user_id).with_entities(BusinessWorkspace.id)]
     if workspaces:
         domains = [row.id for row in BusinessDomain.query.filter(BusinessDomain.workspace_id.in_(workspaces))
                    .with_entities(BusinessDomain.id)]
+        BusinessIncident.query.filter(BusinessIncident.workspace_id.in_(workspaces)).delete(synchronize_session=False)
+        from services.business_incident import remove_shots
+        remove_shots(workspaces)
         if domains:
             for model in (BusinessEvent, BusinessLookalike, BusinessUptimeDay, BusinessSnapshot):
                 model.query.filter(model.domain_id.in_(domains)).delete(synchronize_session=False)

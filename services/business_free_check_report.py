@@ -34,7 +34,7 @@ def generate(row, lang='tr'):
            'url': row.domain, 'scanned': f'{when:%d.%m.%Y %H:%M} UTC', 'report_id': report_id, 'username': 'MyScanner'}
     st = get_styles()
     story = [SectionHeader(1, text['result_title'].upper(), row.domain), Spacer(1, 12),
-             StatCards([(text['pdf_cards'][item['key']], item['label'] if item['state'] != 'na' else '—', '',
+             StatCards([(text['pdf_cards'][item['key']], text['pdf_card_states'].get(item['state'], '—'), '',
                          states.get(item['state'], COLORS['muted'])) for item in shown]),
              Spacer(1, 16),
              Paragraph(esc(free.summary(results, text)), st['body']), Spacer(1, 12)]

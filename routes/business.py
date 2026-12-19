@@ -97,7 +97,8 @@ def panel():
                                team=business.members(workspace), owner_email=getattr(owner, 'email', ''),
                                team_limit=business.MEMBERS_PER_WORKSPACE, new_names=new_names, today=today.date(),
                                telegram_bot=bot_username(), telegram_chat=chat_for(current_user.id), counted=_counted(lang),
-                               prefill=business.normalize_website(request.args.get('domain', '')[:253]) or '')
+                               prefill=business.normalize_website(request.args.get('domain', '')[:253]) or '',
+                               brand_link=_brand_text()[1]['open'])
     return response, 200, {'Cache-Control': 'private, no-store'}
 
 
@@ -545,6 +546,99 @@ def free_pdf(token):
     return response
 
 
+BRAND_NOTICE = 'brand_notice'
+
+
+def _brand_text():
+    from services import business_brand_page
+    lang = current_language()
+    lang = lang if lang in business_brand_page.CONTENT else 'en'
+    return lang, business_brand_page.CONTENT[lang]
+
+
+@business_bp.route('/isletme/panel/marka')
+@login_required
+def brand():
+    from services import business_brand
+    lang, text = _brand_text()
+    workspace, role, blocked = _access()
+    if blocked:
+        return blocked
+    response = render_template('business_brand.html', t=text, lang=lang, workspace=workspace, role=role,
+                               items=business_brand.items(workspace.id), notice=session.pop(BRAND_NOTICE, None),
+                               per_kind=business_brand.PER_KIND, social_link=business_brand.social_link)
+    return response, 200, {'Cache-Control': 'private, no-store'}
+
+
+def _brand_back(notice, kind=None):
+    session[BRAND_NOTICE] = notice
+    return redirect(url_for('business.brand') + (f'#{kind}' if kind else ''))
+
+
+@business_bp.route('/isletme/panel/marka', methods=['POST'])
+@login_required
+def brand_add():
+    from services import business_brand
+    from services.auth_rate_limit import AuthRateLimited, consume_limit
+    workspace, _, blocked = _access(owner_only=True)
+    if blocked:
+        return blocked
+    kind = request.form.get('kind', '')
+    kind = kind if kind in business_brand.KINDS else None
+    try:
+        consume_limit('business-brand-add', str(current_user.id), 60, 3600)
+        business_brand.add(workspace, kind, request.form.get('value', ''), request.form.get('platform', '')[:12])
+    except AuthRateLimited:
+        return _brand_back('error:rate_limited', kind)
+    except business_brand.BrandError as error:
+        return _brand_back('error:' + str(error), kind)
+    return _brand_back('added_name' if kind == 'name' else 'added', kind)
+
+
+@business_bp.route('/isletme/panel/marka/<int:item_id>/remove', methods=['POST'])
+@login_required
+def brand_remove(item_id):
+    from services import business_brand
+    workspace, _, blocked = _access(owner_only=True)
+    if blocked:
+        return blocked
+    if not business_brand.remove(workspace, item_id):
+        abort(404)
+    return _brand_back('removed')
+
+
+@business_bp.route('/admin/business-brands')
+@login_required
+def admin_brands():
+    if not current_user.is_admin:
+        abort(404)
+    from models import BusinessDomain, BusinessWorkspace
+    from services import business_brand
+    pending = business_brand.pending_names()
+    decided = business_brand.recent_decisions()
+    ids = {row.workspace_id for row in pending + decided}
+    workspaces = {w.id: w for w in BusinessWorkspace.query.filter(BusinessWorkspace.id.in_(ids))} if ids else {}
+    domains = {}
+    for row in BusinessDomain.query.filter(BusinessDomain.workspace_id.in_(ids)).all() if ids else []:
+        domains.setdefault(row.workspace_id, []).append(row)
+    response = render_template('admin_business_brands.html', pending=pending, decided=decided, workspaces=workspaces,
+                               domains=domains)
+    return response, 200, {'Cache-Control': 'private, no-store'}
+
+
+@business_bp.route('/admin/business-brands/<int:item_id>/<decision>', methods=['POST'])
+@login_required
+def admin_brand_decide(item_id, decision):
+    if not current_user.is_admin:
+        abort(404)
+    if decision not in ('approve', 'reject'):
+        abort(404)
+    from services import business_brand
+    if business_brand.decide(item_id, decision == 'approve') is None:
+        abort(404)
+    return redirect(url_for('business.admin_brands'))
+
+
 @business_bp.route('/admin/business-leads')
 @login_required
 def admin_leads():
@@ -552,8 +646,9 @@ def admin_leads():
         abort(404)
     lang, text = _text()
     from services.business_free_check import stats as free_stats
+    from services.business_brand import pending_names
     return render_template('admin_business_leads.html', stats=business.lead_stats(), sectors=text['sectors'],
-                           free=free_stats())
+                           free=free_stats(), brands_waiting=len(pending_names()))
 
 
 def _counted(lang):

@@ -32,6 +32,24 @@ A lead holds the email, optional website, business type, language and visit sour
 policy gets a website-only section for this before the pilot invites anyone (deliberately not changed
 while the Play production review is open).
 
+## Brand fingerprint
+
+`/isletme/panel/marka` holds four kinds of facts about the company (up to 10 of each), entered by the workspace
+owner; teammates can read them but not change them.
+
+- **Brand names** and their spellings. Each becomes a look-alike label (`Mağazam Home` → `magazamhome`). The daily
+  look-alike watch of the workspace's first verified domain also checks every approved name (the name under
+  other endings, its typos, name + scam word) and searches certificates for it; the public domain tool's early
+  warning matches them too. A new name stays `pending` until an administrator approves it at
+  `/admin/business-brands`, because an approved name shows the owner the look-alike names of that brand.
+- **Other official domains.** A look-alike name that matches one is recorded as the owner's (`mine`) and raises
+  no alert; listing one also claims an open record of that name.
+- **Customer-service numbers** (phone or WhatsApp), normalized to `+90…` (Turkish `444` numbers kept as written).
+- **Official social accounts** (Instagram, Facebook, TikTok, X, YouTube, LinkedIn, Telegram), stored as handles.
+
+Numbers and accounts are kept for the customer check page (`services.business_brand.official`). Deleting the
+account deletes the fingerprint.
+
 ## Next stages
 2. Monitoring engine (scheduled SSL/domain expiry, blocklists, DNS/SPF/DMARC changes, weekly site posture).
 3. Alerts (email, severity, dedupe, digest). 4. Look-alike / impersonation watch. 5. Monthly PDF, team members (all done, see below).

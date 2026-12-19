@@ -197,3 +197,24 @@ class BusinessFreeCheck(db.Model):
     reused      = db.Column(db.Boolean, nullable=False, default=False)       # answered from a check of the last day
     created_at  = db.Column(db.DateTime, nullable=False, default=_now, index=True)
     finished_at = db.Column(db.DateTime, nullable=True)
+
+
+class BusinessBrandItem(db.Model):
+    """One fact of a company's brand fingerprint: a brand name, another official domain, a customer-service
+    phone number or an official social account.
+
+    Brand names widen the look-alike watch, so a new one waits for an administrator ('pending') before it is
+    used: otherwise anyone could watch another company's brand. The other facts are used at once.
+    """
+    __tablename__ = 'business_brand_item'
+
+    id           = db.Column(db.Integer, primary_key=True)
+    workspace_id = db.Column(db.Integer, db.ForeignKey('business_workspace.id', ondelete='CASCADE'), nullable=False, index=True)
+    kind         = db.Column(db.String(8), nullable=False)                  # name, domain, phone, social
+    platform     = db.Column(db.String(12), nullable=False, default='')     # social: instagram…; phone: phone, whatsapp
+    value        = db.Column(db.String(80), nullable=False)                 # normalized (a name's look-alike label)
+    display      = db.Column(db.String(40), nullable=True)                  # a name as the owner wrote it
+    status       = db.Column(db.String(10), nullable=False, default='approved')  # approved, pending, rejected
+    created_at   = db.Column(db.DateTime, nullable=False, default=_now)
+    decided_at   = db.Column(db.DateTime, nullable=True)
+    __table_args__ = (db.UniqueConstraint('workspace_id', 'kind', 'platform', 'value', name='uq_business_brand_item'),)

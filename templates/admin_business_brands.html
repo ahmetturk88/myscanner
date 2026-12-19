@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Brand names to review{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div style="max-width:900px;margin:40px auto;padding:0 16px">
+  <h1>MyScanner İşletme · brand names</h1>
+  <p style="opacity:.8">Approve a name only when it clearly belongs to the workspace's verified domain (same brand, or a known spelling of it). An approved name widens the look-alike watch, and the owner sees the look-alike names it finds.</p>
+  <h2>Waiting ({{ pending|length }})</h2>
+  <table style="width:100%;border-collapse:collapse">
+    <thead><tr><th style="text-align:left">Name (label)</th><th style="text-align:left">Workspace</th><th style="text-align:left">Domains</th><th></th></tr></thead>
+    <tbody>
+    {% for row in pending %}{% set ws = workspaces.get(row.workspace_id) %}
+    <tr style="border-top:1px solid rgba(145,188,220,.2)">
+      <td>{{ row.display }} <code>{{ row.value }}</code></td>
+      <td>{{ ws.name if ws else '—' }}</td>
+      <td>{% for d in domains.get(row.workspace_id, []) %}<code>{{ d.domain }}</code> {{ '✓ verified' if d.verified_at else '(not verified)' }}<br>{% else %}—{% endfor %}</td>
+      <td style="white-space:nowrap">
+        <form method="post" action="{{ url_for('business.admin_brand_decide', item_id=row.id, decision='approve') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Approve</button></form>
+        <form method="post" action="{{ url_for('business.admin_brand_decide', item_id=row.id, decision='reject') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Reject</button></form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="4">Nothing to review.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <h2 style="margin-top:30px">Recent decisions</h2>
+  <ul>{% for row in decided %}{% set ws = workspaces.get(row.workspace_id) %}<li><code>{{ row.value }}</code> · {{ ws.name if ws else '—' }} · {{ row.status }} · {{ row.decided_at.strftime('%Y-%m-%d %H:%M') }}</li>{% else %}<li>None yet.</li>{% endfor %}</ul>
+</div>
+{% endblock %}

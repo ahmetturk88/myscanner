@@ -17,6 +17,7 @@ import { setReminders } from '@/lib/reminders';
 import { type Language, updateSettings, useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/lib/theme';
 import { applyDirection, directionPending, track } from '@/lib/direction';
+import { settleDirection } from '@/lib/settle-direction';
 
 const languages = (): { code: Language; name: string; native: string; ready: boolean }[] => [
   { code: 'en', name: t('English'), native: 'English', ready: true },
@@ -24,11 +25,12 @@ const languages = (): { code: Language; name: string; native: string; ready: boo
   { code: 'ar', name: t('Arabic'), native: 'العربية', ready: true },
 ];
 
-/** Switch the language. The app redraws from its first screen, so come back here. */
+/** Switch the language. The app redraws from its first screen, so come back here; a new reading direction restarts it. */
 function choose(code: Language) {
-  updateSettings({ language: code });
+  const saved = updateSettings({ language: code });
   applyDirection(code);
   setTimeout(() => router.navigate('/settings'), 0);
+  saved.then(() => settleDirection(code)).catch(() => {});
 }
 
 // No entrance animations here: a short, static list opens fastest while the screen slides in.

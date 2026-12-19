@@ -81,10 +81,11 @@ export function getSettings() {
   return current;
 }
 
+/** Change preferences at once; the returned promise ends when they are saved on the device. */
 export function updateSettings(change: Partial<Settings>) {
   current = { ...current, ...change };
   listeners.forEach((l) => l());
-  store.set(JSON.stringify(current)).catch(() => {});
+  return store.set(JSON.stringify(current)).catch(() => {});
 }
 
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };

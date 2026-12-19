@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ t.title }} · MyScanner{% endblock %}
+{% block head_extra %}
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="{{ url_for('static', filename='pages.css', v='20261219-1') }}">
+<script src="{{ url_for('static', filename='pages.js', v='20261031-1') }}" defer></script>
+{% include '_business_incident_style.html' %}
+{% endblock %}
+
+{% macro yes_no(value) %}{{ t.yes if value else t.no }}{% endmacro %}
+
+{% block content %}
+{% set shown = social_link(row.platform, row.target) if row.kind == 'social' else row.target %}
+{% set owner = role == 'owner' %}
+<div class="pg">
+  <div class="pg-aurora" aria-hidden="true"><div class="pg-grid"></div></div>
+  <div class="bi">
+    <header class="bi-head">
+      <a class="bi-back" href="{{ url_for('business.incidents') }}">{{ t.list_back }}</a><br>
+      <span class="pg-eyebrow"><span class="pg-live"></span>{{ t.eyebrow }} · {{ domain.domain }}</span>
+      <h1 style="font-size:clamp(26px,3.6vw,42px);margin-top:16px;overflow-wrap:anywhere" dir="ltr">{{ shown }}</h1>
+      <p class="bi-meta">{{ t.kinds.get(row.kind, row.kind) }}{% if row.kind == 'social' %} · {{ t.platforms.get(row.platform, row.platform) }}{% endif %} · {{ t.opened_on.format(date=row.created_at.strftime('%d.%m.%Y')) }} · <span class="bi-tag {{ row.status }}">{{ t.statuses.get(row.status, row.status) }}</span></p>
+      {% if row.reopen_count %}<p class="bi-notice error" role="note">{{ t.reopened.format(n=row.reopen_count) }}</p>{% endif %}
+      <ol class="bi-steps" aria-label="{{ t.title }}">
+        {% for key, done, now in steps %}<li class="{{ 'done' if done else 'now' if now }}"{% if now %} aria-current="step"{% endif %}><b>{{ loop.index }}</b>{{ t.steps[key] }}</li>{% endfor %}
+      </ol>
+    </header>
+
+    {% if notice %}
+      {% set failed = notice.startswith('error:') %}
+      <p class="bi-notice{{ ' error' if failed }}" role="{{ 'alert' if failed else 'status' }}">{{ t.errors.get(notice[6:], t.errors.bad_kind) if failed else t.notices.get(notice, '') }}</p>
+    {% endif %}
+    {% if role == 'member' %}<p class="bi-notice" role="note">{{ t.member_note }}</p>{% endif %}
+
+    <section class="pg-card glow" id="evidence">
+      <h3>{{ t.evidence_title }}</h3>
+      {% if row.kind == 'site' and row.evidence_at is none %}
+        <p class="bi-meta">{{ t.evidence_failed if row.evidence_state == 'failed' else t.evidence_wait }}</p>
+      {% endif %}
+      <dl class="bi-facts">
+        <dt>{{ t.facts.address if row.kind == 'site' else t.facts.account }}</dt><dd dir="ltr">{{ row.url or shown }}</dd>
+        {% if row.note %}<dt>{{ t.facts.note }}</dt><dd dir="auto">{{ row.note }}</dd>{% endif %}
+        {% if row.kind == 'site' and row.evidence_at %}
+        <dt>{{ t.facts.resolves }}</dt><dd>{{ yes_no(facts.resolves) }}</dd>
+        <dt>{{ t.facts.live }}</dt><dd>{{ yes_no(facts.live) }}</dd>
+        {% if facts.title %}<dt>{{ t.facts.title }}</dt><dd dir="auto">“{{ facts.title }}”</dd>{% endif %}
+        <dt>{{ t.facts.brand }}</dt><dd>{{ yes_no(facts.brand) }}</dd>
+        <dt>{{ t.facts.asks }}</dt><dd>{{ yes_no(facts.asks) }}</dd>
+        <dt>{{ t.facts.registered }}</dt><dd>{{ facts.registered or t.unknown }}</dd>
+        <dt>{{ t.facts.registrar }}</dt><dd>{{ facts.registrar or t.unknown }}</dd>
+        <dt>{{ t.facts.abuse_registrar }}</dt><dd>{{ facts.abuse_registrar or t.unknown }}</dd>
+        <dt>{{ t.facts.host }}</dt><dd>{{ facts.host_ip or t.unknown }}{% if facts.host_org %} · {{ facts.host_org }}{% endif %}</dd>
+        <dt>{{ t.facts.abuse_host }}</dt><dd>{{ facts.abuse_host or t.unknown }}</dd>
+        <dt>{{ t.facts.lists }}</dt><dd>{{ (row.listed or '').replace(',', ', ') or t.none }}</dd>
+        <dt>{{ t.facts.collected }}</dt><dd>{{ row.evidence_at.strftime('%d.%m.%Y %H:%M') }} UTC</dd>
+        {% endif %}
+      </dl>
+      {% if row.kind == 'site' and row.evidence_at %}
+        <h4 style="margin-top:18px">{{ t.shot_title }}</h4>
+        {% if row.shot %}<img class="bi-shot" src="{{ url_for('business.incident_shot', incident_id=row.id) }}" alt="{{ t.shot_alt }}" loading="lazy">
+        {% else %}<p class="bi-meta">{{ t.shot_none }}</p>{% endif %}
+      {% endif %}
+      <div class="bi-actions">
+        {% if owner and row.kind == 'site' %}
+        <form method="post" action="{{ url_for('business.incident_action', incident_id=row.id, action='kanit') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="pg-btn" type="submit" {{ 'disabled' if not can_refresh }}><span class="pg-ic ic-refresh"></span>{{ t.refresh }}</button></form>
+        {% endif %}
+        <a class="pg-btn" href="{{ url_for('business.incident_pdf', incident_id=row.id) }}"><span class="pg-ic ic-file"></span>{{ t.pdf }}</a>
+      </div>
+      {% if owner and row.kind == 'site' and not can_refresh %}<p class="bi-meta" style="margin-top:8px">{{ t.refresh_wait }}</p>{% endif %}
+    </section>
+
+    {% if row.status == 'open' %}
+    <section class="pg-card" id="confirm">
+      <h3>3 · {{ t.confirm_heading }}</h3>
+      {% if row.confirmed_at %}<p class="bi-listed">✓ {{ t.confirmed_on.format(date=row.confirmed_at.strftime('%d.%m.%Y')) }}</p>
+      {% else %}
+      <p>{{ t.confirm_text }}</p>
+      {% if owner %}<div class="bi-actions">
+        <form method="post" action="{{ url_for('business.incident_action', incident_id=row.id, action='onayla') }}" data-confirm="{{ t.confirm_q }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="pg-btn primary" type="submit">{{ t.confirm_button }}</button></form>
+        <form method="post" action="{{ url_for('business.incident_action', incident_id=row.id, action='yanlis') }}" data-confirm="{{ t.dismiss_q }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="pg-btn" type="submit">{{ t.dismiss_button }}</button></form>
+      </div>{% endif %}
+      {% endif %}
+    </section>
+
+    {% if row.confirmed_at %}
+    <section class="pg-card" id="report">
+      <h3>4 · {{ t.reports_title }}</h3>
+      {% if row.reported_at %}<p class="bi-listed">✓ {{ t.reported_on.format(date=row.reported_at.strftime('%d.%m.%Y')) }}</p>{% endif %}
+      {% if row.kind == 'social' and social %}
+        <p>{{ t.social_how }}</p>
+        <div class="bi-report">
+          <label class="bi-meta" for="bi-social-body">{{ t.social_text }}</label>
+          <input type="hidden" id="bi-social-subject" value="{{ social[0] }}">
+          <textarea class="pg-input" id="bi-social-body" readonly>{{ social[1] }}</textarea>
+          <div class="bi-row"><button type="button" class="pg-btn" data-copy-from="bi-social-body">{{ t.td_copy }}</button></div>
+        </div>
+      {% else %}
+        <p class="bi-meta">{{ t.td_lead }}</p>
+        <div style="display:grid;gap:14px;margin-top:12px">
+        {% for item in items %}
+          {% set target = t.td_targets[item.key] %}
+          <div class="bi-report">
+            <strong>{{ loop.index }}. {{ target[0] }}</strong>
+            <span class="bi-meta">{{ target[1] }}</span>
+            {% if item.listed %}<p class="bi-listed">✓ {{ t.td_already }}</p>{% else %}
+            {% if item.to %}<span dir="ltr">{{ item.to }}</span>{% endif %}
+            <div class="bi-row">
+              {% if item.mailto %}<a class="pg-btn primary" href="{{ item.mailto }}">{{ t.td_open_mail }}</a>{% endif %}
+              {% if item.link %}<a class="pg-btn primary" href="{{ item.link }}" target="_blank" rel="noopener noreferrer">{{ t.td_open_form }} ↗</a>{% endif %}
+              <button type="button" class="pg-btn" data-copy-from="bi-subject-{{ loop.index }}">{{ t.td_copy }}: {{ t.td_subject }}</button>
+              <button type="button" class="pg-btn" data-copy-from="bi-body-{{ loop.index }}">{{ t.td_copy }}: {{ t.td_body }}</button>
+            </div>
+            <input type="hidden" id="bi-subject-{{ loop.index }}" value="{{ item.subject }}">
+            <textarea class="pg-input" id="bi-body-{{ loop.index }}" readonly aria-label="{{ t.td_body }}">{{ item.body }}</textarea>
+            {% endif %}
+          </div>
+        {% endfor %}
+        </div>
+      {% endif %}
+      {% if owner and not row.reported_at %}<div class="bi-actions">
+        <form method="post" action="{{ url_for('business.incident_action', incident_id=row.id, action='bildirildi') }}" data-confirm="{{ t.mark_reported_q }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="pg-btn primary" type="submit">{{ t.mark_reported }}</button></form>
+      </div>{% endif %}
+    </section>
+    {% endif %}
+
+    <section class="pg-card" id="follow">
+      <h3>5 · {{ t.steps.followed }}</h3>
+      <p>{{ t.follow_site if row.kind == 'site' else t.follow_social }}</p>
+      {% if row.gone_since %}<p class="bi-listed">{{ t.gone_since.format(date=row.gone_since.strftime('%d.%m.%Y')) }}</p>{% endif %}
+      {% if row.checked_at %}<p class="bi-meta">{{ t.last_check.format(date=row.checked_at.strftime('%d.%m.%Y %H:%M')) }} UTC</p>{% endif %}
+      {% if owner and row.kind == 'social' %}<div class="bi-actions">
+        <form method="post" action="{{ url_for('business.incident_action', incident_id=row.id, action='kaldirildi') }}" data-confirm="{{ t.removed_q }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="pg-btn primary" type="submit">{{ t.removed_button }}</button></form>
+      </div>{% endif %}
+    </section>
+    {% elif row.status == 'closed' %}
+    <section class="pg-card" id="closed">
+      <h3>6 · {{ t.steps.closed }}</h3>
+      {% if row.watch_until %}<p>{{ t.watching.format(date=row.watch_until.strftime('%d.%m.%Y')) }}</p>{% else %}<p>{{ t.notices.closed }}</p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% include '_business_confirm.html' %}
+<script nonce="{{ csp_nonce }}">
+document.querySelectorAll('[data-copy-from]').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var source = document.getElementById(button.dataset.copyFrom);
+    var label = button.textContent;
+    navigator.clipboard.writeText(source.value).then(function () {
+      button.textContent = {{ t.copied | tojson }};
+      setTimeout(function () { button.textContent = label; }, 1600);
+    });
+  });
+});
+</script>
+{% endblock %}

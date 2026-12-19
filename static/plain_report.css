@@ -38,7 +38,7 @@
 .rp-tech>summary svg{flex-shrink:0;color:#93a7bf;transition:transform .2s}.rp-tech[open]>summary svg{transform:rotate(180deg)}
 .rp-tech>:not(summary){margin:0 20px 20px}
 @media(max-width:900px){.rp{grid-template-columns:1fr}.rp .rp-pair{grid-template-columns:1fr}}
-@media(max-width:600px){.rp .rp-hero{flex-direction:column;align-items:center;text-align:center;padding:26px 18px 22px}.rp .rp-url{text-align:left}.rp .rp-btn{flex-basis:100%}.rp-tech>:not(summary){margin:0 12px 12px}}
+@media(max-width:600px){.rp .rp-hero{flex-direction:column;align-items:center;text-align:center;padding:26px 18px 22px}.rp .rp-url{text-align:start}.rp .rp-btn{flex-basis:100%}.rp-tech>:not(summary){margin:0 12px 12px}}
 @media(prefers-reduced-motion:reduce){.rp-tech>summary svg{transition:none}}
 .rp .rp-btn:focus-visible,.rp-tech>summary:focus-visible{outline:2px solid #7bd1ff;outline-offset:3px}
 .rp .rp-next strong{display:block;font-size:16px;line-height:1.35}.rp .rp-next p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:#a9bbd2}
@@ -81,7 +81,7 @@
 .share-link-url{width:100%;box-sizing:border-box;margin:0 0 14px;padding:10px 12px;border:1px solid var(--border,#24304a);border-radius:10px;background:var(--bg,#07070f);color:var(--text,#e8eef7);font:14px ui-monospace,monospace}
 .share-link-status{min-height:1.4em;margin:12px 0 0!important}
 /* The checked address always reads left-to-right, also on an Arabic page. */
-.rp .rp-url{direction:ltr;unicode-bidi:isolate;text-align:left}
+.rp .rp-url{direction:ltr;unicode-bidi:isolate;text-align:start}
 
 .rp .rp-help{display:block;margin-top:16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(94,234,212,.4);background:rgba(94,234,212,.07);color:#ccfbf1;font-weight:700;text-decoration:none;line-height:1.5;overflow-wrap:anywhere}
 .rp .rp-help:hover{border-color:#5eead4}

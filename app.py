@@ -505,7 +505,7 @@ def login():
     return render_template('login.html')
 
 SITE_URL = os.getenv('BASE_URL', 'https://myscanners.com').rstrip('/')
-PUBLIC_PAGES = ('landing', 'about', 'scams', 'help_index', 'business.landing', 'pro', 'contact', 'privacy', 'terms', 'register', 'login')
+PUBLIC_PAGES = ('landing', 'about', 'scams', 'help_index', 'business.landing', 'business.free_check', 'pro', 'contact', 'privacy', 'terms', 'register', 'login')
 
 
 @app.context_processor

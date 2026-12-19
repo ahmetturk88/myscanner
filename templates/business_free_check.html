@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ t.title if view == 'form' else t.result_title ~ ' · ' ~ row.domain ~ ' · MyScanner' }}{% endblock %}
+{% block description %}{{ t.description }}{% endblock %}
+
+{% block head_extra %}
+{% if view != 'form' %}<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='pages.css', v='20261215-1') }}">
+<style>
+  .fc{max-width:980px;margin:0 auto}
+  .fc-head h1{font-size:clamp(30px,4.2vw,50px);margin:14px 0 12px}
+  .fc-head h1 em{font-style:normal;color:var(--cyan)}
+  .fc-domain{font:700 clamp(18px,2.6vw,26px) var(--mono);color:#e3f1ff;overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate}
+  .fc-form{display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:16px}
+  .fc-form input{direction:ltr}
+  .fc-note{margin:12px 0 0;font-size:14px;color:var(--dim)}
+  .fc-msg{margin:14px 0 0;padding:14px 16px;border-radius:12px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#fde68a}
+  .fc-msg.info{border-color:rgba(119,220,255,.3);background:rgba(119,220,255,.06);color:#d6f2ff}
+  .fc-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+  .fc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .fc-card h3{display:flex;gap:10px;align-items:center;font-size:18px;margin-bottom:10px}
+  .fc-card .pg-ic{color:var(--cyan)}
+  .fc-section{margin-top:56px}
+  .fc-section>h2{margin-bottom:18px}
+  .fc-score{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .fc-ring{--p:0;width:112px;height:112px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:conic-gradient(var(--fc-tone) calc(var(--p)*1%),rgba(145,188,220,.14) 0);position:relative}
+  .fc-ring:after{content:'';position:absolute;inset:10px;border-radius:50%;background:#0b1424}
+  .fc-ring span{position:relative;z-index:1;font:700 30px var(--sans);color:#e7f7ff}
+  .fc-safe{--fc-tone:#4ade80}.fc-caution{--fc-tone:#fbbf24}.fc-danger{--fc-tone:#fb7185}.fc-unknown{--fc-tone:#94a3b8}
+  .fc-row{display:grid;gap:8px;padding:18px 20px;border-radius:16px;border:1px solid var(--line);background:var(--panel)}
+  .fc-row header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .fc-row h3{font-size:18px;margin:0}
+  .fc-row p{margin:0;line-height:1.6;color:var(--soft)}
+  .fc-row.warn{border-color:rgba(251,191,36,.4)}.fc-row.bad{border-color:rgba(251,113,133,.5)}
+  .fc-tag{font:600 13px var(--mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+  .fc-tag.ok{color:#86efac;border-color:rgba(74,222,128,.4)}.fc-tag.warn{color:#fde68a;border-color:rgba(251,191,36,.45)}
+  .fc-tag.bad{color:#fecdd3;border-color:rgba(251,113,133,.5)}.fc-tag.na{color:var(--dim)}
+  .fc-rows{display:grid;gap:12px}
+  .fc-todo{display:grid;gap:10px;padding-inline-start:22px;margin:0}
+  .fc-todo li{line-height:1.6;color:var(--soft)}
+  .fc-recent{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  .fc-recent li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid var(--line)}
+  .fc-recent span{font:14px var(--mono);overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate}
+  .fc-spin{width:42px;height:42px;border-radius:50%;border:4px solid rgba(119,220,255,.2);border-top-color:var(--cyan);animation:fc-spin 1s linear infinite}
+  @keyframes fc-spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.fc-spin{animation:none}}
+  @media (max-width:700px){.fc-form{grid-template-columns:1fr}.fc-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg">
+  <div class="pg-aurora" aria-hidden="true"><div class="pg-grid"></div></div>
+  <div class="fc">
+{% if view == 'form' %}
+    <header class="fc-head pg-reveal">
+      <span class="pg-eyebrow"><span class="pg-live"></span>{{ t.eyebrow }}</span>
+      <h1>{{ t.heading | safe }}</h1>
+      <p class="pg-lead">{{ t.lead }}</p>
+    </header>
+
+    <section class="pg-card glow pg-reveal" id="check">
+      {% if not signed %}
+      <p>{{ t.login_needed }}</p>
+      <div class="fc-actions">
+        <a class="pg-btn primary" href="{{ url_for('login', next=url_for('business.free_check')) }}">{{ t.login }} <span aria-hidden="true">→</span></a>
+        <a class="pg-btn" href="{{ url_for('register') }}">{{ t.register }}</a>
+      </div>
+      {% elif not allowed %}
+      <p class="fc-msg" role="status">{{ t.verify_needed }}</p>
+      {% else %}
+      <form class="fc-form" method="post" action="{{ url_for('business.free_check') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="pg-field" style="margin:0"><label for="fc-domain">{{ t.input_label }}</label>
+          <input class="pg-input" type="text" name="domain" id="fc-domain" maxlength="253" required autocomplete="url" inputmode="url"
+                 placeholder="{{ t.placeholder }}" value="{{ value }}" dir="ltr"></div>
+        <button class="pg-btn primary" type="submit" style="align-self:end">{{ t.submit }} <span aria-hidden="true">→</span></button>
+      </form>
+      {% endif %}
+      {% if error %}<p class="fc-msg" role="alert">{{ t.verify_needed if error == 'verify' else t.errors.get(error, t.errors.unavailable) }}</p>{% endif %}
+      <p class="fc-note">{{ t.limits }}</p>
+    </section>
+
+    {% if recent %}
+    <section class="fc-section">
+      <h2>{{ t.recent_title }}</h2>
+      <ul class="fc-recent">{% for item in recent %}
+        <li><span>{{ item.domain }}</span><a class="pg-btn" href="{{ url_for('business.free_result', token=item.token) }}">{{ t.open }}</a></li>
+      {% endfor %}</ul>
+    </section>
+    {% endif %}
+
+    <section class="fc-section">
+      <h2>{{ t.what_title }}</h2>
+      <div class="fc-grid">
+        {% for name, detail in t.what %}
+        <article class="pg-card fc-card pg-reveal"><h3><span class="pg-ic {{ ['ic-eye','ic-mail','ic-shield','ic-calendar'][loop.index0] }}"></span>{{ name }}</h3><p>{{ detail }}</p></article>
+        {% endfor %}
+      </div>
+      <p class="fc-note">{{ t.honest }}</p>
+    </section>
+{% else %}
+    <header class="fc-head">
+      <span class="pg-eyebrow">{{ t.eyebrow }}</span>
+      <h1>{{ t.result_title }}</h1>
+      <p class="fc-domain">{{ row.domain }}</p>
+    </header>
+
+    {% if state in ('queued', 'running') %}
+    <section class="pg-card glow" id="fc-wait" data-status="{{ url_for('business.free_status', token=row.token) }}">
+      <div style="display:flex;gap:18px;align-items:center"><div class="fc-spin" aria-hidden="true"></div><h2 style="margin:0">{{ t.running_title }}</h2></div>
+      <p style="margin-top:14px" role="status">{{ t.running_text }}</p>
+    </section>
+    <script nonce="{{ csp_nonce }}">
+    (function () {
+      var box = document.getElementById('fc-wait');
+      var tries = 0;
+      function poll() {
+        tries += 1;
+        fetch(box.getAttribute('data-status'), {credentials: 'same-origin', cache: 'no-store'})
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && data.state !== 'queued' && data.state !== 'running') { window.location.reload(); return; }
+            if (tries < 120) setTimeout(poll, 4000);
+          })
+          .catch(function () { if (tries < 120) setTimeout(poll, 8000); });
+      }
+      setTimeout(poll, 4000);
+    })();
+    </script>
+    {% elif state == 'failed' %}
+    <section class="pg-card">
+      <h2>{{ t.failed_title }}</h2>
+      <p style="margin-top:10px">{{ t.failed_text }}</p>
+      <div class="fc-actions"><a class="pg-btn primary" href="{{ url_for('business.free_check', domain=row.domain) }}">{{ t.again }}</a></div>
+    </section>
+    {% else %}
+    <section class="pg-card glow">
+      <div class="fc-score fc-{{ tone }}">
+        <div class="fc-ring" style="--p:{{ score or 0 }}"><span>{{ score if score is not none else '—' }}</span></div>
+        <div>
+          <h2 style="margin:0 0 6px">{{ t.score }}</h2>
+          <p style="margin:0">{{ summary }}</p>
+          {% if score is none %}<p class="fc-note">{{ t.score_na }}</p>{% endif %}
+          <p class="fc-note">{{ t.checked_at }}: <span dir="ltr">{{ (row.finished_at or row.created_at).strftime('%d.%m.%Y %H:%M') }} UTC</span></p>
+        </div>
+      </div>
+      {% if row.reused %}<p class="fc-msg info">{{ t.reused }}</p>{% endif %}
+    </section>
+
+    <section class="fc-section fc-rows">
+      {% for item in rows %}
+      <article class="fc-row {{ item.state }}">
+        <header><h3>{{ item.name }}</h3><span class="fc-tag {{ item.state }}">{{ item.label }}</span></header>
+        {% for line in item.lines %}<p>{{ line }}</p>{% endfor %}
+      </article>
+      {% endfor %}
+    </section>
+
+    {% if todo %}
+    <section class="fc-section">
+      <h2>{{ t.todo_title }}</h2>
+      <ol class="fc-todo">{% for line in todo %}<li>{{ line }}</li>{% endfor %}</ol>
+    </section>
+    {% endif %}
+
+    <section class="fc-section pg-card glow">
+      <h2>{{ t.next_title }}</h2>
+      <p style="margin-top:10px">{{ t.next_text }}</p>
+      <div class="fc-actions">
+        <a class="pg-btn primary" href="{{ url_for('business.panel', domain=row.domain) }}">{{ t.next_panel }} <span aria-hidden="true">→</span></a>
+        <a class="pg-btn" href="{{ url_for('business.landing', src=help_source, website=row.domain) }}#notify">{{ t.next_help }}</a>
+      </div>
+      <div class="fc-actions">
+        <a class="pg-btn" href="{{ url_for('business.free_pdf', token=row.token) }}">{{ t.pdf }}</a>
+        <a class="pg-btn" href="{{ url_for('business.free_check') }}">{{ t.again }}</a>
+      </div>
+    </section>
+    <p class="fc-note">{{ t.honest }}</p>
+    {% endif %}
+{% endif %}
+  </div>
+</div>
+{% endblock %}

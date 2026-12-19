@@ -245,3 +245,21 @@ HTTPS on a fixed list: `/.env`, `/.git/config`, `/.git/HEAD`, `/backup.sql`, `/d
   alert even on the first run; `exposure_fixed` when it is gone. Workspace card and monthly PDF (first on the to-do list),
   each with a fix step.
 - Stays on 443 (the egress firewall is unchanged). Not a penetration test: no logins, nothing written.
+
+# Free check (`/isletme/ucretsiz-kontrol`)
+A first look at any company domain, for the conversations with companies in the first weeks: the person
+types a domain and, about a minute later, sees four checks and a short PDF.
+
+- **Who:** a signed-in account with a verified email. 3 checks a day per person (`business-free-check-day`)
+  and 300 a day in total (`business-free-check-all`); administrators are not counted. A domain checked by
+  anyone in the last 24 hours is answered from that result and costs nothing.
+- **What:** look-alike names (`services/business_lookalike.py`: the first 400 generated names in DNS plus
+  crt.sh, the home page of at most 12 registered ones, DNS of at most 20 to spot "might be yours"), SPF/DMARC,
+  the TLS certificate and the registration end date (`services/business_monitor.py` probes and readers).
+  A check that cannot run is "not checked", never "ok".
+- **Only counts:** anyone can type any domain, so the result never holds look-alike names; they are shown
+  only in the workspace after the DNS ownership proof. The page sends people there (`/isletme/panel?domain=`)
+  or to the setup-help form with `src=free-check`, which the admin leads page counts.
+- **Where:** `services/business_free_check.py` (checks, score, rows), `business_free_check_page.py` (TR/EN/AR
+  text), `business_free_check_report.py` (PDF, Turkish or English), the `business_free_check` Celery task on
+  the bulk queue, table `business_free_check` (migration `b3f9e1c7a5d2`; deleted with the account).

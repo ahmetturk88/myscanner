@@ -64,6 +64,7 @@
       <p class="pg-lead">{{ t.lead }}</p>
       <div class="pg-actions" style="display:flex;flex-wrap:wrap;gap:12px">
         <a class="pg-btn primary" href="{{ url_for('business.panel') }}">{{ t.cta_panel if panel else t.cta }} <span aria-hidden="true">→</span></a>
+        <a class="pg-btn" href="{{ url_for('business.free_check') }}">{{ free_link }}</a>
         <a class="pg-btn" href="#notify">{{ t.cta_help }}</a>
       </div>
       <div class="pg-hero-meta">{% for item in t.trust %}<span class="pg-pill"><span class="pg-ic ic-check"></span>{{ item }}</span>{% endfor %}</div>

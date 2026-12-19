@@ -34,16 +34,18 @@ DESKTOP = {'width': 1280, 'height': 900}
 
 # Pages anyone can open. The crawl adds every other page these link to.
 PUBLIC_PAGES = ['/', '/about', '/contact', '/pro', '/scams', '/isletme', '/privacy', '/terms', '/login', '/register',
-                '/forgot-password', '/site-scanner', '/ssl-checker', '/domain-lookup', '/subdomain-finder', '/ip-check',
+                '/forgot-password', '/isletme/ucretsiz-kontrol', '/site-scanner', '/ssl-checker', '/domain-lookup', '/subdomain-finder', '/ip-check',
                 '/email-check', '/file-scanner', '/qr-scanner', '/password-check', '/message-check', '/sandbox']
 # Pages behind the login.
 ACCOUNT_PAGES = ['/dashboard', '/dashboard-v2', '/profile', '/account/delete', '/isletme/panel', '/tip/dashboard',
                  '/vulnerability/']
 ADMIN_PAGES = ['/admin', '/admin/logs', '/admin/business-leads', '/admin/message-feedback', '/admin/page-memory',
                '/admin/pro-interest', '/admin/url-judge', '/admin/yara', '/admin/runtime-status']
-# Never opened by the crawl: they change state, leave the site, or are files rather than pages.
+OWNER_ONLY = '/isletme/ucretsiz-kontrol/'  # a free check result opens only for its owner (404 for the admin link check)
+# Never opened by the crawl: they change state, leave the site, are files rather than pages, or open only for the
+# person who made them (a free check result; the signed-in crawl opens that one itself).
 SKIP_PREFIXES = ('/logout', '/static/', '/api/', '/auth/', '/verify/', '/reset-password/', '/report/', '/reports/',
-                 '/isletme/panel/report.pdf', '/isletme/davet/', '/admin/logs/export', '/vulnerability/report/',
+                 '/isletme/panel/report.pdf', '/isletme/davet/', OWNER_ONLY, '/admin/logs/export', '/vulnerability/report/',
                  '/vulnerability/history', '/vulnerability/results/', '/vulnerability/stats', '/vulnerability/configs',
                  '/vulnerability/targets', '/vulnerability/scanners/', '/i18n/', '/health/', '/robots.txt', '/sitemap.xml')
 
@@ -310,7 +312,7 @@ def check_links(context, base, links, results):
     seen = set()
     for link in sorted(links):
         parts = urlsplit(link)
-        if not link.startswith(base) or parts.path.startswith(('/logout', '/auth/')):
+        if not link.startswith(base) or parts.path.startswith(('/logout', '/auth/', OWNER_ONLY)):
             continue
         target = parts.path + ('?' + parts.query if parts.query else '')
         if target in seen:
@@ -555,11 +557,15 @@ def run_local():
             context = browser.context(viewport)
             browser.crawl(context, more, name)
             context.close()
-        # 2. Signed-in pages.
+        # 2. Signed-in pages, with the result of one free check (example.com: no outside network, so "not checked").
+        free_result = None
         for name, viewport in (('phone', PHONE), ('desktop', DESKTOP)):
             context = browser.context(viewport)
             login(context, site.base, 'e2e-member@example.invalid', 'E2e-Member-1!', results)
-            browser.crawl(context, ACCOUNT_PAGES, name, ignore={'e2emember', 'e2e-member@example.invalid'})
+            if free_result is None:
+                free_result = start_free_check(context, site.base, results)
+            browser.crawl(context, ACCOUNT_PAGES + ([free_result] if free_result else []), name,
+                          ignore={'e2emember', 'e2e-member@example.invalid'})
             context.close()
         context = browser.context(DESKTOP)
         login(context, site.base, 'e2e-admin@example.invalid', 'E2e-Admin-1!', results)
@@ -582,6 +588,23 @@ def run_local():
     print(f'Emails kept (never sent): {len(site.mail)}')
     print('Outside addresses the site tried to reach (refused): ' + (', '.join(sorted(site.blocked)) or 'none'))
     return results.finish(started)
+
+
+def start_free_check(context, base, results):
+    """Start one İşletme free check and return the path of its result page (the job runs inside the request)."""
+    page = context.new_page()
+    page.goto(base + '/isletme/ucretsiz-kontrol?lang=en')
+    page.fill('input[name=domain]', 'https://www.example.com/')
+    page.locator('form:has(input[name=domain]) [type=submit]').click()
+    page.wait_for_load_state('load')
+    path = page.url[len(base):].split('?')[0]
+    done = '/isletme/ucretsiz-kontrol/' in path and page.locator('.fc-row').count() == 4
+    results.check('flow free-check', done, path)
+    if done:
+        pdf = context.request.get(base + path + '/pdf?lang=tr')
+        results.check('flow free-check-pdf', pdf.status == 200 and pdf.body()[:4] == b'%PDF', f'HTTP {pdf.status}')
+    page.close()
+    return path if done else None
 
 
 def login(context, base, email, password, results):

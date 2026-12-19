@@ -177,3 +177,23 @@ class BusinessLead(db.Model):
     lang       = db.Column(db.String(2), nullable=False, default='en')
     source     = db.Column(db.String(40), nullable=False, default='direct')
     user_id    = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'), nullable=True)
+
+
+class BusinessFreeCheck(db.Model):
+    """A free check a signed-in person started from /isletme/ucretsiz-kontrol.
+
+    The result holds counts and public facts only (never the look-alike names): the person has not proved
+    the domain is theirs. Opened by its random token, and only by the person who started it.
+    """
+    __tablename__ = 'business_free_check'
+
+    id          = db.Column(db.Integer, primary_key=True)
+    token       = db.Column(db.String(32), nullable=False, unique=True)
+    user_id     = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'), nullable=False, index=True)
+    domain      = db.Column(db.String(253), nullable=False, index=True)
+    lang        = db.Column(db.String(2), nullable=False, default='tr')
+    status      = db.Column(db.String(8), nullable=False, default='queued')  # queued, running, done, failed
+    result      = db.Column(db.Text, nullable=True)                          # JSON of the four checks
+    reused      = db.Column(db.Boolean, nullable=False, default=False)       # answered from a check of the last day
+    created_at  = db.Column(db.DateTime, nullable=False, default=_now, index=True)
+    finished_at = db.Column(db.DateTime, nullable=True)

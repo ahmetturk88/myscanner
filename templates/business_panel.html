@@ -148,7 +148,7 @@
     <h3>{{ t.add_title }}</h3>
     <form class="bzp-add" method="post" action="{{ url_for('business.add_domain') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input class="pg-input" type="text" name="domain" maxlength="253" required placeholder="{{ t.add_placeholder }}" aria-label="{{ t.add_title }}" {{ 'disabled' if domains|length >= limit }}>
+      <input class="pg-input" type="text" name="domain" maxlength="253" required placeholder="{{ t.add_placeholder }}" value="{{ prefill }}" aria-label="{{ t.add_title }}" {{ 'disabled' if domains|length >= limit }}>
       <button class="pg-btn primary" type="submit" {{ 'disabled' if domains|length >= limit }}>{{ t.add_button }}</button>
     </form>
     {% if domains|length >= limit %}<p class="bzp-meta" style="margin-top:10px">{{ t.errors.limit }}</p>{% endif %}

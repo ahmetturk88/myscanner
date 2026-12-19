@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ t.title }} · MyScanner{% endblock %}
+
+{% block head_extra %}
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="{{ url_for('static', filename='pages.css', v='20261215-1') }}">
+<script src="{{ url_for('static', filename='pages.js', v='20261031-1') }}" defer></script>
+<style>
+  .bb{max-width:980px;margin:0 auto}
+  .bb-head{margin:20px 0 30px}.bb-head p{max-width:700px;margin-top:12px}
+  .bb-back{display:inline-block;margin-bottom:14px;color:var(--soft);font:600 14px var(--sans);text-decoration:none}
+  .bb-notice{margin:0 0 22px;padding:14px 18px;border-radius:14px;border:1px solid rgba(94,234,212,.35);background:rgba(94,234,212,.08);color:#d1fae5}
+  .bb-notice.error{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#fde68a}
+  .bb section{margin-top:26px;scroll-margin-top:110px}
+  .bb-help{color:var(--soft);font-size:15px;line-height:1.6;margin:8px 0 16px}
+  .bb-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+  .bb-list li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(14,26,43,.7)}
+  .bb-value{flex:1 1 200px;font:14.5px var(--mono);color:#e3f1ff;overflow-wrap:anywhere}
+  .bb-value small{display:block;font:12.5px var(--sans);color:var(--dim);margin-top:2px}
+  .bb-tag{padding:4px 10px;border-radius:999px;font:600 12.5px var(--sans);border:1px solid var(--line-strong);color:var(--soft)}
+  .bb-tag.approved{color:#bbf7d0;border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.08)}
+  .bb-tag.pending{color:#fde68a;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+  .bb-tag.rejected{color:#fecdd3;border-color:rgba(251,113,133,.45);background:rgba(251,113,133,.08)}
+  .bb-remove{border:1px solid var(--line-strong);background:#13243a;color:#e3f1ff;border-radius:10px;padding:6px 12px;font:600 13px var(--sans);cursor:pointer}
+  .bb-add{display:flex;flex-wrap:wrap;gap:10px}
+  .bb-add .pg-input{flex:1 1 240px}
+  .bb-add select{flex:0 0 auto;min-width:150px}
+  .bb-empty,.bb-meta{color:var(--dim);font-size:14px}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg">
+  <div class="pg-aurora" aria-hidden="true"><div class="pg-grid"></div></div>
+  <div class="bb">
+    <header class="bb-head pg-reveal">
+      <a class="bb-back" href="{{ url_for('business.panel') }}">{{ t.back }}</a><br>
+      <span class="pg-eyebrow"><span class="pg-live"></span>{{ t.eyebrow }} · {{ workspace.name }}</span>
+      <h1 style="font-size:clamp(32px,4.4vw,52px);margin-top:18px">{{ t.heading }}</h1>
+      <p>{{ t.lead }}</p>
+      <p class="bb-meta">{{ t.per_kind }}</p>
+    </header>
+
+    {% if notice %}
+      {% set failed = notice.startswith('error:') %}
+      <p class="bb-notice{{ ' error' if failed }}" role="{{ 'alert' if failed else 'status' }}">{{ t.errors.get(notice[6:], t.errors.bad_kind) if failed else t.notices.get(notice, '') }}</p>
+    {% endif %}
+    {% if role == 'member' %}<p class="bb-notice" role="note">{{ t.member_note }}</p>{% endif %}
+
+    {% for kind in ('name', 'domain', 'phone', 'social') %}
+    {% set rows = items.get(kind, []) %}
+    <section class="pg-card pg-reveal" id="{{ kind }}">
+      <h3>{{ t[kind ~ '_title'] }}</h3>
+      <p class="bb-help">{{ t[kind ~ '_help'] }}</p>
+      {% if rows %}
+      <ul class="bb-list">
+        {% for row in rows %}
+        <li>
+          <span class="bb-value" dir="ltr">
+            {%- if kind == 'name' -%}{{ row.display or row.value }}<small>{{ row.value }}</small>
+            {%- elif kind == 'social' -%}{{ social_link(row.platform, row.value) }}<small dir="auto">{{ t.platforms.get(row.platform, row.platform) }}</small>
+            {%- elif kind == 'phone' -%}{{ row.value }}<small dir="auto">{{ t.phone_platforms.get(row.platform, row.platform) }}</small>
+            {%- else -%}{{ row.value }}{%- endif -%}
+          </span>
+          {% if kind == 'name' %}<span class="bb-tag {{ row.status }}">{{ t.status.get(row.status, row.status) }}</span>{% endif %}
+          {% if role == 'owner' %}<form method="post" action="{{ url_for('business.brand_remove', item_id=row.id) }}" data-confirm="{{ t.remove_confirm }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="bb-remove" type="submit">{{ t.remove }}</button></form>{% endif %}
+          {% if kind == 'name' and row.status == 'rejected' %}<small class="bb-meta" style="flex-basis:100%">{{ t.rejected_help }}</small>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="bb-empty">{{ t.empty }}</p>{% endif %}
+      {% if role == 'owner' and rows|length < per_kind %}
+      <form class="bb-add" method="post" action="{{ url_for('business.brand_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="kind" value="{{ kind }}">
+        {% if kind == 'social' %}
+        <select class="pg-input" name="platform" aria-label="{{ t.platform_label }}">{% for key, label in t.platforms.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+        {% elif kind == 'phone' %}
+        <select class="pg-input" name="platform" aria-label="{{ t.platform_label }}">{% for key, label in t.phone_platforms.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+        {% endif %}
+        <input class="pg-input" type="text" name="value" required maxlength="{{ 40 if kind == 'name' else 200 }}" placeholder="{{ t[kind ~ '_placeholder'] }}" aria-label="{{ t[kind ~ '_title'] }}" {{ 'dir=ltr' if kind != 'name' }} {{ 'inputmode=tel' if kind == 'phone' }}>
+        <button class="pg-btn primary" type="submit">{{ t.add }}</button>
+      </form>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% include '_business_confirm.html' %}
+{% endblock %}

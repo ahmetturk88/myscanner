@@ -48,7 +48,7 @@ class AdminMenuTests(unittest.TestCase):
         page = self.client.get('/terms').get_data(as_text=True)
         menu = page.split('class="admin-menu"', 1)[1].split('</details>', 1)[0]
         links = re.findall(r'href="(/[^"]+)"', menu)
-        self.assertEqual(len(links), 10)
+        self.assertEqual(len(links), 11)
         pages = {rule.rule for rule in self.app.url_map.iter_rules()
                  if rule.rule.startswith('/admin') and 'GET' in rule.methods and '<' not in rule.rule
                  and rule.rule not in ('/admin/proxy-info', '/admin/logs/export', '/admin/runtime-info')}

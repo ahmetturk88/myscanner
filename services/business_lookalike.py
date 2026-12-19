@@ -98,6 +98,25 @@ def candidates(domain):
     return ordered
 
 
+def brand_pool(domain, extra_labels=(), ending=None):
+    """The domain's candidates, then each extra brand name's (the name itself under every ending, its typos…).
+
+    Returns (names, {name: the brand label it imitates}) for names that come from an extra brand name.
+    """
+    own_label, own_ending = brand_of(domain)
+    ending = ending or own_ending
+    own = f'{own_label}.{own_ending}'
+    names, labels = list(candidates(domain)), {}
+    seen = set(names) | {own}
+    for label in extra_labels:
+        for name in [f'{label}.{e}' for e in ENDINGS] + candidates(f'{label}.{ending}'):
+            if name not in seen:
+                seen.add(name)
+                names.append(name)
+                labels[name] = label
+    return names, labels
+
+
 def resembles(name, label):
     """A certificate name counts when its registrable part carries the brand (also in look-alike letters)."""
     _, registrable, _ = split_host(name)
@@ -273,18 +292,23 @@ def run_lookalikes(domain_row, probes=None, now=None):
     now = now or _now()
     if domain_row.verified_at is None:
         return []
-    label, _ = brand_of(domain_row.domain)
+    from services import business_brand
+    label, ending = brand_of(domain_row.domain)
     own = split_host(domain_row.domain)[1]
-    pool = candidates(domain_row.domain)
+    extra = business_brand.extra_labels(domain_row)
+    official = business_brand.official_domains(domain_row.workspace_id)
+    pool, labels = brand_pool(domain_row.domain, extra, ending)
     start = (domain_row.lookalike_cursor or 0) % max(len(pool), 1)
     batch = (pool[start:] + pool[:start])[:BATCH]
     sources = {name: 'typo' for name in batch}
-    try:
-        for name in probes['ct'](label):
-            if name != own and resembles(name, label):
-                sources.setdefault(name, 'ct')
-    except Exception:
-        pass  # the certificate index is a bonus; a failure only means fewer names this run
+    for brand in [label] + extra:
+        try:
+            for name in probes['ct'](brand):
+                if name != own and resembles(name, brand):
+                    sources.setdefault(name, 'ct')
+                    labels.setdefault(name, brand)
+        except Exception:
+            pass  # the certificate index is a bonus; a failure only means fewer names this run
     known = {row.name: row for row in BusinessLookalike.query.filter_by(domain_id=domain_row.id).all()}
     own_records = _safe(probes['records'], own)
     facts_left = FACTS_PER_RUN
@@ -303,8 +327,12 @@ def run_lookalikes(domain_row, probes=None, now=None):
                     found.append(('lookalike_gone', 'good', {'name': name}))
                 row.resolves = False
             continue
+        if row is None and name in official:  # one of the company's own listed domains, not an imitation
+            db.session.add(BusinessLookalike(domain_id=domain_row.id, name=name, source=sources[name], first_seen=now,
+                                             last_seen=now, resolves=True, live=False, risk='low', status='mine'))
+            continue
         if row is None:
-            info = _safe(probes['inspect'], name, label) or {'live': False}
+            info = _safe(probes['inspect'], name, labels.get(name, label)) or {'live': False}
             row = BusinessLookalike(domain_id=domain_row.id, name=name, source=sources[name], first_seen=now, last_seen=now,
                                     resolves=True, live=bool(info.get('live')), title=(info.get('title') or None))
             if facts_left > 0:
@@ -316,7 +344,7 @@ def run_lookalikes(domain_row, probes=None, now=None):
             continue
         row.last_seen, row.resolves = now, True
         if row.status == 'open' and not row.live and now - row.first_seen >= timedelta(days=1):
-            info = _safe(probes['inspect'], name, label) or {'live': False}
+            info = _safe(probes['inspect'], name, labels.get(name, label)) or {'live': False}
             if info.get('live'):
                 row.live, row.risk, row.title = True, risk_of(info, is_new(row, now)), (info.get('title') or row.title)
                 found.append(('lookalike_live', 'bad', {'name': name, 'risk': row.risk}))
@@ -418,13 +446,25 @@ def watchers(name):
     _, registrable, shared = split_host((name or '').lower().rstrip('.'))
     if shared or not registrable or '.' not in registrable:
         return []
-    found = []
-    for row in BusinessDomain.query.filter(BusinessDomain.verified_at.isnot(None)).all():
+    from models import BusinessBrandItem
+    brands, official = {}, {}
+    for item in BusinessBrandItem.query.filter(BusinessBrandItem.kind.in_(('name', 'domain'))).all():
+        if item.kind == 'domain':
+            official.setdefault(item.workspace_id, set()).add(item.value)
+        elif item.status == 'approved':
+            brands.setdefault(item.workspace_id, set()).add(item.value)
+    found, primary = [], {}
+    rows = BusinessDomain.query.filter(BusinessDomain.verified_at.isnot(None)).order_by(BusinessDomain.id).all()
+    for row in rows:
+        primary.setdefault(row.workspace_id, row.id)
+    for row in rows:
         label, _ = brand_of(row.domain)
         own = split_host(row.domain)[1]
-        if registrable == own:
+        if registrable == own or registrable in official.get(row.workspace_id, ()):
             continue
-        if registrable in _candidate_set(row.domain) or resembles(registrable, label):
+        extra = brands.get(row.workspace_id, set()) if primary[row.workspace_id] == row.id else set()
+        if (registrable in _candidate_set(row.domain) or resembles(registrable, label)
+                or any(resembles(registrable, brand) for brand in extra)):
             found.append((row, registrable))
     return found
 

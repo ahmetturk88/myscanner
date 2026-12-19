@@ -94,10 +94,7 @@
 
 /* Timeline */
 .pg-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;position:relative}
-.pg-timeline:before{content:'';position:absolute;top:27px;left:6%;right:6%;height:2px;background:var(--line)}
-.pg-timeline:after{content:'';position:absolute;top:27px;left:6%;height:2px;width:0;background:linear-gradient(90deg,var(--cyan),var(--teal),var(--violet));transition:width 1.8s cubic-bezier(.2,.7,.2,1);box-shadow:0 0 18px rgba(119,220,255,.6)}
-.pg-timeline.in:after{width:88%}
-.pg-step{position:relative;text-align:start}
+.pg-step{position:relative;text-align:start;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px 22px}
 .pg-step-dot{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#0c1626;border:1px solid var(--line-strong);color:var(--cyan);position:relative;z-index:1;margin-bottom:22px;transition:box-shadow .5s,border-color .5s}
 .pg-timeline.in .pg-step-dot{border-color:rgba(119,220,255,.6);box-shadow:0 0 0 6px rgba(119,220,255,.07),0 0 30px rgba(119,220,255,.25)}
 .pg-step h3{font-size:19px;margin-bottom:10px}
@@ -312,16 +309,19 @@ textarea.pg-input{min-height:170px;resize:vertical;line-height:1.6}
   .pg-stats{grid-template-columns:1fr 1fr}
   .pg-stat:nth-child(2){border-right:0}
   .pg-stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
-  .pg-timeline{grid-template-columns:1fr 1fr;row-gap:36px}
+  .pg-timeline{grid-template-columns:1fr 1fr;row-gap:16px}
   .pg-ws-insights{grid-template-columns:1fr 1fr}
   .pg-ws-insights>:last-child{grid-column:1/-1}
   .pg-split{grid-template-columns:1fr}
-  .pg-timeline:before,.pg-timeline:after{display:none}
 }
 @media (max-width:700px){
   .pg{padding:12px 0 70px;font-size:15.5px}
   .pg-section{margin-top:76px}
   .pg-grid-2,.pg-grid-3,.pg-grid-4,.pg-road,.pg-check-list,.pg-timeline,.pg-contact-grid{grid-template-columns:1fr}
+  .pg-timeline{gap:12px}
+  .pg-step{display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center;padding:18px}
+  .pg-step-dot{grid-row:1/3;margin-bottom:0;width:48px;height:48px}
+  .pg-step h3{margin-bottom:4px}
   .pg-launch,.pg-metrics{grid-template-columns:1fr 1fr}
   .pg-ws-insights{grid-template-columns:1fr}
   .pg-metric strong,.pg-metrics .s-value{font-size:34px!important}

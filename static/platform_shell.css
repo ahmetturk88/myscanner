@@ -33,7 +33,7 @@
 .shell-menu-head{display:flex;gap:12px;align-items:center;padding:10px 10px 14px;margin-bottom:6px;border-bottom:1px solid #22364c}
 .shell-menu-head strong{display:block;color:#eef7ff;font-size:15px;overflow-wrap:anywhere}
 .shell-menu-head small{display:block;color:#8ea6c0;font-size:13px;overflow-wrap:anywhere}
-.shell-menu-panel a,.shell-menu-panel .shell-signout{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border-radius:11px;color:#cfe0f1;text-decoration:none;font:500 14.5px var(--sans);text-align:left}
+.shell-menu-panel a,.shell-menu-panel .shell-signout{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border-radius:11px;color:#cfe0f1;text-decoration:none;font:500 14.5px var(--sans);text-align:start}
 .shell-menu-panel a:hover{background:#15283f;color:#fff}
 .shell-menu-panel .pg-ic{width:17px;height:17px;color:#77dcff}
 .shell-menu-panel form{margin-top:4px;border-top:1px solid #22364c;padding-top:6px}

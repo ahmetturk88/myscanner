@@ -571,6 +571,16 @@ def business_monitor_due():
     return {'checked': done}
 
 
+@celery.task(name='business_free_check', soft_time_limit=150, time_limit=180)
+def business_free_check(row_id):
+    """A free check someone started from /isletme/ucretsiz-kontrol."""
+    from app import app
+    from services.business_free_check import finish
+    with app.app_context():
+        finish(row_id)
+        return {'status': 'done'}
+
+
 @celery.task(name='business_check_now', soft_time_limit=240, time_limit=270)
 def business_check_now(domain_id):
     """A run the owner asked for from the workspace."""

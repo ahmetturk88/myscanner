@@ -20,7 +20,7 @@ if not production_mode(os.environ):
 SCAN_TASKS = ('scan_url_task', 'expire_url_scan_jobs', 'prune_url_screenshots', 'scan_site_task', 'scan_file_task',
               'scan_large_file_task', 'sandbox_file_task', 'evidence_job_task')
 # Multi-item jobs run on their own queue so one batch cannot delay single scans.
-BULK_TASKS = ('batch_scan_task', 'bulk_email_task', 'business_monitor_due', 'business_check_now',
+BULK_TASKS = ('batch_scan_task', 'bulk_email_task', 'business_monitor_due', 'business_check_now', 'business_free_check',
               'business_weekly_due', 'business_send_digests', 'business_lookalike_due',
               'business_monthly_reports', 'business_uptime_due', 'business_telegram_poll', 'business_test_alert', 'business_admin_notice',
               'judge_url_scan', 'refresh_urlhaus_feed')

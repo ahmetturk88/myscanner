@@ -5,6 +5,7 @@
 <div style="max-width:900px;margin:40px auto;padding:0 16px">
   <h1>MyScanner İşletme · pre-registrations</h1>
   <p>Total: <b>{{ stats.total }}</b>{% for sector, count in stats.by_sector %} · {{ sectors.get(sector, sector) }}: <b>{{ count }}</b>{% endfor %}</p>
+  <p>Free checks: <b>{{ free.total }}</b> · last 7 days: <b>{{ free.week }}</b> · people: <b>{{ free.people }}</b> · domains: <b>{{ free.domains }}</b> · pre-registrations from the free check have source <code>free-check</code>.</p>
   <p style="opacity:.75">Share <code>/isletme?utm_source=instagram</code> (or linkedin, whatsapp…) to see where people come from. Pilot workspaces open for addresses listed in <code>BUSINESS_PILOT_EMAILS</code>.</p>
   <table style="width:100%;border-collapse:collapse">
     <thead><tr><th style="text-align:left">Date (UTC)</th><th style="text-align:left">Email</th><th style="text-align:left">Website</th><th style="text-align:left">Sector</th><th style="text-align:left">Source</th><th>Lang</th></tr></thead>

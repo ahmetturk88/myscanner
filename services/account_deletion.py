@@ -44,12 +44,12 @@ def delete_account(user_id):
 
 
 def _delete_business_data(user_id, email):
-    """Owned workspaces with everything under them, memberships, invitations, Telegram link and pilot sign-up.
+    """Owned workspaces with everything under them, memberships, invitations, Telegram link, free checks and pilot sign-up.
 
     The database cascades these too; deleting them here keeps the result the same on every database.
     """
-    from models import (BusinessChat, BusinessDomain, BusinessEvent, BusinessLead, BusinessLookalike, BusinessMember,
-                        BusinessSnapshot, BusinessUptimeDay, BusinessWorkspace)
+    from models import (BusinessChat, BusinessDomain, BusinessEvent, BusinessFreeCheck, BusinessLead, BusinessLookalike,
+                        BusinessMember, BusinessSnapshot, BusinessUptimeDay, BusinessWorkspace)
     workspaces = [row.id for row in BusinessWorkspace.query.filter_by(owner_id=user_id).with_entities(BusinessWorkspace.id)]
     if workspaces:
         domains = [row.id for row in BusinessDomain.query.filter(BusinessDomain.workspace_id.in_(workspaces))
@@ -65,6 +65,7 @@ def _delete_business_data(user_id, email):
         member = member | (BusinessMember.email == email)
     BusinessMember.query.filter(member).delete(synchronize_session=False)
     BusinessChat.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    BusinessFreeCheck.query.filter_by(user_id=user_id).delete(synchronize_session=False)
     lead = BusinessLead.user_id == user_id
     if email:
         lead = lead | (BusinessLead.email == email)

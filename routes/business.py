@@ -12,6 +12,7 @@ from services.site_i18n import current_language
 
 business_bp = Blueprint('business', __name__)
 NOTICE = 'business_notice'
+FREE_SOURCE = 'free-check'
 
 
 def _text():
@@ -24,22 +25,27 @@ def _text():
 def landing():
     from services import pro_page
     lang, text = _text()
-    if 'business_source' not in session:
+    if 'business_source' not in session or request.args.get('src') == FREE_SOURCE:
         session['business_source'] = pro_page.visit_source(request.args, request.referrer, request.host.split(':')[0])
     panel = business.pilot_allowed(current_user)
     if request.method == 'GET':
-        return render_template('business.html', t=text, lang=lang, outcome=None, panel=panel, form={})
+        website = business.normalize_website(request.args.get('website', '')[:253]) or ''
+        return render_template('business.html', t=text, lang=lang, outcome=None, panel=panel, form={'website': website},
+                               free_link=_free_text()[1]['landing_link'])
     form = {'email': request.form.get('email', ''), 'website': request.form.get('website', ''),
             'sector': request.form.get('sector', 'other')}
     if request.form.get('company_url'):  # honeypot: people never see this field
-        return render_template('business.html', t=text, lang=lang, outcome='added', panel=panel, form={})
+        return render_template('business.html', t=text, lang=lang, outcome='added', panel=panel, form={},
+                               free_link=_free_text()[1]['landing_link'])
     email = business.normalize_email(form['email'])
     if email is None or request.form.get('consent') != 'yes':
-        return render_template('business.html', t=text, lang=lang, outcome='invalid', panel=panel, form=form), 400
+        return render_template('business.html', t=text, lang=lang, outcome='invalid', panel=panel, form=form,
+                               free_link=_free_text()[1]['landing_link']), 400
     outcome = business.pre_register(email, business.normalize_website(form['website']), form['sector'],
                                     session.get('business_source', 'direct'), lang,
                                     current_user.id if current_user.is_authenticated else None)
-    return render_template('business.html', t=text, lang=lang, outcome=outcome, panel=panel, form={})
+    return render_template('business.html', t=text, lang=lang, outcome=outcome, panel=panel, form={},
+                           free_link=_free_text()[1]['landing_link'])
 
 
 @business_bp.route('/business')
@@ -90,7 +96,8 @@ def panel():
                                domains=views, notice=notice, limit=business.DOMAINS_PER_WORKSPACE,
                                team=business.members(workspace), owner_email=getattr(owner, 'email', ''),
                                team_limit=business.MEMBERS_PER_WORKSPACE, new_names=new_names, today=today.date(),
-                               telegram_bot=bot_username(), telegram_chat=chat_for(current_user.id), counted=_counted(lang))
+                               telegram_bot=bot_username(), telegram_chat=chat_for(current_user.id), counted=_counted(lang),
+                               prefill=business.normalize_website(request.args.get('domain', '')[:253]) or '')
     return response, 200, {'Cache-Control': 'private, no-store'}
 
 
@@ -416,13 +423,137 @@ def monthly_report():
     return response
 
 
+# ------------------------------------------------------------------ free check
+
+def _free_text():
+    from services.business_free_check_page import CONTENT as FREE
+    lang = current_language()
+    lang = lang if lang in FREE else 'en'
+    return lang, FREE[lang]
+
+
+NO_STORE = {'Cache-Control': 'private, no-store'}
+
+
+@business_bp.route('/isletme/ucretsiz-kontrol', methods=['GET', 'POST'])
+def free_check():
+    """The free check form. Starting a check needs a signed-in account with a verified email."""
+    from services import business_free_check as free
+    lang, text = _free_text()
+    signed = current_user.is_authenticated
+    allowed = business.pilot_allowed(current_user)
+    value, error = request.args.get('domain', '')[:253], None
+    if request.method == 'POST':
+        if not signed:
+            return redirect(url_for('login', next=url_for('business.free_check')))
+        value = request.form.get('domain', '')[:253]
+        error = 'verify' if not allowed else None
+        if error is None:
+            try:
+                domain = free.normalize(value)
+            except free.FreeCheckError as problem:
+                error = str(problem)
+        if error is None:
+            error = _start_free_check(free, domain, lang)
+            if not isinstance(error, str):
+                return redirect(url_for('business.free_result', token=error.token))
+    recent = free.recent(current_user.id) if signed else []
+    page = render_template('business_free_check.html', t=text, lang=lang, signed=signed, allowed=allowed, value=value,
+                           error=error, recent=recent, view='form')
+    return page, 400 if error else 200, NO_STORE
+
+
+def _start_free_check(free, domain, lang):
+    """The new row, or an error code. A domain checked in the last day is answered at once and costs no check."""
+    from services.auth_rate_limit import AuthRateLimited, consume_limit
+    if free.reusable(domain) is None:
+        try:
+            from celery_app import celery, require_broker
+            require_broker(celery)
+        except Exception:
+            current_app.logger.exception('Free check could not reach the queue')
+            return 'unavailable'
+        if not current_user.is_admin:
+            try:
+                consume_limit('business-free-check-day', str(current_user.id), free.PER_DAY, 86400)
+            except AuthRateLimited:
+                return 'limit'
+            try:
+                consume_limit('business-free-check-all', 'all', free.ALL_PER_DAY, 86400)
+            except AuthRateLimited:
+                return 'busy'
+    row, queue = free.start(current_user, domain, lang)
+    if queue:
+        try:
+            from tasks import business_free_check
+            business_free_check.apply_async(args=[row.id])
+        except Exception:
+            current_app.logger.exception('Free check could not be queued')
+            from extensions import db
+            row.status = 'failed'
+            db.session.commit()
+            return 'unavailable'
+    return row
+
+
+def _free_row(token):
+    from models import BusinessFreeCheck
+    row = BusinessFreeCheck.query.filter_by(token=token[:32]).first()
+    if row is None or row.user_id != current_user.id:
+        abort(404)  # only the person who started it; nobody can guess or open another person's check
+    return row
+
+
+@business_bp.route('/isletme/ucretsiz-kontrol/<token>')
+@login_required
+def free_result(token):
+    from services import business_free_check as free
+    from services.business_report import verdict
+    lang, text = _free_text()
+    row = _free_row(token)
+    state = free.state_of(row)
+    results = free.results_of(row) if state == 'done' else {}
+    score = free.score(results) if results else None
+    page = render_template('business_free_check.html', t=text, lang=lang, view='result', row=row, state=state,
+                           rows=free.rows(results, text) if results else [], score=score, tone=verdict(score)[0],
+                           summary=free.summary(results, text) if results else '', todo=free.todo(results, text),
+                           help_source=FREE_SOURCE, recent=[])
+    return page, 200, NO_STORE
+
+
+@business_bp.route('/isletme/ucretsiz-kontrol/<token>/durum')
+@login_required
+def free_status(token):
+    from flask import jsonify
+    from services import business_free_check as free
+    return jsonify({'state': free.state_of(_free_row(token))}), 200, NO_STORE
+
+
+@business_bp.route('/isletme/ucretsiz-kontrol/<token>/pdf')
+@login_required
+def free_pdf(token):
+    from flask import send_file
+    from services import business_free_check as free
+    from services.business_free_check_report import generate
+    row = _free_row(token)
+    if free.state_of(row) != 'done':
+        abort(404)
+    lang, _ = _free_text()
+    response = send_file(generate(row, lang), mimetype='application/pdf', as_attachment=True,
+                         download_name=f'myscanner-free-check-{row.domain}.pdf')
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
+
+
 @business_bp.route('/admin/business-leads')
 @login_required
 def admin_leads():
     if not current_user.is_admin:
         abort(404)
     lang, text = _text()
-    return render_template('admin_business_leads.html', stats=business.lead_stats(), sectors=text['sectors'])
+    from services.business_free_check import stats as free_stats
+    return render_template('admin_business_leads.html', stats=business.lead_stats(), sectors=text['sectors'],
+                           free=free_stats())
 
 
 def _counted(lang):

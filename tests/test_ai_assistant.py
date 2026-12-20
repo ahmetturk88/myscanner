@@ -622,3 +622,13 @@ class TidyLineTests(unittest.TestCase):
         result = parse_explanation(raw, 'ar')
         self.assertEqual(result['technical_notes'], ['الفحص باستخدام مصافحة TLS واحدة.'])
         self.assertEqual(result['not_checked'], ['فحص OCSP لم يُجرَ.'])
+
+
+class MixedQuestionRulesTests(__import__('unittest').TestCase):
+    def test_food_question_with_a_safety_worry_gets_only_the_safety_part_in_arabic_words(self):
+        # "How do I check mujaddara for harmful files or a camera?" got "الـ verdict" and cooking tips.
+        from services import ai_assistant
+        self.assertIn('answer only the safety part', ai_assistant.GENERAL_RULES)
+        self.assertIn('no recipe', ai_assistant.GENERAL_RULES)
+        for rules in (ai_assistant.GENERAL_RULES, ai_assistant.CHAT_RULES):
+            self.assertIn('not verdict', rules)
